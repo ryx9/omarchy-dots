@@ -24,8 +24,8 @@ hl.config({
 
 		blur = {
 			enabled = true,
-			size = 13,
-			passes = 2,
+			size = 6,
+			passes = 5,
 		},
 		-- Dim unfocused windows (0.0 = no dim, 1.0 = fully dimmed).
 		dim_inactive = true,
