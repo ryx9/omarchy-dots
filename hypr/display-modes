@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if selection=$(omarchy menu select "Display mode" \
+  "Extend (laptop + HDMI)" \
+  "Duplicate (mirror laptop to HDMI)" \
+  "HDMI only (laptop display off)"); then
+  :
+else
+  status=$?
+  if (( status == 1 )); then
+    exit 0
+  fi
+  exit "$status"
+fi
+
+case "$selection" in
+  "Extend (laptop + HDMI)")
+    omarchy-hyprland-monitor-internal-mirror off
+    omarchy-hyprland-monitor-internal on
+    ;;
+  "Duplicate (mirror laptop to HDMI)")
+    omarchy-hyprland-monitor-internal-mirror on
+    ;;
+  "HDMI only (laptop display off)")
+    omarchy-hyprland-monitor-internal-mirror off
+    omarchy-hyprland-monitor-internal off
+    ;;
+  *)
+    printf 'Unknown display mode: %s\n' "$selection" >&2
+    exit 2
+    ;;
+esac
