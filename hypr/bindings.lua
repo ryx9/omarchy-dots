@@ -45,6 +45,16 @@ function o.rebind(keys, description, dispatcher, options)
 	o.bind(keys, description, dispatcher, options)
 end
 
+-- Silent window moves use the same Super+Alt combination as normal workspace
+-- switching, but move without following the focused window.
+for workspace = 1, 10 do
+	local key = "code:" .. tostring(workspace + 9)
+	hl.unbind("SUPER + SHIFT + ALT + " .. key)
+	hl.unbind("SUPER + ALT + " .. key)
+	o.bind("SUPER + ALT + " .. key, "Move window silently to workspace " .. workspace,
+		o.workspaces.move_window(workspace, false))
+end
+
 -- Floating terminal and Yazi; SUPER + SHIFT + ALT + F still opens Folio.
 o.rebind("SUPER + SHIFT + RETURN", "Floating terminal", "omarchy-launch-terminal --app-id=org.omarchy.custom-floating-terminal")
 o.rebind("SUPER + SHIFT + F", "Yazi (floating terminal)", "omarchy-launch-tui --app-id=org.omarchy.custom-yazi yazi")
