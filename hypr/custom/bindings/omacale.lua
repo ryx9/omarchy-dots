@@ -1,0 +1,15 @@
+o.bind("SUPER + A", "Omacale launcher", "omarchy-shell omacale launcher")
+o.bind("SUPER + D", "Omacale dashboard", "omarchy-shell omacale dashboard")
+o.bind("SUPER + N", "Omacale notifications sidebar", "omarchy-shell omacale sidebar")
+o.bind("SUPER + U", "Omacale quick toggles", "omarchy-shell omacale utilities")
+o.bind("SUPER + SHIFT + ESCAPE", "Omacale session menu", "omarchy-shell omacale session")
+o.bind("SUPER + SHIFT + I", "Omacale settings", "omarchy-shell omacale settings")
+
+o.bind("SUPER + ALT + D", "Omacale media", "omarchy-shell omacale dashboardTab media")
+o.bind("SUPER + ALT + P", "Omacale performance", "omarchy-shell omacale dashboardTab performance")
+o.bind("SUPER + CTRL + code:19", "Omacale bar focus", "omarchy-shell omacale barFocus")
+
+o.rebind("SUPER + SPACE", "Omacale menu", "omarchy-shell omacale menu")
+o.rebind("SUPER + TAB", "Omacale workspace overview", "omarchy-shell omacale overview")
+o.rebind("SUPER + CTRL + V", "Omacale clipboard", "omarchy-shell omacale clipboard")
+o.bind("SUPER + ALT + I", "Omacale window info", "omarchy-shell omacale windowInfo")
