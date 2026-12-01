@@ -19,7 +19,7 @@ ratio          = [1, 2, 3]
 [opener]
 
 pdf = [
-    { run = 'evince %s', desc = "Evince", orphan = true, for = "unix" }
+    { run = 'papers %s', desc = "Papers", orphan = true, for = "unix" }
 ]
 
 office = [
