@@ -1,0 +1,16 @@
+-- Use native Hyprland floating state without Omarchy's centered float styling.
+local floating_size = { "monitor_w * 0.85", "monitor_h * 0.88" }
+
+o.window("^org\\.omarchy\\.custom-floating-terminal$", {
+	float = true,
+	size = floating_size,
+	["hyprbars:no_bar"] = true,
+})
+o.window("^org\\.omarchy\\.custom-yazi$", {
+	float = true,
+	size = floating_size,
+	["hyprbars:no_bar"] = true,
+})
+o.window("^org\\.omarchy\\.custom-yazi-tiled$", {
+	["hyprbars:no_bar"] = true,
+})

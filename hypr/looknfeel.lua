@@ -10,9 +10,6 @@ hl.config({
 		gaps_in = 5,
 		gaps_out = 20,
 		border_size = 2,
-
-		-- Change to niri-like side-scrolling layout.
-		layout = "scrolling",
 	},
 })
 
@@ -47,19 +44,3 @@ hl.window_rule({
 --     enabled = false,
 --   },
 -- })
-
--- https://wiki.hypr.land/Configuring/Basics/Variables/#layout
-hl.config({
-	layout = {
-		-- Avoid overly wide single-window layouts on wide screens.
-		single_window_aspect_ratio = { 4, 3 },
-	},
-})
-
--- https://wiki.hypr.land/Configuring/Layouts/Scrolling-Layout/
-hl.config({
-	scrolling = {
-		-- See only one column per screen instead of two.
-		column_width = 0.57,
-	},
-})

@@ -25,5 +25,6 @@ require("hypr.autostart")
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
 
--- Add any other personal Hyprland configuration below.
--- o.window("qemu", { workspace = "5" })
+-- Personal modules, kept outside Omarchy-owned defaults.
+require("hypr.custom.layouts")
+require("hypr.custom.floating-terminals")
