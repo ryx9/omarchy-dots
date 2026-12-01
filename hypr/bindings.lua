@@ -45,6 +45,11 @@ function o.rebind(keys, description, dispatcher, options)
 	o.bind(keys, description, dispatcher, options)
 end
 
+-- Floating terminal and Yazi; SUPER + SHIFT + ALT + F still opens Folio.
+o.rebind("SUPER + SHIFT + RETURN", "Floating terminal", "omarchy-launch-terminal --app-id=org.omarchy.custom-floating-terminal")
+o.rebind("SUPER + SHIFT + F", "Yazi (floating terminal)", "omarchy-launch-tui --app-id=org.omarchy.custom-yazi yazi")
+o.rebind("SUPER + SHIFT + E", "Yazi (tiled)", "omarchy-launch-tui --app-id=org.omarchy.custom-yazi-tiled yazi")
+
 -- ── Drawers ─────────────────────────────────────────────────────────────────
 
 o.bind("SUPER + A", "Omacale launcher", "omarchy-shell omacale launcher")
