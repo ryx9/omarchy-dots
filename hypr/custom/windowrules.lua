@@ -8,12 +8,9 @@ o.window("^zen$", {
 	workspace = "2",
 })
 
--- App windows launched from the floating Yazi should request focus.
-hl.window_rule({
-	match = { class = "^org\\.gnome\\.Papers$" },
-	focus_on_activate = true,
-})
-hl.window_rule({
-	match = { class = "^(Haruna|mpv|OnlyOffice|onlyoffice-desktopeditors)$" },
+-- Yazi opens these GUI apps from a floating terminal. Keep them in the
+-- floating layer too, or Hyprland draws them behind the terminal.
+o.window("^(org\\.gnome\\.Papers|papers|ONLYOFFICE|onlyoffice-desktopeditors|org\\.kde\\.haruna|haruna|Haruna|mpv|omaview|libreoffice-writer)$", {
+	float = true,
 	focus_on_activate = true,
 })
