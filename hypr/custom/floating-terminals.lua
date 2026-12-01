@@ -14,3 +14,8 @@ o.window("^org\\.omarchy\\.custom-yazi$", {
 o.window("^org\\.omarchy\\.custom-yazi-tiled$", {
 	["hyprbars:no_bar"] = true,
 })
+o.window("^org\\.omarchy\\.custom-nmtui$", {
+	float = true,
+	size = floating_size,
+	["hyprbars:no_bar"] = true,
+})
