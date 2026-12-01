@@ -1,3 +1,7 @@
+-- Remove default input language switch bindings (using Alt+Shift instead)
+hl.unbind("SUPER + I")
+hl.unbind("SUPER + SHIFT + I")
+
 o.bind("SUPER + H", nil, "voxtype record toggle")
 o.bind("SUPER + PERIOD", nil, "omarchy-shell shell toggle omarchy.emojis")
 
