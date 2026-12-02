@@ -3,6 +3,7 @@
 -- T3 and Zen always open on their assigned workspaces.
 o.window("^com\\.t3tools\\.T3Code$", {
 	workspace = "1",
+	opacity = "0.8 override 0.8 override",
 })
 o.window("^zen$", {
 	workspace = "2",
