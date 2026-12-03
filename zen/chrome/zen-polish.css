@@ -1,0 +1,430 @@
+/* ==========================================================================
+ * Zen Browser — Opaque UI Polish (omarchy-dots)
+ *
+ * Layered AFTER omarchy-zen-sync's live theme variables so every surface,
+ * border, and accent derives automatically from the active Omarchy theme
+ * (both dark and light). Strictly opaque: zero window/acrylic transparency.
+ * ========================================================================== */
+
+:root {
+  /* Derived opaque palette tokens (auto-adapt to any Omarchy theme) */
+  --zp-bg: var(--zen-branding-bg);
+  --zp-fg: var(--toolbox-textcolor, var(--zen-branding-bg-reverse));
+  --zp-accent: var(--zen-primary-color);
+  --zp-surface-deep: var(--zen-dialog-background, var(--zen-branding-bg));
+  --zp-surface-subtle: color-mix(in srgb, var(--zp-fg) 6%, var(--zp-bg));
+  --zp-surface-hover: color-mix(in srgb, var(--zp-fg) 10%, var(--zp-bg));
+  --zp-surface-active: color-mix(in srgb, var(--zp-accent) 18%, var(--zp-bg));
+  --zp-surface-active-hover: color-mix(in srgb, var(--zp-accent) 24%, var(--zp-bg));
+  --zp-border-subtle: color-mix(in srgb, var(--zp-fg) 13%, var(--zp-bg));
+  --zp-border-strong: color-mix(in srgb, var(--zp-fg) 22%, var(--zp-bg));
+  --zp-border-accent: color-mix(in srgb, var(--zp-accent) 46%, var(--zp-bg));
+  --zp-text-muted: color-mix(in srgb, var(--zp-fg) 62%, var(--zp-bg));
+  --zp-accent-text: color-mix(in srgb, var(--zp-accent) 78%, var(--zp-fg));
+
+  /* Consistent geometry aligned with Hyprland (rounding=8, gaps_in=5) */
+  --zen-border-radius: 8px !important;
+  --toolbarbutton-border-radius: 7px !important;
+  --tab-border-radius: 8px !important;
+  --panel-border-radius: 10px !important;
+  --arrowpanel-border-radius: 10px !important;
+  --arrowpanel-menuitem-border-radius: 6px !important;
+
+  /* Solid, theme-matched popup & panel surfaces (replaces hardcoded #1f1f1f) */
+  --arrowpanel-background: var(--zp-surface-deep) !important;
+  --arrowpanel-border-color: var(--zp-border-strong) !important;
+  --arrowpanel-color: var(--zp-fg) !important;
+  --panel-background: var(--zp-surface-deep) !important;
+  --panel-border-color: var(--zp-border-strong) !important;
+  --panel-separator-color: var(--zp-border-subtle) !important;
+
+  /* Solid toolbar element & button hover states */
+  --zen-toolbar-element-bg: var(--zp-surface-subtle) !important;
+  --zen-toolbar-element-bg-hover: var(--zp-surface-hover) !important;
+  --toolbarbutton-background-color-hover: var(--zp-surface-hover) !important;
+  --toolbarbutton-background-color-active: color-mix(
+    in srgb,
+    var(--zp-accent) 16%,
+    var(--zp-bg)
+  ) !important;
+  --tab-background-color-hover: var(--zp-surface-hover) !important;
+
+  /* URL bar results tokens (replaces Mozilla purple-grey fallbacks) */
+  --urlbarview-background-color-hover: color-mix(
+    in srgb,
+    var(--zp-fg) 8%,
+    var(--zp-surface-deep)
+  ) !important;
+  --urlbarview-background-color-selected: color-mix(
+    in srgb,
+    var(--zp-accent) 20%,
+    var(--zp-surface-deep)
+  ) !important;
+  --urlbarview-text-color-selected: var(--zp-fg) !important;
+  --urlbarview-text-color-secondary: var(--zp-text-muted) !important;
+  --urlbarview-text-color-action: var(--zp-accent-text) !important;
+  --urlbarview-separator-color: color-mix(
+    in srgb,
+    var(--zp-fg) 12%,
+    var(--zp-surface-deep)
+  ) !important;
+  --urlbarview-border-radius: 8px !important;
+
+  /* Sidebar notifications & media cards (replaces pure-black fallback) */
+  --zen-sidebar-notification-bg: var(--zp-surface-deep) !important;
+  --zen-sidebar-notification-outline: 1px solid var(--zp-border-subtle) !important;
+  --zen-sidebar-notification-shadow: 0 4px 14px rgba(0, 0, 0, 0.32) !important;
+
+  /* Clean depth shadow */
+  --zen-big-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* ==========================================================================
+ * 1. Web Content Viewport & Split View Framing
+ * ========================================================================== */
+
+:root:not([inDOMFullscreen="true"]):not([popup-window])
+  #tabbrowser-tabbox
+  #tabbrowser-tabpanels
+  .browserSidebarContainer:not(.zen-glance-overlay) {
+  border-radius: 8px !important;
+  box-shadow:
+    0 0 0 1px var(--zp-border-subtle),
+    0 4px 16px rgba(0, 0, 0, 0.26) !important;
+}
+
+/* Highlight focused pane in Split View */
+:root:not([inDOMFullscreen="true"]):not([popup-window])
+  #tabbrowser-tabbox
+  #tabbrowser-tabpanels
+  .browserSidebarContainer[zen-split="true"].deck-selected {
+  box-shadow:
+    0 0 0 1.5px var(--zp-border-accent),
+    0 4px 16px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Never let content viewports become transparent; keep light pages readable */
+#tabbrowser-tabbox
+  #tabbrowser-tabpanels
+  .browserSidebarContainer
+  browser[type="content"] {
+  background-color: light-dark(rgb(255, 255, 255), var(--zp-bg)) !important;
+}
+
+/* ==========================================================================
+ * 2. Compact Mode Sidebar — Strictly Opaque, Theme-Matched
+ * ========================================================================== */
+
+.zen-toolbar-background,
+:is(#navigator-toolbox, .zen-library-space) .zen-toolbar-background {
+  background: var(--zp-bg) !important;
+  backdrop-filter: none !important;
+  border-radius: 10px !important;
+  box-shadow:
+    0 0 0 1px var(--zp-border-strong),
+    0 12px 32px rgba(0, 0, 0, 0.42) !important;
+}
+
+.zen-toolbar-background::before,
+.zen-toolbar-background::after {
+  outline: none !important;
+}
+
+/* ==========================================================================
+ * 3. Floating & Sidebar URL Bar (Command-Palette Polish)
+ * ========================================================================== */
+
+/* Resting URL bar in sidebar */
+#urlbar:not([breakout-extend]) > .urlbar-background {
+  background-color: color-mix(in srgb, var(--zp-surface-deep) 72%, var(--zp-bg)) !important;
+  border: 1px solid var(--zp-border-subtle) !important;
+  border-radius: 8px !important;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease !important;
+}
+
+#urlbar:not([breakout-extend]):hover > .urlbar-background {
+  background-color: var(--zp-surface-deep) !important;
+  border-color: var(--zp-border-strong) !important;
+}
+
+#urlbar:not([breakout-extend]) #urlbar-input {
+  font-weight: 500 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Expanded / Floating URL bar — 100% opaque, theme surface + accent ring */
+#urlbar[breakout-extend] > .urlbar-background {
+  background-color: var(--zp-surface-deep) !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--zp-border-accent) !important;
+  outline: none !important;
+  border-radius: 12px !important;
+  box-shadow:
+    0 24px 64px -12px rgba(0, 0, 0, 0.62),
+    0 0 0 1px var(--zp-border-subtle) !important;
+}
+
+#urlbar[breakout-extend] {
+  border-radius: 12px !important;
+}
+
+#urlbar[breakout-extend] .urlbar-input-box {
+  font-weight: 500 !important;
+}
+
+/* Search-mode / Bang chip (e.g. "!yt ", "!gh ", "!aw ") */
+#urlbar-search-mode-indicator {
+  background-color: color-mix(in srgb, var(--zp-accent) 24%, var(--zp-surface-deep)) !important;
+  color: var(--zp-fg) !important;
+  border: 1px solid var(--zp-border-accent) !important;
+  border-radius: 7px !important;
+  font-weight: 600 !important;
+  padding-inline: 9px 7px !important;
+  margin-inline-end: 8px !important;
+}
+
+/* URL bar results list */
+.urlbarView-body-inner {
+  border-top-color: var(--urlbarview-separator-color) !important;
+}
+
+.urlbarView-row {
+  border-radius: 8px !important;
+  margin-block: 1px !important;
+  transition: background-color 80ms ease !important;
+}
+
+.urlbarView-row[selected] > .urlbarView-row-inner {
+  background-color: var(--urlbarview-background-color-selected) !important;
+  color: var(--zp-fg) !important;
+  border-radius: 8px !important;
+}
+
+.urlbarView-row:not([selected]):hover > .urlbarView-row-inner {
+  background-color: var(--urlbarview-background-color-hover) !important;
+  border-radius: 8px !important;
+}
+
+.urlbarView-url {
+  color: var(--zp-accent-text) !important;
+}
+
+.urlbarView-title-separator::before {
+  color: var(--zp-text-muted) !important;
+}
+
+/* ==========================================================================
+ * 4. Sidebar Tabs, Active Indicator, Essentials & Workspaces
+ * ========================================================================== */
+
+#tabbrowser-tabs .tabbrowser-tab {
+  margin-block: 1px !important;
+}
+
+#tabbrowser-tabs .tabbrowser-tab .tab-background {
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease !important;
+}
+
+/* Hovered inactive tab */
+#tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-background {
+  background-color: var(--zp-surface-hover) !important;
+  border-color: var(--zp-border-subtle) !important;
+}
+
+/* Selected normal / pinned tab — crisp opaque card + accent indicator bar */
+#tabbrowser-tabs .tabbrowser-tab[selected]:not([zen-essential="true"]) .tab-background {
+  position: relative !important;
+  background-color: var(--zp-surface-active) !important;
+  border-color: var(--zp-border-accent) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18) !important;
+}
+
+#tabbrowser-tabs .tabbrowser-tab[selected]:not([zen-essential="true"]):hover .tab-background {
+  background-color: var(--zp-surface-active-hover) !important;
+}
+
+/* Accent edge bar on selected tab (adapts to left or right sidebar) */
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[selected]:not([zen-essential="true"])
+  .tab-background::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  inset-inline-start: 2px;
+  width: 3px;
+  border-radius: 999px;
+  background-color: var(--zp-accent);
+  pointer-events: none;
+}
+
+:root[zen-sidebar-expanded="true"][zen-right-side="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[selected]:not([zen-essential="true"])
+  .tab-background::after {
+  inset-inline-start: auto;
+  inset-inline-end: 2px;
+}
+
+/* Selected tab label stands out cleanly */
+#tabbrowser-tabs .tabbrowser-tab[selected] .tab-label {
+  font-weight: 500 !important;
+}
+
+/* Unloaded/pending tabs: opaque muted text keeps subpixel rendering sharp */
+#tabbrowser-tabs .tabbrowser-tab[pending="true"]:not([selected]) .tab-label {
+  color: var(--zp-text-muted) !important;
+}
+
+/* Essentials tiles */
+#zen-essentials .tabbrowser-tab .tab-background {
+  background-color: var(--zp-surface-subtle) !important;
+  border: 1px solid var(--zp-border-subtle) !important;
+  border-radius: 9px !important;
+}
+
+#zen-essentials .tabbrowser-tab:hover .tab-background {
+  background-color: var(--zp-surface-hover) !important;
+  border-color: var(--zp-border-strong) !important;
+}
+
+#zen-essentials .tabbrowser-tab[selected] .tab-background {
+  background-color: var(--zp-surface-active) !important;
+  border-color: var(--zp-accent) !important;
+}
+
+/* Pinned/unpinned divider hairline */
+.pinned-tabs-container-separator toolbarseparator {
+  background: var(--zp-border-subtle) !important;
+  height: 1px !important;
+}
+
+/* Workspace header label */
+.zen-current-workspace-indicator-name {
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+}
+
+/* Workspace switcher icons along sidebar footer */
+#zen-workspaces-button {
+  gap: 4px !important;
+}
+
+#zen-workspaces-button toolbarbutton {
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    filter 150ms ease,
+    opacity 150ms ease !important;
+}
+
+#zen-workspaces-button toolbarbutton[active="true"] {
+  background-color: var(--zp-surface-active) !important;
+  border-color: var(--zp-border-accent) !important;
+}
+
+#zen-workspaces-button toolbarbutton:not([active="true"]):hover {
+  background-color: var(--zp-surface-hover) !important;
+  border-color: var(--zp-border-subtle) !important;
+}
+
+/* ==========================================================================
+ * 5. Media Controls, Find Bar, Status Panel, Context Menus & Toasts
+ * ========================================================================== */
+
+/* Sidebar media player cards (preserve Zen's stacked card geometry) */
+#zen-media-controls-toolbar .zen-media-card {
+  background-color: var(--zp-surface-deep) !important;
+  border-radius: 10px !important;
+}
+
+#zen-media-controls-toolbar .zen-media-progress-bar::-moz-range-track {
+  background: var(--zp-surface-hover) !important;
+}
+
+#zen-media-controls-toolbar .zen-media-progress-bar::-moz-range-progress {
+  background: var(--zp-accent) !important;
+}
+
+/* Ctrl+F Find Bar — replaces legacy system dialog chrome */
+findbar {
+  background-color: var(--zp-surface-deep) !important;
+  color: var(--zp-fg) !important;
+  border-top: 1px solid var(--zp-border-subtle) !important;
+  padding-inline: 10px !important;
+}
+
+findbar .findbar-textbox {
+  background-color: var(--zp-bg) !important;
+  color: var(--zp-fg) !important;
+  border: 1px solid var(--zp-border-strong) !important;
+  border-radius: 7px !important;
+  padding: 4px 10px !important;
+}
+
+findbar .findbar-textbox:focus {
+  border-color: var(--zp-accent) !important;
+  outline: none !important;
+}
+
+findbar .findbar-find-status,
+findbar .found-matches {
+  color: var(--zp-text-muted) !important;
+}
+
+/* Link hover status pill */
+#statuspanel {
+  padding: 8px !important;
+}
+
+#statuspanel > #statuspanel-label {
+  background-color: var(--zp-surface-deep) !important;
+  color: var(--zp-fg) !important;
+  border: 1px solid var(--zp-border-accent) !important;
+  border-radius: 8px !important;
+  padding: 4px 10px !important;
+  font-weight: 500 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Context menus & dropdown panels — crisp opaque borders & hover states */
+menupopup {
+  --panel-background: var(--zp-surface-deep) !important;
+  --panel-color: var(--zp-fg) !important;
+  --panel-border-color: var(--zp-border-strong) !important;
+  --panel-border-radius: 10px !important;
+}
+
+menupopup menuitem[_moz-menuactive="true"],
+menupopup menu[_moz-menuactive="true"] {
+  background-color: var(--zp-surface-active) !important;
+  color: var(--zp-fg) !important;
+  border-radius: 6px !important;
+}
+
+/* Sidebar notifications & toasts */
+#zen-toast-container .zen-toast {
+  background-color: var(--zp-surface-deep) !important;
+  color: var(--zp-fg) !important;
+  border: 1px solid var(--zp-border-accent) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Clean toolbar buttons & subtle transition */
+toolbarbutton.toolbarbutton-1,
+#zen-sidebar-foot-buttons > toolbarbutton,
+#zen-sidebar-top-buttons toolbarbutton {
+  transition:
+    background-color 120ms ease,
+    transform 100ms ease !important;
+}

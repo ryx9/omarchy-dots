@@ -1,0 +1,20 @@
+/* Auto-synced from Omarchy theme via zen/apply.py --sync-theme */
+:root {
+  color-scheme: dark;
+  --om-bg: #2d353b;
+  --om-bg-dark: #21272c;
+  --om-bg-darker: #181d20;
+  --om-bg-light: #343f44;
+  --om-selection: #3d484d;
+  --om-fg: #d3c6aa;
+  --om-fg-muted: #9da9a0;
+  --om-fg-dim: #4f585e;
+  --om-accent: #7fbbb3;
+  --om-red: #e67e80;
+  --om-green: #a7c080;
+  --om-yellow: #dbbc7f;
+  --om-blue: #7fbbb3;
+  --om-magenta: #d699b6;
+  --om-cyan: #83c092;
+  --om-orange: #e09d7f;
+}

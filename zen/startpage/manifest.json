@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Omarchy Zen Startpage",
+  "version": "1.0.0",
+  "description": "Opaque, Omarchy-themed startpage with search bangs and quick launch for Zen Browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "omarchy-startpage@zen.local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}

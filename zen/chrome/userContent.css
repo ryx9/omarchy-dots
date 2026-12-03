@@ -1,0 +1,16 @@
+/* ==========================================================================
+ * Zen Browser — Clean Internal Page Layout (omarchy-dots)
+ *
+ * Replaces the legacy broken colors.css import (whose variables were empty)
+ * without hardcoding theme colors or introducing transparency.
+ * ========================================================================== */
+
+@-moz-document url("about:home"), url("about:newtab") {
+  .logo-and-wordmark {
+    display: none !important;
+  }
+
+  .search-inner-wrapper {
+    margin-top: 10% !important;
+  }
+}

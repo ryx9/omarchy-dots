@@ -1,0 +1,145 @@
+{
+  "builtinAliases": {
+    "google": "!g",
+    "ddg": "!ddg",
+    "wikipedia": "!w",
+    "perplexity": "!p",
+    "bing": "!b"
+  },
+  "customEngines": [
+    {
+      "id": "bang-youtube",
+      "name": "YouTube",
+      "alias": "!yt",
+      "url": "https://www.youtube.com/results?search_query={searchTerms}",
+      "suggestUrl": "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q={searchTerms}"
+    },
+    {
+      "id": "bang-youtube-music",
+      "name": "YouTube Music",
+      "alias": "!ytm",
+      "url": "https://music.youtube.com/search?q={searchTerms}"
+    },
+    {
+      "id": "bang-github",
+      "name": "GitHub",
+      "alias": "!gh",
+      "url": "https://github.com/search?q={searchTerms}&type=repositories"
+    },
+    {
+      "id": "bang-github-code",
+      "name": "GitHub Code",
+      "alias": "!ghcode",
+      "url": "https://github.com/search?q={searchTerms}&type=code"
+    },
+    {
+      "id": "bang-reddit",
+      "name": "Reddit",
+      "alias": "!r",
+      "url": "https://www.reddit.com/search/?q={searchTerms}"
+    },
+    {
+      "id": "bang-arch-wiki",
+      "name": "Arch Wiki",
+      "alias": "!aw",
+      "url": "https://wiki.archlinux.org/index.php?search={searchTerms}",
+      "suggestUrl": "https://wiki.archlinux.org/api.php?action=opensearch&search={searchTerms}"
+    },
+    {
+      "id": "bang-aur",
+      "name": "AUR",
+      "alias": "!aur",
+      "url": "https://aur.archlinux.org/packages?K={searchTerms}"
+    },
+    {
+      "id": "bang-arch-packages",
+      "name": "Arch Packages",
+      "alias": "!arch",
+      "url": "https://archlinux.org/packages/?q={searchTerms}"
+    },
+    {
+      "id": "bang-stackoverflow",
+      "name": "Stack Overflow",
+      "alias": "!so",
+      "url": "https://stackoverflow.com/search?q={searchTerms}"
+    },
+    {
+      "id": "bang-mdn",
+      "name": "MDN Web Docs",
+      "alias": "!mdn",
+      "url": "https://developer.mozilla.org/en-US/search?q={searchTerms}"
+    },
+    {
+      "id": "bang-npm",
+      "name": "npm",
+      "alias": "!npm",
+      "url": "https://www.npmjs.com/search?q={searchTerms}"
+    },
+    {
+      "id": "bang-pypi",
+      "name": "PyPI",
+      "alias": "!pypi",
+      "url": "https://pypi.org/search/?q={searchTerms}"
+    },
+    {
+      "id": "bang-crates",
+      "name": "crates.io",
+      "alias": "!crates",
+      "url": "https://crates.io/search?q={searchTerms}"
+    },
+    {
+      "id": "bang-google-maps",
+      "name": "Google Maps",
+      "alias": "!maps",
+      "url": "https://www.google.com/maps/search/{searchTerms}"
+    },
+    {
+      "id": "bang-google-images",
+      "name": "Google Images",
+      "alias": "!gi",
+      "url": "https://www.google.com/search?tbm=isch&q={searchTerms}"
+    },
+    {
+      "id": "bang-google-translate",
+      "name": "Google Translate",
+      "alias": "!tr",
+      "url": "https://translate.google.com/?sl=auto&tl=en&text={searchTerms}&op=translate"
+    },
+    {
+      "id": "bang-google-scholar",
+      "name": "Google Scholar",
+      "alias": "!scholar",
+      "url": "https://scholar.google.com/scholar?q={searchTerms}"
+    },
+    {
+      "id": "bang-amazon",
+      "name": "Amazon",
+      "alias": "!amz",
+      "url": "https://www.amazon.com/s?k={searchTerms}"
+    },
+    {
+      "id": "bang-x",
+      "name": "X",
+      "alias": "!x",
+      "url": "https://x.com/search?q={searchTerms}"
+    },
+    {
+      "id": "bang-chatgpt",
+      "name": "ChatGPT",
+      "alias": "!gpt",
+      "url": "https://chatgpt.com/?q={searchTerms}"
+    },
+    {
+      "id": "bang-claude",
+      "name": "Claude",
+      "alias": "!claude",
+      "url": "https://claude.ai/new?q={searchTerms}"
+    },
+    {
+      "id": "bang-imdb",
+      "name": "IMDb",
+      "alias": "!imdb",
+      "url": "https://www.imdb.com/find/?q={searchTerms}"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "key_selectTab1": {
+    "modifiers": "alt",
+    "key": "1"
+  },
+  "key_selectTab2": {
+    "modifiers": "alt",
+    "key": "2"
+  },
+  "key_selectTab3": {
+    "modifiers": "alt",
+    "key": "3"
+  },
+  "key_selectTab4": {
+    "modifiers": "alt",
+    "key": "4"
+  },
+  "key_selectTab5": {
+    "modifiers": "alt",
+    "key": "5"
+  },
+  "key_selectTab6": {
+    "modifiers": "alt",
+    "key": "6"
+  },
+  "key_selectTab7": {
+    "modifiers": "alt",
+    "key": "7"
+  },
+  "key_selectTab8": {
+    "modifiers": "alt",
+    "key": "8"
+  },
+  "key_selectLastTab": {
+    "modifiers": "alt",
+    "key": "9"
+  },
+  "zen-workspace-switch-1": {
+    "modifiers": "accel",
+    "key": "1"
+  },
+  "zen-workspace-switch-2": {
+    "modifiers": "accel",
+    "key": "2"
+  },
+  "zen-workspace-switch-3": {
+    "modifiers": "accel",
+    "key": "3"
+  },
+  "zen-workspace-switch-4": {
+    "modifiers": "accel",
+    "key": "4"
+  },
+  "zen-workspace-switch-5": {
+    "modifiers": "accel",
+    "key": "5"
+  },
+  "zen-workspace-switch-6": {
+    "modifiers": "accel",
+    "key": "6"
+  },
+  "zen-workspace-switch-7": {
+    "modifiers": "accel",
+    "key": "7"
+  },
+  "zen-workspace-switch-8": {
+    "modifiers": "accel",
+    "key": "8"
+  },
+  "zen-workspace-switch-9": {
+    "modifiers": "accel",
+    "key": "9"
+  },
+  "zen-workspace-switch-10": {},
+  "zen-workspace-create": {
+    "modifiers": "accel,alt",
+    "key": "W"
+  },
+  "zen-toggle-sidebar": {
+    "modifiers": "alt",
+    "key": "B"
+  },
+  "zen-library-toggle": {
+    "modifiers": "accel,alt",
+    "key": "L"
+  },
+  "zen-duplicate-tab": {
+    "modifiers": "accel,alt",
+    "key": "D"
+  },
+  "zen-pinned-tab-reset-shortcut": {
+    "modifiers": "accel,alt",
+    "key": "P"
+  },
+  "zen-new-unsynced-window": {
+    "modifiers": "accel,alt",
+    "key": "N"
+  },
+  "key_undoCloseWindow": {
+    "modifiers": "accel,shift",
+    "key": "N"
+  },
+  "key_stop": {
+    "keycode": "VK_ESCAPE"
+  },
+  "key_openAddons": {
+    "modifiers": "accel,alt",
+    "key": "A"
+  },
+  "bookmarkAllTabsKb": {},
+  "openFileKb": {}
+}
