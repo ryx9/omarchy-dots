@@ -570,13 +570,20 @@ def apply_config(profile: Path, dry_run: bool = False) -> None:
     atomic_write(chrome_dir / "userContent.css", user_content_bytes)
     atomic_write(chrome_dir / "userChrome.css", userchrome_bytes)
 
-    # Deploy startpage bundle + live theme.css + Zen extension directory pointer
+    # Deploy startpage bundle + local fonts + live theme.css + Zen extension pointer
     STARTPAGE_STATE_DIR.mkdir(parents=True, exist_ok=True)
     for filename in ("manifest.json", "index.html", "startpage.css", "startpage.js"):
         atomic_write(
             STARTPAGE_STATE_DIR / filename,
             (startpage_src_dir / filename).read_bytes(),
         )
+    fonts_src = startpage_src_dir / "fonts"
+    if fonts_src.is_dir():
+        fonts_dst = STARTPAGE_STATE_DIR / "fonts"
+        fonts_dst.mkdir(parents=True, exist_ok=True)
+        for font_file in fonts_src.iterdir():
+            if font_file.is_file():
+                atomic_write(fonts_dst / font_file.name, font_file.read_bytes())
     atomic_write(STARTPAGE_STATE_DIR / "theme.css", startpage_theme_bytes)
     atomic_write(
         STARTPAGE_STATE_DIR / "bookmarks-seed.js",

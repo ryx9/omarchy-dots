@@ -77,14 +77,13 @@
       "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z",
       "m22 8-10 6L2 8",
     ],
-    spark: [
-      "M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z",
+    bloom: [
+      "M12 3v18",
+      "M4.2 7.5l15.6 9",
+      "M19.8 7.5l-15.6 9",
     ],
-    reddit: [
-      "M12 8c2.6 0 5 1 6.7 2.5a2 2 0 0 1 2.8 2.6A7.5 7.5 0 0 1 12 20a7.5 7.5 0 0 1-9.5-6.9 2 2 0 0 1 2.8-2.6C7 9 9.4 8 12 8Z",
-      "M12 8l1.6-4.2L18 4.8",
-      "M9.2 13.5h.01",
-      "M14.8 13.5h.01",
+    forum: [
+      "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z",
     ],
     music: [
       "M9 18V6l11-2v12",
@@ -114,8 +113,8 @@
       if (host.includes("music.youtube.com") || host.includes("spotify.com")) return "music";
       if (host.includes("youtube.com") || host.includes("youtu.be")) return "youtube";
       if (host.includes("mail.") || host.includes("gmail.com") || host.includes("proton.me")) return "mail";
-      if (host.includes("claude.ai") || host.includes("chatgpt.com") || host.includes("perplexity.ai")) return "spark";
-      if (host.includes("reddit.com")) return "reddit";
+      if (host.includes("claude.ai") || host.includes("chatgpt.com") || host.includes("perplexity.ai")) return "bloom";
+      if (host.includes("reddit.com")) return "forum";
       if (host.includes("calendar.")) return "calendar";
       if (host === "localhost" || host.includes("127.0.0.1")) return "code";
       if (host === "x.com" || host.endsWith(".x.com") || host.includes("twitter.com")) return "x";
@@ -132,7 +131,7 @@
       svg.setAttribute("viewBox", "0 0 24 24");
       svg.setAttribute("fill", "none");
       svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "1.65");
+      svg.setAttribute("stroke-width", "1.45");
       svg.setAttribute("stroke-linecap", "round");
       svg.setAttribute("stroke-linejoin", "round");
       for (const d of ICON_PATHS[key]) {
@@ -192,7 +191,7 @@
   }
 
   // =========================================================================
-  // Clock & Greeting
+  // Clock & Date
   // =========================================================================
 
   function updateClock() {
@@ -208,12 +207,6 @@
       month: "long",
       day: "numeric",
     });
-
-    let greeting = "Good evening";
-    if (h >= 5 && h < 12) greeting = "Good morning";
-    else if (h >= 12 && h < 17) greeting = "Good afternoon";
-    else if (h >= 22 || h < 5) greeting = "Quiet evening";
-    document.getElementById("greeting-display").textContent = greeting;
   }
 
   // =========================================================================

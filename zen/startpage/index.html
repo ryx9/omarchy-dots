@@ -7,7 +7,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%2321272c'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%237fbbb3' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23d3c6aa'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2321272c'/%3E%3Cpath d='M9.5 11.5h13l-13 9h13' fill='none' stroke='%23d3c6aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="./theme.css" />
     <link rel="stylesheet" href="./startpage.css" />
@@ -15,26 +15,19 @@
   <body>
     <div class="canvas">
       <main class="shell">
-        <!-- Editorial Hero: emblem, date, display serif clock, quiet greeting -->
+        <!-- Graceful Editorial Clock & Date -->
         <header class="hero">
-          <div class="hero-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.35" />
-              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-            </svg>
-          </div>
-          <p id="date-display" class="hero-date">—</p>
           <time id="clock-display" class="hero-clock" aria-live="off">
             <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
           </time>
-          <p id="greeting-display" class="hero-greeting">Good evening</p>
+          <p id="date-display" class="hero-date">—</p>
         </header>
 
         <!-- Minimal Search Capsule (quietly supports !bangs and direct URLs) -->
         <section class="search-wrap" aria-label="Search">
           <form id="search-form" class="search-capsule" autocomplete="off">
             <span class="search-icon" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="7.2" />
                 <path d="m20 20-3.6-3.6" />
               </svg>
@@ -46,7 +39,7 @@
               id="search-input"
               class="search-input"
               type="text"
-              placeholder="Search or enter an address…"
+              placeholder="Search or enter an address"
               spellcheck="false"
               autofocus
             />
@@ -92,7 +85,7 @@
     <div id="item-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <form id="item-form" class="modal-sheet" autocomplete="off">
         <div class="modal-top">
-          <h3 id="modal-title" class="modal-title">Add Pin</h3>
+          <h3 id="modal-title" class="modal-title">Add to Pinned</h3>
           <button type="button" id="modal-close" class="modal-close" aria-label="Close">&times;</button>
         </div>
 
