@@ -403,7 +403,11 @@ def build_user_js(base_user_js: str, startpage_index: Path, profile: Path) -> by
 
 def build_bookmarks_seed_js(profile: Path) -> bytes:
     """Snapshot real Zen bookmarks & pinned tabs for file:// homepage fallback."""
-    seed: dict = {"pins": [], "folders": [{"id": "toolbar", "title": "Bookmarks Bar", "items": []}]}
+    seed: dict = {
+        "pins": [],
+        "folders": [{"id": "toolbar", "title": "Bookmarks Bar", "items": []}],
+        "history": [],
+    }
 
     # 1. Read Zen pinned / essential tabs from session backups if present
     seen_urls: set[str] = set()
@@ -431,15 +435,19 @@ def build_bookmarks_seed_js(profile: Path) -> bytes:
         except Exception:
             pass
 
-    # 2. Read Zen bookmarks via temp copy of places.sqlite (safe while Zen runs)
+    # 2. Read Zen bookmarks & top history via temp copy of places.sqlite (safe while Zen runs)
     places_db = profile / "places.sqlite"
     if places_db.is_file():
-        tmp_path: Path | None = None
+        tmp_dir: str | None = None
         try:
-            with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as tf:
-                tmp_path = Path(tf.name)
-            shutil.copy2(places_db, tmp_path)
-            con = sqlite3.connect(str(tmp_path))
+            tmp_dir = tempfile.mkdtemp(prefix="zen-places-")
+            tmp_db = Path(tmp_dir) / "places.sqlite"
+            shutil.copy2(places_db, tmp_db)
+            for suffix in ("-wal", "-shm"):
+                sibling = profile / f"places.sqlite{suffix}"
+                if sibling.is_file():
+                    shutil.copy2(sibling, Path(tmp_dir) / f"places.sqlite{suffix}")
+            con = sqlite3.connect(str(tmp_db))
             try:
                 rows = con.execute(
                     """
@@ -447,6 +455,17 @@ def build_bookmarks_seed_js(profile: Path) -> bytes:
                     FROM moz_bookmarks b
                     LEFT JOIN moz_places p ON b.fk = p.id
                     ORDER BY b.parent, b.position
+                    """
+                ).fetchall()
+                history_rows = con.execute(
+                    """
+                    SELECT url, title, visit_count, typed, last_visit_date
+                    FROM moz_places
+                    WHERE hidden = 0
+                      AND visit_count > 0
+                      AND (url LIKE 'https://%' OR url LIKE 'http://%')
+                    ORDER BY frecency DESC, visit_count DESC
+                    LIMIT 250
                     """
                 ).fetchall()
             finally:
@@ -501,11 +520,22 @@ def build_bookmarks_seed_js(profile: Path) -> bytes:
                 folders.append({"id": "saved", "title": "Saved", "items": loose})
 
             seed["folders"] = folders
+            seed["history"] = [
+                {
+                    "url": h_url,
+                    "title": (h_title or "").strip(),
+                    "visitCount": int(h_visits or 1),
+                    "typedCount": int(h_typed or 0),
+                    "lastVisitTime": int((h_last or 0) // 1000),
+                }
+                for h_url, h_title, h_visits, h_typed, h_last in history_rows
+                if h_url
+            ]
         except Exception:
             pass
         finally:
-            if tmp_path and tmp_path.exists():
-                tmp_path.unlink(missing_ok=True)
+            if tmp_dir:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
 
     payload = json.dumps(seed, ensure_ascii=False)
     return f"window.OMARCHY_ZEN_SEED = {payload};\n".encode("utf-8")

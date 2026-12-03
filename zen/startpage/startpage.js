@@ -238,17 +238,37 @@
   }
 
   // =========================================================================
-  // Search Capsule + Quiet Bang Support
+  // Search Capsule + Live URL Autocomplete & Quiet Bang Support
   // =========================================================================
+
+  const hasBrowserHistory =
+    typeof browser !== "undefined" &&
+    browser.history &&
+    typeof browser.history.search === "function";
 
   let engineIndex = 0;
   const savedEngine = readStorage(STORAGE_KEYS.engine, "google");
   const engMatch = DEFAULT_ENGINES.findIndex((e) => e.id === savedEngine);
   if (engMatch >= 0) engineIndex = engMatch;
 
+  const searchWrap = document.querySelector(".search-wrap");
   const searchInput = document.getElementById("search-input");
   const bangBadge = document.getElementById("bang-badge");
   const engineToggle = document.getElementById("engine-toggle");
+  const suggestionsEl = document.getElementById("search-suggestions");
+
+  searchInput.setAttribute("aria-autocomplete", "both");
+  searchInput.setAttribute("aria-controls", "search-suggestions");
+  searchInput.setAttribute("aria-expanded", "false");
+
+  const POPULAR_BANG_KEYS = ["!g", "!yt", "!gh", "!r", "!aw", "!mdn", "!claude"];
+  const SUGGESTION_LIMIT = 7;
+
+  let currentSuggestions = [];
+  let selectedSuggestionIndex = -1;
+  let lastTypedRaw = "";
+  let suggestTimer = null;
+  let suggestToken = 0;
 
   function syncEngineUI() {
     engineToggle.textContent = DEFAULT_ENGINES[engineIndex].name;
@@ -274,7 +294,7 @@
     };
   }
 
-  searchInput.addEventListener("input", () => {
+  function syncBangBadge() {
     const parsed = parseBang(searchInput.value);
     if (parsed && parsed.hasSpace) {
       bangBadge.textContent = parsed.bang.name;
@@ -282,12 +302,627 @@
     } else {
       bangBadge.hidden = true;
     }
+  }
+
+  function isNavigableUrl(urlStr) {
+    return typeof urlStr === "string" && /^https?:\/\//i.test(urlStr);
+  }
+
+  function parseUrlParts(urlStr) {
+    try {
+      const u = new URL(urlStr);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+      const host = u.host.toLowerCase().replace(/^www\./, "");
+      const pathnameClean = u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, "");
+      const hostPath = host + pathnameClean;
+      const displayUrl = hostPath + (u.search || "");
+      const dedupeKey = `${host}${pathnameClean.toLowerCase()}${u.search || ""}`;
+      return {
+        host,
+        hostPath,
+        hostPathLower: hostPath.toLowerCase(),
+        displayUrl,
+        dedupeKey,
+        isRoot: pathnameClean === "" && !u.search,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function stripSchemeAndWww(str) {
+    const m = str.match(/^(https?:\/\/)?(www\.)?(.*)$/i);
+    return {
+      prefix: (m[1] || "") + (m[2] || ""),
+      rest: m[3] || "",
+      restLower: (m[3] || "").toLowerCase(),
+    };
+  }
+
+  function matchesAllTokens(haystackLower, tokens) {
+    for (const t of tokens) {
+      if (!haystackLower.includes(t)) return false;
+    }
+    return true;
+  }
+
+  function scoreCandidate(parts, title, qClean, tokens, baseScore, extras) {
+    const titleLower = (title || "").toLowerCase();
+    const displayLower = parts.displayUrl.toLowerCase();
+    let score = baseScore;
+
+    if (qClean) {
+      if (parts.host === qClean) {
+        score += 1800;
+      } else if (parts.host.startsWith(qClean)) {
+        score += 1350;
+      } else if (parts.hostPathLower.startsWith(qClean)) {
+        score += 1300;
+      } else if (parts.host.includes(qClean)) {
+        score += 480;
+      } else if (displayLower.includes(qClean)) {
+        score += 320;
+      }
+
+      if (parts.isRoot && parts.host.startsWith(qClean)) {
+        score += 240;
+      }
+
+      if (titleLower.startsWith(qClean)) {
+        score += 520;
+      } else if (titleLower.includes(qClean)) {
+        score += 220;
+      }
+    }
+
+    if (tokens.length > 1) {
+      let hostHits = 0;
+      for (const t of tokens) {
+        if (parts.host.includes(t)) hostHits += 1;
+      }
+      score += hostHits * 140;
+    }
+
+    if (extras) {
+      if (extras.typedCount) score += Math.min(extras.typedCount * 85, 1200);
+      if (extras.visitCount) score += Math.min(extras.visitCount * 6, 420);
+      if (extras.pinned) score += 140;
+      if (extras.lastVisitTime) {
+        const ageDays = Math.max(0, (Date.now() - extras.lastVisitTime) / 86400000);
+        if (ageDays < 30) {
+          score += Math.round(240 * (1 - ageDays / 30));
+        }
+      }
+    }
+
+    return score;
+  }
+
+  function findInlineCompletion(typed, candidates) {
+    if (!typed || /\s/.test(typed) || typed.startsWith("!")) return null;
+    const { restLower } = stripSchemeAndWww(typed);
+    if (!restLower) return null;
+
+    const hasSlash = restLower.includes("/");
+
+    if (!hasSlash) {
+      // Aggregate best score per matching host so typing "git" autofills "github.com"
+      const hostScores = new Map();
+      for (const item of candidates) {
+        if (!item.parts) continue;
+        const h = item.parts.host;
+        if (h.startsWith(restLower) && h.length > restLower.length) {
+          const prev = hostScores.get(h) || -Infinity;
+          const bonus = item.parts.isRoot ? 150 : 0;
+          const next = item.score + bonus;
+          if (next > prev) hostScores.set(h, next);
+        }
+      }
+      let bestHost = null;
+      let bestScore = -Infinity;
+      for (const [h, sc] of hostScores.entries()) {
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestHost = h;
+        }
+      }
+      if (!bestHost) return null;
+      return typed + bestHost.slice(restLower.length);
+    }
+
+    // User already typed a "/" — complete host + path
+    let bestPath = null;
+    let bestScore = -Infinity;
+    for (const item of candidates) {
+      if (!item.parts) continue;
+      if (
+        item.parts.hostPathLower.startsWith(restLower) &&
+        item.parts.hostPath.length > restLower.length
+      ) {
+        if (item.score > bestScore) {
+          bestScore = item.score;
+          bestPath = item.parts.hostPath;
+        }
+      }
+    }
+    if (!bestPath) return null;
+    return typed + bestPath.slice(restLower.length);
+  }
+
+  function buildBangSuggestions(trimmed) {
+    const qLower = trimmed.toLowerCase();
+    let list;
+    if (qLower === "!") {
+      list = POPULAR_BANG_KEYS.map((k) => BANG_MAP.get(k)).filter(Boolean);
+    } else {
+      const needle = qLower.slice(1);
+      const prefixHits = [];
+      const nameHits = [];
+      for (const [key, name, url] of BANGS) {
+        if (key.startsWith(qLower)) {
+          prefixHits.push({ key, name, url });
+        } else if (name.toLowerCase().includes(needle)) {
+          nameHits.push({ key, name, url });
+        }
+      }
+      list = [...prefixHits, ...nameHits].slice(0, SUGGESTION_LIMIT);
+    }
+
+    return list.map((b) => ({
+      kind: "bang",
+      badge: "Bang",
+      tint: "var(--om-yellow)",
+      title: b.name,
+      displayUrl: b.key,
+      fillText: `${b.key} `,
+      bang: b,
+    }));
+  }
+
+  async function gatherSuggestions(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) return { items: [], allCandidates: [] };
+
+    const parsedBang = parseBang(trimmed);
+    if (parsedBang && parsedBang.hasSpace) {
+      return { items: [], allCandidates: [] };
+    }
+
+    if (trimmed.startsWith("!") && !/\s/.test(trimmed)) {
+      return { items: buildBangSuggestions(trimmed), allCandidates: [] };
+    }
+
+    const { restLower } = stripSchemeAndWww(trimmed);
+    const searchNeedle = restLower || trimmed.toLowerCase();
+    const tokens = searchNeedle.split(/\s+/).filter(Boolean);
+    const qClean = tokens.length === 1 ? tokens[0] : "";
+    const selfUrl = window.location.href;
+
+    const [tabsRes, bmRes, histRes] = await Promise.all([
+      hasBrowserTabs
+        ? browser.tabs.query({}).catch(() => [])
+        : Promise.resolve([]),
+      hasBrowserBookmarks && typeof browser.bookmarks.search === "function"
+        ? browser.bookmarks.search(searchNeedle).catch(() => [])
+        : Promise.resolve(null),
+      hasBrowserHistory
+        ? browser.history
+            .search({ text: searchNeedle, maxResults: 35, startTime: 0 })
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const rawCandidates = [];
+
+    // 1. Open tabs
+    for (const t of tabsRes || []) {
+      if (!t || !isNavigableUrl(t.url) || t.url === selfUrl) continue;
+      const parts = parseUrlParts(t.url);
+      if (!parts) continue;
+      const title = (t.title || parts.displayUrl).trim();
+      const hay = `${parts.displayUrl} ${title}`.toLowerCase();
+      if (!matchesAllTokens(hay, tokens)) continue;
+      rawCandidates.push({
+        kind: "tab",
+        priority: 3,
+        badge: "Tab",
+        tint: "var(--om-accent)",
+        title,
+        url: t.url,
+        displayUrl: parts.displayUrl,
+        tabId: t.id,
+        windowId: t.windowId,
+        parts,
+        score: scoreCandidate(parts, title, qClean, tokens, 360, {
+          pinned: Boolean(t.pinned),
+        }),
+      });
+    }
+
+    // 2. Live bookmarks (or loaded bookmarkFolders fallback)
+    const bookmarkSource = Array.isArray(bmRes)
+      ? bmRes
+      : bookmarkFolders.flatMap((f) => f.items || []);
+    for (const b of bookmarkSource) {
+      if (!b || !isNavigableUrl(b.url)) continue;
+      const parts = parseUrlParts(b.url);
+      if (!parts) continue;
+      const title = (b.title || parts.displayUrl).trim();
+      const hay = `${parts.displayUrl} ${title}`.toLowerCase();
+      if (!matchesAllTokens(hay, tokens)) continue;
+      rawCandidates.push({
+        kind: "bookmark",
+        priority: 2,
+        badge: "Bookmark",
+        tint: "var(--om-green)",
+        title,
+        url: b.url,
+        displayUrl: parts.displayUrl,
+        parts,
+        score: scoreCandidate(parts, title, qClean, tokens, 310, null),
+      });
+    }
+
+    // Also include livePins in case tabs API is unavailable
+    if (!hasBrowserTabs) {
+      for (const pin of livePins) {
+        if (!pin || !isNavigableUrl(pin.url)) continue;
+        const parts = parseUrlParts(pin.url);
+        if (!parts) continue;
+        const title = (pin.fullTitle || pin.title || parts.displayUrl).trim();
+        const hay = `${parts.displayUrl} ${title}`.toLowerCase();
+        if (!matchesAllTokens(hay, tokens)) continue;
+        rawCandidates.push({
+          kind: "bookmark",
+          priority: 2,
+          badge: "Pinned",
+          tint: "var(--om-accent)",
+          title,
+          url: pin.url,
+          displayUrl: parts.displayUrl,
+          parts,
+          score: scoreCandidate(parts, title, qClean, tokens, 340, { pinned: true }),
+        });
+      }
+    }
+
+    // 3. Live history (with places.sqlite seed fallback until Zen restarts for history perm)
+    const seedHistory =
+      window.OMARCHY_ZEN_SEED && Array.isArray(window.OMARCHY_ZEN_SEED.history)
+        ? window.OMARCHY_ZEN_SEED.history
+        : [];
+    const historySource = Array.isArray(histRes) ? histRes : seedHistory;
+    for (const h of historySource) {
+      if (!h || !isNavigableUrl(h.url)) continue;
+      const parts = parseUrlParts(h.url);
+      if (!parts) continue;
+      const title = (h.title || parts.displayUrl).trim();
+      const hay = `${parts.displayUrl} ${title}`.toLowerCase();
+      if (!matchesAllTokens(hay, tokens)) continue;
+      rawCandidates.push({
+        kind: "history",
+        priority: 1,
+        badge: "History",
+        tint: "var(--om-fg-muted)",
+        title,
+        url: h.url,
+        displayUrl: parts.displayUrl,
+        parts,
+        score: scoreCandidate(parts, title, qClean, tokens, 120, {
+          typedCount: h.typedCount || 0,
+          visitCount: h.visitCount || 0,
+          lastVisitTime: h.lastVisitTime || 0,
+        }),
+      });
+    }
+
+    // Deduplicate by normalized URL, preferring Tab > Bookmark > History while keeping max score
+    const deduped = new Map();
+    for (const item of rawCandidates) {
+      const key = item.parts.dedupeKey;
+      const existing = deduped.get(key);
+      if (!existing) {
+        deduped.set(key, item);
+      } else {
+        const mergedScore = Math.max(existing.score, item.score);
+        if (item.priority > existing.priority) {
+          item.score = mergedScore;
+          deduped.set(key, item);
+        } else {
+          existing.score = mergedScore;
+        }
+      }
+    }
+
+    const sorted = Array.from(deduped.values()).sort((a, b) => b.score - a.score);
+    return {
+      items: sorted.slice(0, SUGGESTION_LIMIT),
+      allCandidates: sorted,
+    };
+  }
+
+  function hideSuggestions() {
+    currentSuggestions = [];
+    selectedSuggestionIndex = -1;
+    suggestionsEl.hidden = true;
+    suggestionsEl.textContent = "";
+    searchInput.setAttribute("aria-expanded", "false");
+  }
+
+  function updateSelectionHighlight() {
+    const rows = suggestionsEl.querySelectorAll(".suggestion-item");
+    rows.forEach((row, idx) => {
+      const active = idx === selectedSuggestionIndex;
+      row.classList.toggle("is-selected", active);
+      row.setAttribute("aria-selected", String(active));
+    });
+  }
+
+  async function activateSuggestion(item) {
+    if (!item) return;
+
+    if (item.kind === "bang") {
+      searchInput.value = item.fillText;
+      lastTypedRaw = item.fillText;
+      syncBangBadge();
+      hideSuggestions();
+      searchInput.focus();
+      searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+      return;
+    }
+
+    hideSuggestions();
+
+    if (item.kind === "tab" && hasBrowserTabs && typeof item.tabId === "number") {
+      try {
+        await browser.tabs.update(item.tabId, { active: true });
+        if (
+          typeof item.windowId === "number" &&
+          browser.windows &&
+          typeof browser.windows.update === "function"
+        ) {
+          await browser.windows.update(item.windowId, { focused: true }).catch(() => {});
+        }
+        return;
+      } catch {
+        // Tab closed between query and click; fall back to opening URL
+      }
+    }
+
+    if (item.url) {
+      window.location.assign(item.url);
+    }
+  }
+
+  function renderSuggestions(items) {
+    currentSuggestions = items;
+    selectedSuggestionIndex = -1;
+    suggestionsEl.textContent = "";
+
+    if (!items || items.length === 0) {
+      suggestionsEl.hidden = true;
+      searchInput.setAttribute("aria-expanded", "false");
+      return;
+    }
+
+    items.forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "suggestion-item";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", "false");
+
+      const main = document.createElement("span");
+      main.className = "suggestion-main";
+
+      const dot = document.createElement("span");
+      dot.className = "suggestion-dot";
+      dot.style.setProperty("--sug-tint", item.tint || "var(--sp-accent)");
+      dot.setAttribute("aria-hidden", "true");
+
+      const text = document.createElement("span");
+      text.className = "suggestion-text";
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "suggestion-title";
+      titleEl.textContent = item.title || item.displayUrl;
+      text.appendChild(titleEl);
+
+      if (item.displayUrl && item.displayUrl !== item.title) {
+        const urlEl = document.createElement("span");
+        urlEl.className = "suggestion-url";
+        urlEl.textContent = item.displayUrl;
+        text.appendChild(urlEl);
+      }
+
+      main.append(dot, text);
+
+      const kindEl = document.createElement("span");
+      kindEl.className = "suggestion-kind";
+      kindEl.textContent = item.badge;
+
+      btn.append(main, kindEl);
+
+      btn.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        activateSuggestion(item);
+      });
+
+      suggestionsEl.appendChild(btn);
+    });
+
+    suggestionsEl.hidden = false;
+    searchInput.setAttribute("aria-expanded", "true");
+  }
+
+  function scheduleSuggestions(typed, allowAutofill) {
+    window.clearTimeout(suggestTimer);
+    const token = ++suggestToken;
+
+    if (!typed.trim()) {
+      hideSuggestions();
+      return;
+    }
+
+    suggestTimer = window.setTimeout(async () => {
+      const { items, allCandidates } = await gatherSuggestions(typed);
+      if (token !== suggestToken) return;
+      if (document.activeElement !== searchInput) return;
+      if (searchInput.value !== typed) return;
+
+      if (
+        allowAutofill &&
+        allCandidates.length > 0 &&
+        searchInput.selectionStart === typed.length &&
+        searchInput.selectionEnd === typed.length
+      ) {
+        const completed = findInlineCompletion(typed, allCandidates);
+        if (completed && completed.length > typed.length) {
+          searchInput.value = completed;
+          searchInput.setSelectionRange(typed.length, completed.length);
+        }
+      }
+
+      renderSuggestions(items);
+    }, 35);
+  }
+
+  searchInput.addEventListener("input", (event) => {
+    syncBangBadge();
+    const typed = searchInput.value;
+    lastTypedRaw = typed;
+    const allowAutofill =
+      event.inputType === "insertText" || event.inputType === "insertCompositionText";
+    scheduleSuggestions(typed, allowAutofill);
+  });
+
+  searchInput.addEventListener("keydown", (event) => {
+    const hasOpenDropdown = !suggestionsEl.hidden && currentSuggestions.length > 0;
+
+    if (event.key === "ArrowDown" && hasOpenDropdown) {
+      event.preventDefault();
+      if (selectedSuggestionIndex < currentSuggestions.length - 1) {
+        selectedSuggestionIndex += 1;
+      } else {
+        selectedSuggestionIndex = -1;
+      }
+      updateSelectionHighlight();
+      if (selectedSuggestionIndex >= 0) {
+        const picked = currentSuggestions[selectedSuggestionIndex];
+        searchInput.value = picked.fillText || picked.displayUrl;
+      } else {
+        searchInput.value = lastTypedRaw;
+      }
+      searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+      syncBangBadge();
+      return;
+    }
+
+    if (event.key === "ArrowUp" && hasOpenDropdown) {
+      event.preventDefault();
+      if (selectedSuggestionIndex > 0) {
+        selectedSuggestionIndex -= 1;
+      } else if (selectedSuggestionIndex === 0) {
+        selectedSuggestionIndex = -1;
+      } else {
+        selectedSuggestionIndex = currentSuggestions.length - 1;
+      }
+      updateSelectionHighlight();
+      if (selectedSuggestionIndex >= 0) {
+        const picked = currentSuggestions[selectedSuggestionIndex];
+        searchInput.value = picked.fillText || picked.displayUrl;
+      } else {
+        searchInput.value = lastTypedRaw;
+      }
+      searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+      syncBangBadge();
+      return;
+    }
+
+    if (event.key === "Tab") {
+      // 1. Accept inline autofill selection if active
+      if (
+        searchInput.selectionStart !== null &&
+        searchInput.selectionEnd !== null &&
+        searchInput.selectionStart < searchInput.selectionEnd &&
+        searchInput.selectionEnd === searchInput.value.length
+      ) {
+        event.preventDefault();
+        const accepted = searchInput.value;
+        lastTypedRaw = accepted;
+        searchInput.setSelectionRange(accepted.length, accepted.length);
+        scheduleSuggestions(accepted, false);
+        return;
+      }
+
+      // 2. Otherwise complete from highlighted (or top) suggestion
+      if (hasOpenDropdown) {
+        event.preventDefault();
+        const target =
+          selectedSuggestionIndex >= 0
+            ? currentSuggestions[selectedSuggestionIndex]
+            : currentSuggestions[0];
+        if (target.kind === "bang") {
+          activateSuggestion(target);
+        } else {
+          searchInput.value = target.displayUrl;
+          lastTypedRaw = target.displayUrl;
+          searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+          scheduleSuggestions(target.displayUrl, false);
+        }
+        return;
+      }
+    }
+
+    if (event.key === "Escape" && !suggestionsEl.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (selectedSuggestionIndex >= 0) {
+        searchInput.value = lastTypedRaw;
+        syncBangBadge();
+      }
+      hideSuggestions();
+    }
+  });
+
+  searchInput.addEventListener("focus", () => {
+    if (searchInput.value.trim() && suggestionsEl.hidden) {
+      lastTypedRaw = searchInput.value;
+      scheduleSuggestions(searchInput.value, false);
+    }
+  });
+
+  searchInput.addEventListener("blur", () => {
+    window.setTimeout(() => {
+      if (document.activeElement !== searchInput) {
+        hideSuggestions();
+      }
+    }, 120);
+  });
+
+  document.addEventListener("mousedown", (event) => {
+    if (searchWrap && !searchWrap.contains(event.target)) {
+      hideSuggestions();
+    }
   });
 
   document.getElementById("search-form").addEventListener("submit", (event) => {
     event.preventDefault();
+
+    if (
+      !suggestionsEl.hidden &&
+      selectedSuggestionIndex >= 0 &&
+      currentSuggestions[selectedSuggestionIndex]
+    ) {
+      activateSuggestion(currentSuggestions[selectedSuggestionIndex]);
+      return;
+    }
+
     const raw = searchInput.value.trim();
     if (!raw) return;
+
+    hideSuggestions();
 
     const parsed = parseBang(raw);
     if (parsed) {
