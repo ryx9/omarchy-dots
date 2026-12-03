@@ -13,6 +13,7 @@ import ctypes
 import json
 import os
 import shutil
+import sqlite3
 import struct
 import subprocess
 import sys
@@ -375,6 +376,111 @@ def build_user_js(base_user_js: str, startpage_index: Path) -> bytes:
     return content.encode("utf-8")
 
 
+def build_bookmarks_seed_js(profile: Path) -> bytes:
+    """Snapshot real Zen bookmarks & pinned tabs for file:// homepage fallback."""
+    seed: dict = {"pins": [], "folders": [{"id": "toolbar", "title": "Bookmarks Bar", "items": []}]}
+
+    # 1. Read Zen pinned / essential tabs if present
+    sessions_file = profile / "zen-sessions.jsonlz4"
+    if sessions_file.is_file():
+        try:
+            session = read_mozlz4(sessions_file)
+            seen_urls: set[str] = set()
+            for tab in session.get("tabs", []):
+                if not (tab.get("pinned") or tab.get("zenEssential")):
+                    continue
+                entries = tab.get("entries") or []
+                if not entries:
+                    continue
+                last = entries[-1]
+                url = last.get("url") or ""
+                title = (last.get("title") or url).strip()
+                if url.startswith(("http://", "https://")) and url not in seen_urls:
+                    seen_urls.add(url)
+                    seed["pins"].append({"title": title, "url": url})
+        except Exception:
+            pass
+
+    # 2. Read Zen bookmarks via temp copy of places.sqlite (safe while Zen runs)
+    places_db = profile / "places.sqlite"
+    if places_db.is_file():
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as tf:
+                tmp_path = Path(tf.name)
+            shutil.copy2(places_db, tmp_path)
+            con = sqlite3.connect(str(tmp_path))
+            try:
+                rows = con.execute(
+                    """
+                    SELECT b.id, b.type, b.parent, b.title, b.guid, p.url
+                    FROM moz_bookmarks b
+                    LEFT JOIN moz_places p ON b.fk = p.id
+                    ORDER BY b.parent, b.position
+                    """
+                ).fetchall()
+            finally:
+                con.close()
+
+            by_parent: dict[int, list] = {}
+            guid_to_id: dict[str, int] = {}
+            for row in rows:
+                bid, btype, parent, title, guid, url = row
+                by_parent.setdefault(parent, []).append(row)
+                if guid:
+                    guid_to_id[guid] = bid
+
+            def collect_items(folder_id: int | None) -> list[dict]:
+                if folder_id is None:
+                    return []
+                out = []
+                for _, btype, _, title, _, url in by_parent.get(folder_id, []):
+                    if btype == 1 and url and url.startswith(("http://", "https://")):
+                        out.append({"title": (title or url).strip(), "url": url})
+                return out
+
+            toolbar_id = guid_to_id.get("toolbar_____")
+            menu_id = guid_to_id.get("menu________")
+            unfiled_id = guid_to_id.get("unfiled_____")
+
+            folders = [
+                {
+                    "id": "toolbar",
+                    "title": "Bookmarks Bar",
+                    "items": collect_items(toolbar_id),
+                }
+            ]
+
+            for parent_id in (toolbar_id, menu_id, unfiled_id):
+                if parent_id is None:
+                    continue
+                for cid, btype, _, title, guid, _ in by_parent.get(parent_id, []):
+                    if btype == 2 and (title or "").strip() != "Mozilla Firefox":
+                        items = collect_items(cid)
+                        if items:
+                            folders.append(
+                                {
+                                    "id": guid or str(cid),
+                                    "title": (title or "Folder").strip(),
+                                    "items": items,
+                                }
+                            )
+
+            loose = collect_items(menu_id) + collect_items(unfiled_id)
+            if loose:
+                folders.append({"id": "saved", "title": "Saved", "items": loose})
+
+            seed["folders"] = folders
+        except Exception:
+            pass
+        finally:
+            if tmp_path and tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+
+    payload = json.dumps(seed, ensure_ascii=False)
+    return f"window.OMARCHY_ZEN_SEED = {payload};\n".encode("utf-8")
+
+
 def apply_config(profile: Path, dry_run: bool = False) -> None:
     custom_keys_src = SCRIPT_DIR / "customKeys.json"
     search_bangs_src = SCRIPT_DIR / "search-bangs.json"
@@ -472,6 +578,10 @@ def apply_config(profile: Path, dry_run: bool = False) -> None:
             (startpage_src_dir / filename).read_bytes(),
         )
     atomic_write(STARTPAGE_STATE_DIR / "theme.css", startpage_theme_bytes)
+    atomic_write(
+        STARTPAGE_STATE_DIR / "bookmarks-seed.js",
+        build_bookmarks_seed_js(profile),
+    )
 
     ext_pointer = profile / "extensions" / STARTPAGE_EXT_ID
     atomic_write(ext_pointer, (str(STARTPAGE_STATE_DIR.resolve()) + "\n").encode("utf-8"))
