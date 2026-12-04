@@ -181,6 +181,16 @@
     return label;
   }
 
+  function shortDomain(urlStr) {
+    try {
+      const u = new URL(urlStr);
+      if (u.hostname === "localhost") return `localhost:${u.port || "80"}`;
+      return u.hostname.replace(/^www\./, "");
+    } catch {
+      return urlStr || "";
+    }
+  }
+
   // Safe localStorage helpers
   function readStorage(key, fallback) {
     try {
@@ -219,22 +229,43 @@
   }
 
   // =========================================================================
-  // Clock & Date
+  // Clock, Date & Day Progress
   // =========================================================================
 
   function updateClock() {
     const now = new Date();
     const h = now.getHours();
     const m = now.getMinutes();
+    const s = now.getSeconds();
 
     document.getElementById("clock-hours").textContent = String(h).padStart(2, "0");
     document.getElementById("clock-minutes").textContent = String(m).padStart(2, "0");
+
+    const secondsEl = document.getElementById("clock-seconds");
+    if (secondsEl) {
+      secondsEl.textContent = String(s).padStart(2, "0");
+    }
 
     document.getElementById("date-display").textContent = now.toLocaleDateString("en-US", {
       weekday: "long",
       month: "long",
       day: "numeric",
     });
+
+    const elapsedSeconds = h * 3600 + m * 60 + s;
+    const pct = Math.min(100, Math.max(0, Math.round((elapsedSeconds / 86400) * 100)));
+    const fillEl = document.getElementById("day-progress-fill");
+    const labelEl = document.getElementById("day-progress-label");
+    const periodEl = document.getElementById("day-period");
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (labelEl) labelEl.textContent = `${pct}% of day`;
+    if (periodEl) {
+      if (h < 6) periodEl.textContent = "Early hours";
+      else if (h < 12) periodEl.textContent = "Morning";
+      else if (h < 17) periodEl.textContent = "Afternoon";
+      else if (h < 21) periodEl.textContent = "Evening";
+      else periodEl.textContent = "Night";
+    }
   }
 
   // =========================================================================
@@ -256,12 +287,13 @@
   const bangBadge = document.getElementById("bang-badge");
   const engineToggle = document.getElementById("engine-toggle");
   const suggestionsEl = document.getElementById("search-suggestions");
+  const quickBangsEl = document.getElementById("quick-bangs");
 
   searchInput.setAttribute("aria-autocomplete", "both");
   searchInput.setAttribute("aria-controls", "search-suggestions");
   searchInput.setAttribute("aria-expanded", "false");
 
-  const POPULAR_BANG_KEYS = ["!g", "!yt", "!gh", "!r", "!aw", "!mdn", "!claude"];
+  const POPULAR_BANG_KEYS = ["!gh", "!yt", "!aw", "!r", "!mdn", "!gpt", "!claude"];
   const SUGGESTION_LIMIT = 7;
 
   let currentSuggestions = [];
@@ -272,6 +304,38 @@
 
   function syncEngineUI() {
     engineToggle.textContent = DEFAULT_ENGINES[engineIndex].name;
+  }
+
+  function renderQuickBangs() {
+    if (!quickBangsEl) return;
+    quickBangsEl.textContent = "";
+    for (const key of POPULAR_BANG_KEYS) {
+      const b = BANG_MAP.get(key);
+      if (!b) continue;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "quick-bang-chip";
+      chip.title = `Search ${b.name} (${b.key})`;
+
+      const k = document.createElement("span");
+      k.className = "quick-bang-key";
+      k.textContent = b.key;
+
+      const label = document.createElement("span");
+      label.textContent = b.name;
+
+      chip.append(k, label);
+      chip.addEventListener("click", () => {
+        const fill = `${b.key} `;
+        searchInput.value = fill;
+        lastTypedRaw = fill;
+        syncBangBadge();
+        hideSuggestions();
+        searchInput.focus();
+        searchInput.setSelectionRange(fill.length, fill.length);
+      });
+      quickBangsEl.appendChild(chip);
+    }
   }
 
   engineToggle.addEventListener("click", () => {
@@ -1008,6 +1072,8 @@
   function renderPins() {
     const bar = document.getElementById("pinned-bar");
     const editBtn = document.getElementById("pin-edit-btn");
+    const countEl = document.getElementById("stat-pins");
+    if (countEl) countEl.textContent = String(livePins.length);
     editBtn.textContent = editPins ? "Done" : "Edit";
     editBtn.classList.toggle("is-active", editPins);
 
@@ -1058,11 +1124,19 @@
       iconBox.className = "pin-icon";
       iconBox.appendChild(createIconNode(pin.title, pin.url));
 
+      const meta = document.createElement("span");
+      meta.className = "pin-meta";
+
       const label = document.createElement("span");
       label.className = "pin-label";
       label.textContent = pin.title;
 
-      a.append(iconBox, label);
+      const domain = document.createElement("span");
+      domain.className = "pin-domain";
+      domain.textContent = shortDomain(pin.url);
+
+      meta.append(label, domain);
+      a.append(iconBox, meta);
       wrap.appendChild(a);
 
       if (editPins) {
@@ -1104,14 +1178,22 @@
       const iconBox = document.createElement("span");
       iconBox.className = "pin-icon";
       iconBox.textContent = "+";
-      iconBox.style.fontSize = "24px";
+      iconBox.style.fontSize = "22px";
       iconBox.style.fontWeight = "300";
+
+      const meta = document.createElement("span");
+      meta.className = "pin-meta";
 
       const label = document.createElement("span");
       label.className = "pin-label";
-      label.textContent = "Pin site";
+      label.textContent = "Pin a site";
 
-      addBtn.append(iconBox, label);
+      const sub = document.createElement("span");
+      sub.className = "pin-domain";
+      sub.textContent = "Add shortcut";
+
+      meta.append(label, sub);
+      addBtn.append(iconBox, meta);
       addWrap.appendChild(addBtn);
       bar.appendChild(addWrap);
     }
@@ -1129,7 +1211,10 @@
     let pinRefreshTimer = null;
     const schedulePinRefresh = () => {
       window.clearTimeout(pinRefreshTimer);
-      pinRefreshTimer = window.setTimeout(refreshPins, 60);
+      pinRefreshTimer = window.setTimeout(() => {
+        refreshPins();
+        refreshActivity();
+      }, 60);
     };
 
     if (browser.tabs.onUpdated) {
@@ -1284,6 +1369,13 @@
       tabsEl.appendChild(tab);
     }
 
+    const totalBookmarks = bookmarkFolders.reduce(
+      (sum, f) => sum + (Array.isArray(f.items) ? f.items.length : 0),
+      0
+    );
+    const bmStatEl = document.getElementById("stat-bookmarks");
+    if (bmStatEl) bmStatEl.textContent = `${totalBookmarks} saved`;
+
     const active = bookmarkFolders.find((f) => f.id === activeFolderId) || bookmarkFolders[0];
     const items = active ? active.items : [];
     listEl.textContent = "";
@@ -1317,15 +1409,24 @@
       a.title = item.url;
       a.style.setProperty("--bm-tint", tintForIndex(idx));
 
-      const dot = document.createElement("span");
-      dot.className = "bm-dot";
-      dot.setAttribute("aria-hidden", "true");
+      const badge = document.createElement("span");
+      badge.className = "bm-badge";
+      badge.setAttribute("aria-hidden", "true");
+      badge.appendChild(createIconNode(item.title, item.url));
+
+      const meta = document.createElement("span");
+      meta.className = "bm-meta";
 
       const text = document.createElement("span");
       text.className = "bm-title";
       text.textContent = item.title;
 
-      a.append(dot, text);
+      const host = document.createElement("span");
+      host.className = "bm-host";
+      host.textContent = shortDomain(item.url);
+
+      meta.append(text, host);
+      a.append(badge, meta);
       wrap.appendChild(a);
 
       if (editBookmarks) {
@@ -1375,6 +1476,192 @@
         });
       }
     }
+  }
+
+  // =========================================================================
+  // Jump Back In (Recent History & Open Tabs Panel)
+  // =========================================================================
+
+  let activityMode = "recent";
+  let recentEntries = [];
+  let openTabEntries = [];
+
+  function formatRelativeTime(ms) {
+    if (!ms) return "Visited";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    if (diffSec < 60) return "Just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDays = Math.floor(diffHr / 24);
+    if (diffDays === 1) return "Yesterday";
+    return `${diffDays}d ago`;
+  }
+
+  async function refreshActivity() {
+    const selfUrl = window.location.href;
+
+    // 1. Open tabs (and update top-card open tab counter)
+    if (hasBrowserTabs) {
+      try {
+        const tabs = await browser.tabs.query({ currentWindow: true });
+        const visibleTabs = tabs.filter((t) => !t.hidden);
+        const tabStatEl = document.getElementById("stat-tabs");
+        if (tabStatEl) {
+          tabStatEl.textContent = `${visibleTabs.length} ${visibleTabs.length === 1 ? "tab" : "tabs"}`;
+        }
+        openTabEntries = visibleTabs
+          .filter((t) => isNavigableUrl(t.url) && t.url !== selfUrl)
+          .slice(0, 7)
+          .map((t) => ({
+            title: (t.title || shortDomain(t.url)).trim(),
+            url: t.url,
+            host: shortDomain(t.url),
+            tabId: t.id,
+            windowId: t.windowId,
+            tag: t.pinned ? "Pinned" : t.active ? "Active" : "Tab",
+            tint: t.pinned ? "var(--om-accent)" : "var(--om-cyan)",
+          }));
+      } catch {
+        openTabEntries = [];
+      }
+    }
+
+    // 2. Recent history (live browser.history with seed fallback)
+    let rawHist = null;
+    if (hasBrowserHistory) {
+      try {
+        rawHist = await browser.history.search({
+          text: "",
+          maxResults: 40,
+          startTime: 0,
+        });
+      } catch {
+        rawHist = null;
+      }
+    }
+
+    if (!Array.isArray(rawHist)) {
+      const seed = window.OMARCHY_ZEN_SEED;
+      rawHist = seed && Array.isArray(seed.history) ? seed.history : [];
+    }
+
+    const seenHosts = new Set();
+    const dedupedRecent = [];
+    const sortedHist = [...rawHist].sort(
+      (a, b) => (b.lastVisitTime || 0) - (a.lastVisitTime || 0)
+    );
+
+    for (const h of sortedHist) {
+      if (!h || !isNavigableUrl(h.url) || h.url === selfUrl) continue;
+      const parts = parseUrlParts(h.url);
+      if (!parts) continue;
+      if (seenHosts.has(parts.dedupeKey)) continue;
+      seenHosts.add(parts.dedupeKey);
+      dedupedRecent.push({
+        title: (h.title || parts.host).trim(),
+        url: h.url,
+        host: parts.displayUrl,
+        tag: formatRelativeTime(h.lastVisitTime),
+        tint: "var(--om-green)",
+      });
+      if (dedupedRecent.length >= 6) break;
+    }
+
+    recentEntries = dedupedRecent;
+    renderActivity();
+  }
+
+  function renderActivity() {
+    const listEl = document.getElementById("activity-list");
+    const tabsEl = document.getElementById("activity-tabs");
+    if (!listEl || !tabsEl) return;
+
+    tabsEl.querySelectorAll(".seg-btn").forEach((btn) => {
+      const active = btn.dataset.activity === activityMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    listEl.textContent = "";
+    const entries = activityMode === "tabs" ? openTabEntries : recentEntries;
+
+    if (!entries || entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "activity-empty";
+      empty.textContent =
+        activityMode === "tabs"
+          ? "No other web tabs open in this workspace."
+          : "No recent visits recorded yet.";
+      listEl.appendChild(empty);
+      return;
+    }
+
+    entries.forEach((entry, idx) => {
+      const a = document.createElement("a");
+      a.className = "activity-item";
+      a.href = entry.url;
+      a.title = entry.url;
+      a.style.setProperty("--act-tint", entry.tint || tintForIndex(idx));
+
+      if (activityMode === "tabs" && hasBrowserTabs && typeof entry.tabId === "number") {
+        a.addEventListener("click", async (e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          try {
+            await browser.tabs.update(entry.tabId, { active: true });
+            if (
+              typeof entry.windowId === "number" &&
+              browser.windows &&
+              typeof browser.windows.update === "function"
+            ) {
+              await browser.windows.update(entry.windowId, { focused: true }).catch(() => {});
+            }
+          } catch {
+            window.location.assign(entry.url);
+          }
+        });
+      }
+
+      const main = document.createElement("span");
+      main.className = "activity-main";
+
+      const dot = document.createElement("span");
+      dot.className = "activity-dot";
+      dot.setAttribute("aria-hidden", "true");
+
+      const meta = document.createElement("span");
+      meta.className = "activity-meta";
+
+      const title = document.createElement("span");
+      title.className = "activity-title";
+      title.textContent = entry.title;
+
+      const host = document.createElement("span");
+      host.className = "activity-host";
+      host.textContent = entry.host;
+
+      meta.append(title, host);
+      main.append(dot, meta);
+
+      const tag = document.createElement("span");
+      tag.className = "activity-tag";
+      tag.textContent = entry.tag;
+
+      a.append(main, tag);
+      listEl.appendChild(a);
+    });
+  }
+
+  const activityTabsEl = document.getElementById("activity-tabs");
+  if (activityTabsEl) {
+    activityTabsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn || !btn.dataset.activity) return;
+      activityMode = btn.dataset.activity;
+      renderActivity();
+    });
   }
 
   // =========================================================================
@@ -1510,13 +1797,16 @@
     if (!document.hidden) {
       refreshPins();
       refreshBookmarks();
+      refreshActivity();
     }
   });
 
   // Init
   updateClock();
-  window.setInterval(updateClock, 15000);
+  window.setInterval(updateClock, 1000);
   syncEngineUI();
+  renderQuickBangs();
   refreshPins();
   refreshBookmarks();
+  refreshActivity();
 })();

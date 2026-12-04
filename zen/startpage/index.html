@@ -15,69 +15,119 @@
   <body>
     <div class="canvas">
       <main class="shell">
-        <!-- Graceful Editorial Clock & Date -->
-        <header class="hero">
-          <time id="clock-display" class="hero-clock" aria-live="off">
-            <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
-          </time>
-          <p id="date-display" class="hero-date">—</p>
-        </header>
+        <!-- Top Bento Deck: Editorial Timepiece + Command Search -->
+        <section class="top-deck" aria-label="Overview and search">
+          <!-- Clock & Day Surface -->
+          <header class="card hero-card">
+            <div class="hero-top">
+              <p id="date-display" class="hero-date">—</p>
+              <div class="hero-stats" aria-label="Workspace summary">
+                <span id="stat-tabs" class="stat-pill">0 tabs</span>
+                <span id="stat-bookmarks" class="stat-pill">0 saved</span>
+              </div>
+            </div>
 
-        <!-- Minimal Search Capsule (quietly supports !bangs and direct URLs) -->
-        <section class="search-wrap" aria-label="Search">
-          <form id="search-form" class="search-capsule" autocomplete="off">
-            <span class="search-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="7.2" />
-                <path d="m20 20-3.6-3.6" />
-              </svg>
-            </span>
+            <div class="clock-row">
+              <time id="clock-display" class="hero-clock" aria-live="off">
+                <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
+              </time>
+              <span id="clock-seconds" class="clock-seconds" aria-hidden="true">--</span>
+            </div>
 
-            <span id="bang-badge" class="bang-pill" hidden></span>
+            <div class="day-progress-wrap">
+              <div class="day-progress-meta">
+                <span id="day-period" class="day-period">Today</span>
+                <span id="day-progress-label" class="day-progress-label">0% of day</span>
+              </div>
+              <div class="day-progress-track" aria-hidden="true">
+                <div id="day-progress-fill" class="day-progress-fill"></div>
+              </div>
+            </div>
+          </header>
 
-            <input
-              id="search-input"
-              class="search-input"
-              type="text"
-              placeholder="Search or enter an address"
-              spellcheck="false"
-              autofocus
-            />
+          <!-- Command Search + Quick Bangs Surface -->
+          <div class="card command-card">
+            <div class="command-head">
+              <span class="eyebrow">Command Bar</span>
+              <span class="shortcut-hint">Press / to focus · Tab to complete</span>
+            </div>
 
-            <button
-              type="button"
-              id="engine-toggle"
-              class="engine-btn"
-              title="Switch search engine"
-            >
-              Google
-            </button>
-          </form>
-          <div id="search-suggestions" class="suggestions" hidden role="listbox" aria-label="Suggestions"></div>
+            <div class="search-wrap">
+              <form id="search-form" class="search-capsule" autocomplete="off">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7.2" />
+                    <path d="m20 20-3.6-3.6" />
+                  </svg>
+                </span>
+
+                <span id="bang-badge" class="bang-pill" hidden></span>
+
+                <input
+                  id="search-input"
+                  class="search-input"
+                  type="text"
+                  placeholder="Search the web, type a URL, or use !bangs…"
+                  spellcheck="false"
+                  autofocus
+                />
+
+                <button
+                  type="button"
+                  id="engine-toggle"
+                  class="engine-btn"
+                  title="Switch default search engine"
+                >
+                  Google
+                </button>
+              </form>
+              <div id="search-suggestions" class="suggestions" hidden role="listbox" aria-label="Suggestions"></div>
+            </div>
+
+            <div id="quick-bangs" class="quick-bangs" aria-label="Quick search bangs"></div>
+          </div>
         </section>
 
-        <!-- Pinned Bar -->
-        <section class="section" aria-label="Pinned">
-          <div class="section-head">
-            <h2 class="section-title">Pinned</h2>
+        <!-- Pinned Workspace Deck -->
+        <section class="card pinned-card" aria-label="Pinned">
+          <div class="card-head">
+            <div class="card-title-group">
+              <h2 class="section-title">Pinned Workspace</h2>
+              <span id="stat-pins" class="count-pill">0</span>
+            </div>
             <div class="section-actions">
-              <button type="button" id="pin-add-btn" class="text-btn">Add</button>
+              <button type="button" id="pin-add-btn" class="text-btn">+ Pin</button>
               <button type="button" id="pin-edit-btn" class="text-btn">Edit</button>
             </div>
           </div>
           <div id="pinned-bar" class="pinned-bar"></div>
         </section>
 
-        <!-- Bookmarks Bar & Folders -->
-        <section class="section bookmarks-card" aria-label="Bookmarks">
-          <div class="bookmarks-head">
-            <div id="bookmark-tabs" class="bookmark-tabs" role="tablist" aria-label="Bookmark folders"></div>
-            <div class="section-actions">
-              <button type="button" id="bm-add-btn" class="text-btn">Add</button>
-              <button type="button" id="bm-edit-btn" class="text-btn">Edit</button>
+        <!-- Bottom Split Bento: Bookmarks Vault + Jump Back In -->
+        <section class="bottom-grid" aria-label="Bookmarks and activity">
+          <!-- Bookmarks Vault -->
+          <section class="card bookmarks-card" aria-label="Bookmarks">
+            <div class="bookmarks-head">
+              <div id="bookmark-tabs" class="bookmark-tabs" role="tablist" aria-label="Bookmark folders"></div>
+              <div class="section-actions">
+                <button type="button" id="bm-add-btn" class="text-btn">+ Add</button>
+                <button type="button" id="bm-edit-btn" class="text-btn">Edit</button>
+              </div>
             </div>
-          </div>
-          <div id="bookmarks-list" class="bookmarks-list"></div>
+            <div id="bookmarks-list" class="bookmarks-list"></div>
+          </section>
+
+          <!-- Recent History & Open Tabs Panel -->
+          <section class="card activity-card" aria-label="Jump back in">
+            <div class="activity-head">
+              <h2 class="section-title">Jump Back In</h2>
+              <div id="activity-tabs" class="segmented" role="tablist" aria-label="Activity view">
+                <button type="button" role="tab" class="seg-btn is-active" data-activity="recent" aria-selected="true">Recent</button>
+                <button type="button" role="tab" class="seg-btn" data-activity="tabs" aria-selected="false">Open Tabs</button>
+              </div>
+            </div>
+            <div id="activity-list" class="activity-list"></div>
+          </section>
         </section>
       </main>
     </div>
@@ -86,7 +136,7 @@
     <div id="item-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <form id="item-form" class="modal-sheet" autocomplete="off">
         <div class="modal-top">
-          <h3 id="modal-title" class="modal-title">Add to Pinned</h3>
+          <h3 id="modal-title" class="modal-title">Pin a Site</h3>
           <button type="button" id="modal-close" class="modal-close" aria-label="Close">&times;</button>
         </div>
 
