@@ -236,36 +236,15 @@
     const now = new Date();
     const h = now.getHours();
     const m = now.getMinutes();
-    const s = now.getSeconds();
 
     document.getElementById("clock-hours").textContent = String(h).padStart(2, "0");
     document.getElementById("clock-minutes").textContent = String(m).padStart(2, "0");
-
-    const secondsEl = document.getElementById("clock-seconds");
-    if (secondsEl) {
-      secondsEl.textContent = String(s).padStart(2, "0");
-    }
 
     document.getElementById("date-display").textContent = now.toLocaleDateString("en-US", {
       weekday: "long",
       month: "long",
       day: "numeric",
     });
-
-    const elapsedSeconds = h * 3600 + m * 60 + s;
-    const pct = Math.min(100, Math.max(0, Math.round((elapsedSeconds / 86400) * 100)));
-    const fillEl = document.getElementById("day-progress-fill");
-    const labelEl = document.getElementById("day-progress-label");
-    const periodEl = document.getElementById("day-period");
-    if (fillEl) fillEl.style.width = `${pct}%`;
-    if (labelEl) labelEl.textContent = `${pct}% of day`;
-    if (periodEl) {
-      if (h < 6) periodEl.textContent = "Early hours";
-      else if (h < 12) periodEl.textContent = "Morning";
-      else if (h < 17) periodEl.textContent = "Afternoon";
-      else if (h < 21) periodEl.textContent = "Evening";
-      else periodEl.textContent = "Night";
-    }
   }
 
   // =========================================================================
@@ -1072,8 +1051,6 @@
   function renderPins() {
     const bar = document.getElementById("pinned-bar");
     const editBtn = document.getElementById("pin-edit-btn");
-    const countEl = document.getElementById("stat-pins");
-    if (countEl) countEl.textContent = String(livePins.length);
     editBtn.textContent = editPins ? "Done" : "Edit";
     editBtn.classList.toggle("is-active", editPins);
 
@@ -1369,13 +1346,6 @@
       tabsEl.appendChild(tab);
     }
 
-    const totalBookmarks = bookmarkFolders.reduce(
-      (sum, f) => sum + (Array.isArray(f.items) ? f.items.length : 0),
-      0
-    );
-    const bmStatEl = document.getElementById("stat-bookmarks");
-    if (bmStatEl) bmStatEl.textContent = `${totalBookmarks} saved`;
-
     const active = bookmarkFolders.find((f) => f.id === activeFolderId) || bookmarkFolders[0];
     const items = active ? active.items : [];
     listEl.textContent = "";
@@ -1409,10 +1379,9 @@
       a.title = item.url;
       a.style.setProperty("--bm-tint", tintForIndex(idx));
 
-      const badge = document.createElement("span");
-      badge.className = "bm-badge";
-      badge.setAttribute("aria-hidden", "true");
-      badge.appendChild(createIconNode(item.title, item.url));
+      const dot = document.createElement("span");
+      dot.className = "bm-dot";
+      dot.setAttribute("aria-hidden", "true");
 
       const meta = document.createElement("span");
       meta.className = "bm-meta";
@@ -1426,7 +1395,7 @@
       host.textContent = shortDomain(item.url);
 
       meta.append(text, host);
-      a.append(badge, meta);
+      a.append(dot, meta);
       wrap.appendChild(a);
 
       if (editBookmarks) {
@@ -1502,15 +1471,11 @@
   async function refreshActivity() {
     const selfUrl = window.location.href;
 
-    // 1. Open tabs (and update top-card open tab counter)
+    // 1. Open tabs
     if (hasBrowserTabs) {
       try {
         const tabs = await browser.tabs.query({ currentWindow: true });
         const visibleTabs = tabs.filter((t) => !t.hidden);
-        const tabStatEl = document.getElementById("stat-tabs");
-        if (tabStatEl) {
-          tabStatEl.textContent = `${visibleTabs.length} ${visibleTabs.length === 1 ? "tab" : "tabs"}`;
-        }
         openTabEntries = visibleTabs
           .filter((t) => isNavigableUrl(t.url) && t.url !== selfUrl)
           .slice(0, 7)
@@ -1578,7 +1543,7 @@
     const tabsEl = document.getElementById("activity-tabs");
     if (!listEl || !tabsEl) return;
 
-    tabsEl.querySelectorAll(".seg-btn").forEach((btn) => {
+    tabsEl.querySelectorAll(".bm-tab").forEach((btn) => {
       const active = btn.dataset.activity === activityMode;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", String(active));
@@ -1657,7 +1622,7 @@
   const activityTabsEl = document.getElementById("activity-tabs");
   if (activityTabsEl) {
     activityTabsEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".seg-btn");
+      const btn = e.target.closest(".bm-tab");
       if (!btn || !btn.dataset.activity) return;
       activityMode = btn.dataset.activity;
       renderActivity();
@@ -1803,7 +1768,7 @@
 
   // Init
   updateClock();
-  window.setInterval(updateClock, 1000);
+  window.setInterval(updateClock, 15000);
   syncEngineUI();
   renderQuickBangs();
   refreshPins();

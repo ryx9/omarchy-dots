@@ -7,7 +7,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2321272c'/%3E%3Cpath d='M9.5 11.5h13l-13 9h13' fill='none' stroke='%23d3c6aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2321272c'/%3E%3Cpath d='M9.5 11.5h13l-13 9h13' fill='none' stroke='%23d3c6aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="./theme.css" />
     <link rel="stylesheet" href="./startpage.css" />
@@ -15,47 +15,32 @@
   <body>
     <div class="canvas">
       <main class="shell">
-        <!-- Top Bento Deck: Editorial Timepiece + Command Search -->
-        <section class="top-deck" aria-label="Overview and search">
-          <!-- Clock & Day Surface -->
-          <header class="card hero-card">
-            <div class="hero-top">
-              <p id="date-display" class="hero-date">—</p>
-              <div class="hero-stats" aria-label="Workspace summary">
-                <span id="stat-tabs" class="stat-pill">0 tabs</span>
-                <span id="stat-bookmarks" class="stat-pill">0 saved</span>
-              </div>
-            </div>
-
-            <div class="clock-row">
-              <time id="clock-display" class="hero-clock" aria-live="off">
-                <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
-              </time>
-              <span id="clock-seconds" class="clock-seconds" aria-hidden="true">--</span>
-            </div>
-
-            <div class="day-progress-wrap">
-              <div class="day-progress-meta">
-                <span id="day-period" class="day-period">Today</span>
-                <span id="day-progress-label" class="day-progress-label">0% of day</span>
-              </div>
-              <div class="day-progress-track" aria-hidden="true">
-                <div id="day-progress-fill" class="day-progress-fill"></div>
-              </div>
-            </div>
+        <!-- Top Row: Timepiece + Search Command -->
+        <section class="top-deck" aria-label="Time and search">
+          <header class="panel hero-panel">
+            <time id="clock-display" class="hero-clock" aria-live="off">
+              <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
+            </time>
+            <p id="date-display" class="hero-date">—</p>
           </header>
 
-          <!-- Command Search + Quick Bangs Surface -->
-          <div class="card command-card">
+          <div class="panel command-panel">
             <div class="command-head">
-              <span class="eyebrow">Command Bar</span>
-              <span class="shortcut-hint">Press / to focus · Tab to complete</span>
+              <span class="section-title">Search</span>
+              <button
+                type="button"
+                id="engine-toggle"
+                class="engine-btn"
+                title="Switch default search engine"
+              >
+                Google
+              </button>
             </div>
 
             <div class="search-wrap">
               <form id="search-form" class="search-capsule" autocomplete="off">
                 <span class="search-icon" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="7.2" />
                     <path d="m20 20-3.6-3.6" />
                   </svg>
@@ -67,63 +52,49 @@
                   id="search-input"
                   class="search-input"
                   type="text"
-                  placeholder="Search the web, type a URL, or use !bangs…"
+                  placeholder="Search or enter an address"
                   spellcheck="false"
                   autofocus
                 />
-
-                <button
-                  type="button"
-                  id="engine-toggle"
-                  class="engine-btn"
-                  title="Switch default search engine"
-                >
-                  Google
-                </button>
               </form>
               <div id="search-suggestions" class="suggestions" hidden role="listbox" aria-label="Suggestions"></div>
             </div>
 
-            <div id="quick-bangs" class="quick-bangs" aria-label="Quick search bangs"></div>
+            <div id="quick-bangs" class="quick-bangs" aria-label="Search bangs"></div>
           </div>
         </section>
 
-        <!-- Pinned Workspace Deck -->
-        <section class="card pinned-card" aria-label="Pinned">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2 class="section-title">Pinned Workspace</h2>
-              <span id="stat-pins" class="count-pill">0</span>
-            </div>
+        <!-- Middle Row: Pinned Tabs -->
+        <section class="panel pinned-panel" aria-label="Pinned">
+          <div class="panel-head">
+            <h2 class="section-title">Pinned</h2>
             <div class="section-actions">
-              <button type="button" id="pin-add-btn" class="text-btn">+ Pin</button>
+              <button type="button" id="pin-add-btn" class="text-btn">Add</button>
               <button type="button" id="pin-edit-btn" class="text-btn">Edit</button>
             </div>
           </div>
           <div id="pinned-bar" class="pinned-bar"></div>
         </section>
 
-        <!-- Bottom Split Bento: Bookmarks Vault + Jump Back In -->
+        <!-- Bottom Split: Bookmarks + Jump Back In -->
         <section class="bottom-grid" aria-label="Bookmarks and activity">
-          <!-- Bookmarks Vault -->
-          <section class="card bookmarks-card" aria-label="Bookmarks">
-            <div class="bookmarks-head">
-              <div id="bookmark-tabs" class="bookmark-tabs" role="tablist" aria-label="Bookmark folders"></div>
+          <section class="panel bookmarks-panel" aria-label="Bookmarks">
+            <div class="panel-tabs-head">
+              <div id="bookmark-tabs" class="underline-tabs" role="tablist" aria-label="Bookmark folders"></div>
               <div class="section-actions">
-                <button type="button" id="bm-add-btn" class="text-btn">+ Add</button>
+                <button type="button" id="bm-add-btn" class="text-btn">Add</button>
                 <button type="button" id="bm-edit-btn" class="text-btn">Edit</button>
               </div>
             </div>
             <div id="bookmarks-list" class="bookmarks-list"></div>
           </section>
 
-          <!-- Recent History & Open Tabs Panel -->
-          <section class="card activity-card" aria-label="Jump back in">
-            <div class="activity-head">
+          <section class="panel activity-panel" aria-label="Jump back in">
+            <div class="panel-tabs-head">
               <h2 class="section-title">Jump Back In</h2>
-              <div id="activity-tabs" class="segmented" role="tablist" aria-label="Activity view">
-                <button type="button" role="tab" class="seg-btn is-active" data-activity="recent" aria-selected="true">Recent</button>
-                <button type="button" role="tab" class="seg-btn" data-activity="tabs" aria-selected="false">Open Tabs</button>
+              <div id="activity-tabs" class="underline-tabs" role="tablist" aria-label="Activity view">
+                <button type="button" role="tab" class="bm-tab is-active" data-activity="recent" aria-selected="true">Recent</button>
+                <button type="button" role="tab" class="bm-tab" data-activity="tabs" aria-selected="false">Open Tabs</button>
               </div>
             </div>
             <div id="activity-list" class="activity-list"></div>
@@ -132,7 +103,7 @@
       </main>
     </div>
 
-    <!-- Clean Add Pin / Add Bookmark Dialog -->
+    <!-- Add Pin / Bookmark Dialog -->
     <div id="item-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <form id="item-form" class="modal-sheet" autocomplete="off">
         <div class="modal-top">
