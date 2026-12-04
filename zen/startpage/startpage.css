@@ -1,7 +1,15 @@
 /* ==========================================================================
- * Omarchy Zen Startpage — Graceful Editorial (Strictly Opaque)
- * Bundled Cormorant Garamond + Plus Jakarta Sans, synced with Omarchy themes.
+ * Omarchy Zen Startpage — Editorial Index
+ * Bundled Fraunces (variable opsz/wght) + Cormorant Garamond + Plus Jakarta Sans.
  * ========================================================================== */
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("./fonts/fraunces-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 @font-face {
   font-family: "Cormorant Garamond";
@@ -59,8 +67,12 @@
   --sp-ink-faint: color-mix(in srgb, var(--om-fg) 42%, var(--om-bg));
   --sp-accent: var(--om-accent);
 
+  --font-clock: "Fraunces", "Cormorant Garamond", Georgia, serif;
   --font-display: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", "Adwaita Sans", system-ui, sans-serif;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius: 14px;
 }
 
 html,
@@ -73,9 +85,9 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
-  letter-spacing: 0.01em;
-  word-spacing: 0.04em;
+  letter-spacing: 0.005em;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
 }
 
@@ -84,7 +96,8 @@ body {
 }
 
 /* ==========================================================================
- * Centered Editorial Canvas
+ * Canvas — a left-aligned editorial column, anchored toward the top third
+ * rather than dead-centre. Content hangs off one strong left edge.
  * ========================================================================== */
 
 .canvas {
@@ -92,89 +105,124 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 52px 28px 56px;
+  justify-content: flex-start;
+  padding: clamp(48px, 12vh, 132px) 40px 72px;
 }
 
 .shell {
   width: 100%;
-  max-width: 700px;
+  max-width: 880px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 34px;
+  align-items: stretch;
+  gap: 56px;
 }
 
+/* One quiet, staggered entrance. Nothing loops, nothing bounces. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.shell > * {
+  animation: rise 640ms var(--ease) both;
+}
+.shell > :nth-child(2) { animation-delay: 70ms; }
+.shell > :nth-child(3) { animation-delay: 140ms; }
+.shell > :nth-child(4) { animation-delay: 210ms; }
+
 /* ==========================================================================
- * Graceful Clock & Date
+ * Hero — oversized time on the left, date set small on the right,
+ * both sitting on a single hairline baseline.
  * ========================================================================== */
 
 .hero {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--sp-border-strong);
+  text-align: left;
 }
 
 .hero-clock {
-  font-family: var(--font-display);
-  font-size: clamp(68px, 10vw, 96px);
-  font-weight: 300;
-  line-height: 0.94;
-  letter-spacing: 0.01em;
+  font-family: var(--font-clock);
+  /* opsz 144 = the high-contrast display cut; SOFT/WONK off keeps it crisp */
+  font-variation-settings: "opsz" 144;
+  font-size: clamp(84px, 15vw, 176px);
+  font-weight: 200;
+  line-height: 0.82;
+  letter-spacing: -0.045em;
   font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1, "kern" 1;
   color: var(--sp-ink);
+  margin-left: -0.04em; /* optical alignment with the left edge */
+  white-space: nowrap;
 }
 
 .clock-sep {
   color: var(--sp-accent);
-  font-weight: 300;
-  margin: 0 3px;
+  font-weight: 200;
+  margin: 0 0.02em;
+  position: relative;
+  top: -0.06em;
+  opacity: 0.9;
 }
 
 .hero-date {
-  margin: 0;
+  margin: 0 0 4px;
   font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: right;
+  line-height: 1.7;
   color: var(--sp-ink-soft);
+  white-space: nowrap;
 }
 
 /* ==========================================================================
- * Minimal Search Capsule
+ * Search — a flat, ruled field. No floating pill, no glow.
  * ========================================================================== */
 
 .search-wrap {
   position: relative;
+  z-index: 20;
   width: 100%;
-  max-width: 540px;
+  max-width: none;
 }
 
 .search-capsule {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   background-color: var(--sp-surface);
-  border: 1px solid var(--sp-border-strong);
-  border-radius: 999px;
-  padding: 8px 9px 8px 19px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--sp-border);
+  border-radius: var(--radius);
+  padding: 8px 8px 8px 20px;
+  box-shadow: none;
   transition:
     border-color 180ms ease,
-    box-shadow 180ms ease;
+    background-color 180ms ease;
 }
 
 .search-capsule:hover {
-  border-color: color-mix(in srgb, var(--om-fg) 24%, var(--om-bg));
+  border-color: var(--sp-border-strong);
 }
 
 .search-capsule:focus-within {
   border-color: var(--sp-accent);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--om-accent) 16%, var(--om-bg)),
-    0 10px 28px rgba(0, 0, 0, 0.2);
+  background-color: var(--sp-surface);
+  box-shadow: inset 0 0 0 1px var(--sp-accent);
 }
 
 .search-icon {
@@ -195,10 +243,11 @@ body {
   background-color: var(--sp-surface-active);
   color: var(--sp-ink);
   border: 1px solid var(--sp-border-accent);
-  border-radius: 999px;
-  padding: 3px 11px;
-  font-size: 12px;
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -211,9 +260,10 @@ body {
   outline: none;
   color: var(--sp-ink);
   font-family: var(--font-sans);
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 400;
-  padding: 5px 0;
+  letter-spacing: 0;
+  padding: 11px 0;
   caret-color: var(--sp-accent);
 }
 
@@ -227,14 +277,16 @@ body {
 }
 
 .engine-btn {
-  background-color: var(--sp-bg);
+  background-color: transparent;
   color: var(--sp-ink-soft);
   border: 1px solid var(--sp-border);
-  border-radius: 999px;
-  padding: 6px 14px;
+  border-radius: 10px;
+  padding: 8px 14px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   flex-shrink: 0;
   transition:
@@ -249,20 +301,20 @@ body {
   color: var(--sp-ink);
 }
 
-/* Autocomplete Dropdown (Strictly Opaque) */
+/* Suggestions — opaque, attached to the field like a drawer */
 .suggestions {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
   background-color: var(--sp-surface);
   border: 1px solid var(--sp-border-strong);
-  border-radius: 18px;
-  padding: 6px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);
+  border-radius: var(--radius);
+  padding: 4px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   z-index: 25;
 }
 
@@ -274,15 +326,13 @@ body {
   width: 100%;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 9px 12px;
+  border-radius: 10px;
+  padding: 10px 12px;
   text-align: left;
   color: var(--sp-ink);
   font-family: var(--font-sans);
   cursor: pointer;
-  transition:
-    background-color 100ms ease,
-    border-color 100ms ease;
+  transition: background-color 100ms ease;
 }
 
 .suggestion-item:hover,
@@ -294,14 +344,14 @@ body {
 .suggestion-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }
 
 .suggestion-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   flex-shrink: 0;
   background-color: var(--sug-tint, var(--sp-accent));
@@ -310,7 +360,7 @@ body {
 .suggestion-text {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
@@ -340,59 +390,60 @@ body {
 }
 
 .suggestion-kind {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
-  color: var(--sp-ink-soft);
-  background-color: var(--sp-bg);
-  border: 1px solid var(--sp-border);
-  border-radius: 999px;
-  padding: 2px 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sp-ink-faint);
   flex-shrink: 0;
 }
 
 /* ==========================================================================
- * Section Header & Quiet Action Controls
+ * Section header — small caps label, hairline-ruled, actions flush right
  * ========================================================================== */
 
 .section {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 
 .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 6px;
+  padding: 0;
 }
 
 .section-title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--sp-ink-soft);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sp-ink-faint);
 }
 
 .section-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .text-btn {
   background: transparent;
   border: none;
-  padding: 3px 7px;
-  border-radius: 7px;
+  padding: 4px 8px;
+  border-radius: 6px;
   color: var(--sp-ink-faint);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   cursor: pointer;
   transition:
     color 140ms ease,
@@ -409,14 +460,16 @@ body {
 }
 
 /* ==========================================================================
- * Pinned Bar (Matte Palette-Tinted Squircle Dock)
+ * Pinned — a left-aligned dock. Tiles are quieter at rest; hover lifts the
+ * whole cell, not just the icon.
  * ========================================================================== */
 
 .pinned-bar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 16px 22px;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0 -10px; /* so tile padding aligns icons to the shell's left edge */
 }
 
 .pin-wrap {
@@ -424,61 +477,71 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 82px;
+  width: 96px;
 }
 
 .pin-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
+  padding: 12px 6px 10px;
   text-decoration: none;
   color: var(--sp-ink);
-  border-radius: 19px;
+  border-radius: 16px;
+  border: 1px solid transparent;
   outline: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.pin-tile:hover,
+.pin-tile:focus-visible {
+  background-color: var(--sp-surface);
+  border-color: var(--sp-border);
 }
 
 .pin-icon {
-  width: 62px;
-  height: 62px;
-  border-radius: 19px;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
   background-color: color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 8%, var(--sp-surface));
   border: 1px solid color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 20%, var(--sp-surface));
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--pin-tint, var(--sp-accent));
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.13);
+  box-shadow: none;
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms var(--ease),
     background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 180ms ease;
+    border-color 160ms ease;
 }
 
 .pin-icon svg {
-  width: 23px;
-  height: 23px;
+  width: 21px;
+  height: 21px;
 }
 
 .pin-monogram {
-  font-family: var(--font-display);
-  font-size: 27px;
-  font-weight: 400;
+  font-family: var(--font-clock);
+  font-variation-settings: "opsz" 48;
+  font-size: 24px;
+  font-weight: 300;
   line-height: 1;
 }
 
 .pin-tile:hover .pin-icon,
 .pin-tile:focus-visible .pin-icon {
-  transform: translateY(-3px);
+  transform: scale(1.06);
   background-color: color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 14%, var(--sp-surface));
   border-color: color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 46%, var(--om-bg));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
 }
 
 .pin-label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--sp-ink-soft);
   max-width: 100%;
@@ -494,11 +557,11 @@ body {
   color: var(--sp-ink);
 }
 
-/* Remove badge (Edit mode only) */
+/* Remove badge (edit mode) */
 .pin-remove {
   position: absolute;
-  top: -6px;
-  right: 5px;
+  top: 4px;
+  right: 10px;
   width: 22px;
   height: 22px;
   border-radius: 999px;
@@ -524,16 +587,16 @@ body {
 
 .pin-add-tile {
   background: transparent;
-  border: none;
-  padding: 0;
+  border: 1px solid transparent;
+  padding: 12px 6px 10px;
   cursor: pointer;
+  border-radius: 16px;
 }
 
 .pin-add-tile .pin-icon {
-  background-color: var(--sp-surface-soft);
+  background-color: transparent;
   border: 1px dashed var(--sp-border-strong);
   color: var(--sp-ink-faint);
-  box-shadow: none;
 }
 
 .pin-add-tile:hover .pin-icon {
@@ -548,26 +611,29 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px;
-  background-color: var(--sp-surface);
-  border: 1px solid var(--sp-border);
-  border-radius: 16px;
+  padding: 16px 0;
+  background-color: transparent;
+  border: none;
+  border-top: 1px dashed var(--sp-border-strong);
+  border-bottom: 1px dashed var(--sp-border-strong);
+  border-radius: 0;
   color: var(--sp-ink-faint);
   font-size: 13px;
   flex-wrap: wrap;
 }
 
 /* ==========================================================================
- * Bookmarks Shelf (Live Browser Bookmarks Bar + Folders)
+ * Bookmarks — an index, not a chip cloud. Two columns of ruled rows;
+ * tabs become underlined text. No card, no box.
  * ========================================================================== */
 
 .bookmarks-card {
-  background-color: var(--sp-surface);
-  border: 1px solid var(--sp-border);
-  border-radius: 20px;
-  padding: 16px 20px 18px;
-  gap: 14px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.13);
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  gap: 8px;
+  box-shadow: none;
 }
 
 .bookmarks-head {
@@ -575,88 +641,130 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
+  padding-bottom: 0;
   border-bottom: 1px solid var(--sp-border);
 }
 
 .bookmark-tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 22px;
   flex-wrap: wrap;
   min-width: 0;
 }
 
 .bm-tab {
+  position: relative;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 5px 13px;
-  color: var(--sp-ink-soft);
+  border: none;
+  border-radius: 0;
+  padding: 0 0 12px;
+  color: var(--sp-ink-faint);
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition:
-    background-color 130ms ease,
-    border-color 130ms ease,
-    color 130ms ease;
+  transition: color 130ms ease;
+}
+
+.bm-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background-color: var(--sp-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--ease);
 }
 
 .bm-tab:hover {
   color: var(--sp-ink);
-  background-color: var(--sp-surface-hover);
+  background-color: transparent;
 }
 
 .bm-tab.is-active {
-  background-color: var(--sp-surface-active);
-  border-color: var(--sp-border-accent);
+  background-color: transparent;
+  border-color: transparent;
   color: var(--sp-ink);
 }
 
+.bm-tab.is-active::after {
+  transform: scaleX(1);
+}
+
 .bookmarks-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  row-gap: 0;
 }
 
 .bm-pill-wrap {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   max-width: 100%;
+  min-width: 0;
 }
 
 .bm-pill {
-  display: inline-flex;
+  flex: 1;
+  min-width: 0;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  background-color: var(--sp-bg);
-  border: 1px solid var(--sp-border);
-  border-radius: 12px;
-  padding: 7px 13px;
-  color: var(--sp-ink);
+  gap: 14px;
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px solid var(--sp-border);
+  border-radius: 0;
+  padding: 13px 2px;
+  color: var(--sp-ink-soft);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 400;
-  max-width: 220px;
+  max-width: none;
   transition:
-    background-color 130ms ease,
-    border-color 130ms ease,
-    transform 150ms ease;
+    color 140ms ease,
+    border-color 140ms ease,
+    padding-left 220ms var(--ease);
+}
+
+.bm-pill::after {
+  content: "→";
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--sp-accent);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 160ms ease,
+    transform 220ms var(--ease);
 }
 
 .bm-pill:hover,
 .bm-pill:focus-visible {
-  background-color: var(--sp-surface-raised);
-  border-color: var(--sp-border-accent);
-  transform: translateY(-1px);
+  background-color: transparent;
+  color: var(--sp-ink);
+  border-bottom-color: var(--sp-border-accent);
+  padding-left: 8px;
+  transform: none;
   outline: none;
 }
 
+.bm-pill:hover::after,
+.bm-pill:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+
 .bm-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   background-color: var(--bm-tint, var(--sp-accent));
   flex-shrink: 0;
@@ -669,7 +777,7 @@ body {
 }
 
 .bm-remove {
-  margin-left: 4px;
+  margin-left: 10px;
   width: 20px;
   height: 20px;
   border-radius: 999px;
@@ -682,6 +790,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .bm-remove:hover {
@@ -690,26 +799,29 @@ body {
 }
 
 .bm-empty {
+  grid-column: 1 / -1;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 4px;
+  padding: 16px 2px;
   color: var(--sp-ink-faint);
   font-size: 13px;
   flex-wrap: wrap;
 }
 
 .bm-empty-cta {
-  background-color: var(--sp-bg);
+  background-color: transparent;
   border: 1px solid var(--sp-border-strong);
-  border-radius: 999px;
-  padding: 5px 13px;
+  border-radius: 10px;
+  padding: 6px 14px;
   color: var(--sp-ink-soft);
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   cursor: pointer;
   transition:
     border-color 130ms ease,
@@ -722,7 +834,7 @@ body {
 }
 
 /* ==========================================================================
- * Minimal Add Pin / Bookmark Modal (Strictly Opaque)
+ * Modal (opaque)
  * ========================================================================== */
 
 .modal-backdrop {
@@ -737,28 +849,32 @@ body {
 }
 
 .modal-sheet {
-  width: min(400px, 100%);
+  width: min(420px, 100%);
   background-color: var(--sp-surface);
   border: 1px solid var(--sp-border-strong);
-  border-radius: 20px;
-  padding: 22px 24px 20px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  border-radius: 18px;
+  padding: 26px 28px 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .modal-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sp-border);
 }
 
 .modal-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 400;
+  font-family: var(--font-clock);
+  font-variation-settings: "opsz" 72;
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
   color: var(--sp-ink);
 }
 
@@ -770,7 +886,7 @@ body {
   line-height: 1;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -785,20 +901,22 @@ body {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .field-label {
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--sp-ink-soft);
 }
 
 .field-input {
   background-color: var(--sp-bg);
   border: 1px solid var(--sp-border-strong);
-  border-radius: 12px;
-  padding: 10px 13px;
+  border-radius: 10px;
+  padding: 11px 13px;
   color: var(--sp-ink);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -824,16 +942,17 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .btn-ghost,
 .btn-solid {
-  border-radius: 999px;
-  padding: 8px 18px;
+  border-radius: 10px;
+  padding: 9px 18px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
+  letter-spacing: 0.06em;
   cursor: pointer;
   transition:
     background-color 130ms ease,
@@ -864,33 +983,56 @@ body {
 }
 
 /* ==========================================================================
- * Responsive (Split-View Friendly)
+ * Responsive
  * ========================================================================== */
 
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .canvas {
-    padding: 36px 16px 40px;
+    padding: 40px 22px 56px;
   }
 
   .shell {
-    gap: 26px;
+    gap: 44px;
   }
 
-  .pinned-bar {
-    gap: 12px;
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
   }
 
+  .hero-date {
+    text-align: left;
+    margin: 0;
+  }
+
+  .bookmarks-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
   .pin-wrap {
-    width: 72px;
+    width: 78px;
   }
 
   .pin-icon {
-    width: 54px;
-    height: 54px;
-    border-radius: 16px;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
   }
 
-  .bookmarks-card {
-    padding: 14px 16px;
+  .engine-btn {
+    padding: 7px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell > * {
+    animation: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
   }
 }
