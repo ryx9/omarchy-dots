@@ -56,6 +56,7 @@ QtObject {
   readonly property FileView themeGeneration: FileView {
     path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme.generation"
     watchChanges: true
+    blockAllReads: true
     printErrors: false
     onFileChanged: reload()
     onLoaded: root.themeColors.reload()
@@ -63,16 +64,25 @@ QtObject {
   readonly property FileView themeColors: FileView {
     path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme/colors.toml"
     watchChanges: true
+    blockAllReads: true
     printErrors: false
     onFileChanged: reload()
     onLoaded: {
       const want = ["accent", "red", "orange", "yellow", "green", "cyan", "blue", "magenta", "color1", "color2", "color3", "color4", "color5", "color6"]
-      const seen = {}, out = [], raw = {}
-      seen[String(root.themeAccent).toLowerCase()] = true   // already offered as "Theme"
+      const raw = {}, candidates = []
       String(text()).split("\n").forEach(l => {
         const m = l.match(/^\s*([A-Za-z0-9_]+)\s*=\s*["']?(#[0-9A-Fa-f]{6})/)
-        if (m) raw[m[1]] = m[2]
-        if (m && want.indexOf(m[1]) >= 0 && !seen[m[2].toLowerCase()]) { seen[m[2].toLowerCase()] = true; out.push({ name: m[1], color: m[2] }) }
+        if (m) {
+          raw[m[1]] = m[2]
+          if (want.indexOf(m[1]) >= 0) candidates.push({ name: m[1], color: m[2] })
+        }
+      })
+      const accentHex = (raw.accent || raw.color4 || "#cacccc").toLowerCase()
+      const seen = {}, out = []
+      seen[accentHex] = true   // already offered as "Theme"
+      candidates.forEach(c => {
+        const lc = c.color.toLowerCase()
+        if (!seen[lc]) { seen[lc] = true; out.push(c) }
       })
       root.themeRaw = raw
       root.themeSwatches = out.slice(0, 9)
@@ -165,14 +175,16 @@ QtObject {
   function mix(a, b, f) { return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, 1) }
   function lum(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
   function hex(h) { return Qt.rgba(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255, 1) }
-  property var om: buildOm()
-
-  function refreshOm() { om = buildOm() }
+  readonly property var om: buildOm()
 
   function buildOm() {
-    const bg = themeBackground, fg = themeForeground
     const raw = themeRaw
     const named = (keys, fallback) => { for (const k of keys) if (raw[k]) return hex(raw[k]); return fallback }
+    const bg = named(["background", "color0"], hex("#101315"))
+    const fg = named(["foreground", "color7"], hex("#cacccc"))
+    const accent = named(["accent", "color4"], hex("#cacccc"))
+    const urgent = named(["red", "color1"], hex("#a55555"))
+    const isLight = omarchy ? lum(bg) > 0.5 : light
     // Text on a colour: whichever of background/foreground contrasts more.
     const on = c => Math.abs(lum(c) - lum(bg)) >= Math.abs(lum(c) - lum(fg)) ? bg : fg
     const s = f => mix(bg, fg, f)
@@ -183,14 +195,14 @@ QtObject {
       o[name + "Container"] = mix(bg, c, 0.3)
       o["on" + name[0].toUpperCase() + name.slice(1) + "Container"] = mix(c, fg, 0.4)
     }
-    role("primary", themeAccent)
-    role("secondary", mix(themeAccent, fg, 0.45))
-    role("tertiary", named(["magenta", "color5"], mix(themeAccent, fg, 0.7)))
-    role("error", themeUrgent)
+    role("primary", accent)
+    role("secondary", mix(accent, fg, 0.45))
+    role("tertiary", named(["magenta", "color5"], mix(accent, fg, 0.7)))
+    role("error", urgent)
     o.surface = bg
     o.surfaceDim = mix(bg, Qt.rgba(0, 0, 0, 1), 0.15)
     o.surfaceBright = s(0.2)
-    o.surfaceContainerLowest = mix(bg, light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(0, 0, 0, 1), 0.3)
+    o.surfaceContainerLowest = mix(bg, isLight ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(0, 0, 0, 1), 0.3)
     o.surfaceContainerLow = s(0.04)
     o.surfaceContainer = s(0.07)
     o.surfaceContainerHigh = s(0.11)
@@ -200,12 +212,11 @@ QtObject {
     o.onSurfaceVariant = s(0.78)
     o.outline = s(0.55)
     o.outlineVariant = s(0.25)
-    o.inversePrimary = mix(themeAccent, light ? fg : bg, 0.4)
+    o.inversePrimary = mix(accent, isLight ? fg : bg, 0.4)
     o.inverseSurface = fg
     o.inverseOnSurface = bg
     return o
   }
-  onThemeRawChanged: refreshOm()
 
   // A role's colour: the theme's in Omarchy mode, else the tone from the scheme.
   function role(name, pal, darkTone, lightTone) {
