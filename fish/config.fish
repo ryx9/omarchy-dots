@@ -269,7 +269,8 @@ if status is-interactive
     ############################
     alias stream="flatpak run com.stremio.Stremio"
 
-    alias reboot="echo \"lakh di lanat\" "
+    alias poweroff="bash -c 'if omarchy-hibernation-available; then systemctl hibernate || omarchy-notification-send -u critical \"Hibernate failed\" \"RAM was not saved\"; else [ -x ~/.local/bin/omarchy-session-save ] && ~/.local/bin/omarchy-session-save --quiet; omarchy system shutdown; fi'"
+    alias reboot="bash -c '[ -x ~/.local/bin/omarchy-session-save ] && ~/.local/bin/omarchy-session-save --quiet; omarchy system reboot'"
 
     ############################
     # Functions
