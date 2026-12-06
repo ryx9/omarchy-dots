@@ -18,7 +18,9 @@ user_pref("zen.startup.smooth-scroll-in-tabs", true);
 user_pref("zen.view.compact.animate-sidebar", true);
 user_pref("zen.urlbar.show-domain-only-in-sidebar", true);
 
-// Open the Omarchy startpage instead of Zen's blank empty canvas / new-tab override
+// Open the Omarchy startpage instead of Zen's blank empty canvas / new-tab override,
+// while restoring previous windows and tabs across browser restarts / reboots
+user_pref("browser.startup.page", 3);
 user_pref("zen.urlbar.replace-newtab", false);
 user_pref("zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed", true);
 
