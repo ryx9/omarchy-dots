@@ -1,0 +1,408 @@
+#!/usr/bin/python3
+"""Automatically route audio to HDMI when an HDMI monitor is connected."""
+
+from __future__ import annotations
+
+import json
+import os
+import selectors
+import signal
+import subprocess
+import sys
+import threading
+import time
+from typing import Any
+
+_UNSEEN = object()
+
+
+def run_cmd(args: list[str], timeout: float = 3.0) -> subprocess.CompletedProcess[str] | None:
+    env = os.environ.copy()
+    env["LC_ALL"] = "C"
+    try:
+        return subprocess.run(
+            args,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def pactl_json(*args: str) -> Any:
+    res = run_cmd(["pactl", "-f", "json", *args])
+    if not res or res.returncode != 0 or not res.stdout.strip():
+        return None
+    try:
+        return json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def pactl_ready() -> bool:
+    res = run_cmd(["pactl", "info"], timeout=2.0)
+    return bool(res and res.returncode == 0)
+
+
+def get_default_sink() -> str:
+    res = run_cmd(["pactl", "get-default-sink"], timeout=2.0)
+    if not res or res.returncode != 0:
+        return ""
+    return res.stdout.strip()
+
+
+def is_external_default_sink(sink_name: str) -> bool:
+    return sink_name.startswith("bluez_output.") or sink_name.startswith("alsa_output.usb-")
+
+
+def is_hdmi_profile(profile_name: str) -> bool:
+    return "hdmi" in profile_name
+
+
+def get_available_hdmi_ports(card: dict[str, Any]) -> list[str]:
+    ports = card.get("ports") or {}
+    available: list[tuple[int, str]] = []
+    for port_name, port in ports.items():
+        if not isinstance(port, dict):
+            continue
+        props = port.get("properties") or {}
+        is_hdmi = port_name.startswith("hdmi-output") or props.get("port.type") == "hdmi"
+        if is_hdmi and port.get("availability") == "available":
+            prio = int(port.get("priority") or 0)
+            available.append((prio, port_name))
+    available.sort(reverse=True)
+    return [name for _, name in available]
+
+
+def pick_hdmi_profile(card: dict[str, Any], port_name: str) -> str | None:
+    ports = card.get("ports") or {}
+    profiles = card.get("profiles") or {}
+    port = ports.get(port_name) or {}
+    candidates: list[tuple[int, int, int, str]] = []
+    for prof_name in port.get("profiles") or []:
+        prof = profiles.get(prof_name)
+        if not isinstance(prof, dict) or not prof.get("available"):
+            continue
+        candidates.append((
+            1 if "stereo" in prof_name else 0,
+            1 if "+input:" in prof_name else 0,
+            int(prof.get("priority") or 0),
+            prof_name,
+        ))
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    return candidates[0][3]
+
+
+def pick_analog_profile(card: dict[str, Any]) -> str | None:
+    profiles = card.get("profiles") or {}
+    candidates: list[tuple[int, int, int, str]] = []
+    for prof_name, prof in profiles.items():
+        if not isinstance(prof, dict) or not prof.get("available"):
+            continue
+        if "output:analog-stereo" not in prof_name:
+            continue
+        candidates.append((
+            1 if "output:analog-stereo" in prof_name else 0,
+            1 if "+input:" in prof_name else 0,
+            int(prof.get("priority") or 0),
+            prof_name,
+        ))
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    return candidates[0][3]
+
+
+def find_card_sink(card_name: str, want_hdmi: bool) -> tuple[int, str] | None:
+    sinks = pactl_json("list", "sinks")
+    if not isinstance(sinks, list):
+        return None
+    for sink in sinks:
+        if not isinstance(sink, dict):
+            continue
+        props = sink.get("properties") or {}
+        if props.get("device.name") != card_name:
+            continue
+        name = sink.get("name") or ""
+        prof = props.get("device.profile.name") or ""
+        sink_is_hdmi = "hdmi" in name or "hdmi" in prof
+        if sink_is_hdmi == want_hdmi and "index" in sink and name:
+            return int(sink["index"]), name
+    return None
+
+
+def wait_for_card_sink(card_name: str, want_hdmi: bool, timeout: float = 2.5) -> tuple[int, str] | None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        found = find_card_sink(card_name, want_hdmi)
+        if found is not None:
+            return found
+        time.sleep(0.05)
+    return None
+
+
+def sink_exists(sink_name: str) -> bool:
+    if not sink_name:
+        return False
+    sinks = pactl_json("list", "sinks")
+    if not isinstance(sinks, list):
+        return False
+    return any(isinstance(s, dict) and s.get("name") == sink_name for s in sinks)
+
+
+def set_default_and_move_streams(sink_index: int, sink_name: str) -> None:
+    run_cmd(["wpctl", "set-default", str(sink_index)])
+    run_cmd(["pactl", "set-default-sink", sink_name])
+
+    sink_inputs = pactl_json("list", "sink-inputs")
+    if not isinstance(sink_inputs, list):
+        return
+    for si in sink_inputs:
+        if not isinstance(si, dict):
+            continue
+        props = si.get("properties") or {}
+        app = props.get("application.name") or ""
+        if not app or app == "EasyEffects":
+            continue
+        if si.get("sink") == sink_index:
+            continue
+        idx = si.get("index")
+        if idx is not None:
+            run_cmd(["pactl", "move-sink-input", str(idx), sink_name])
+
+
+def sink_belongs_to_card_hdmi(sink_name: str, card_name: str) -> bool:
+    if not sink_name:
+        return False
+    suffix = card_name.removeprefix("alsa_card.")
+    return sink_name.startswith(f"alsa_output.{suffix}.") and "hdmi" in sink_name
+
+
+class HdmiAudioWatcher:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._state: dict[str, str | None] = {}
+        self._stop = False
+
+    def clear_state(self) -> None:
+        with self._lock:
+            self._state.clear()
+
+    def _switch_to_hdmi(self, card: dict[str, Any], port_name: str) -> None:
+        card_name = card.get("name") or ""
+        active_profile = card.get("active_profile") or ""
+        target_profile = pick_hdmi_profile(card, port_name)
+        if not target_profile:
+            return
+
+        if active_profile != target_profile:
+            print(f"[hdmi-audio] {card_name}: {port_name} connected -> setting profile {target_profile}", flush=True)
+            run_cmd(["pactl", "set-card-profile", card_name, target_profile])
+
+        sink = wait_for_card_sink(card_name, want_hdmi=True)
+        if sink:
+            sink_index, sink_name = sink
+            print(f"[hdmi-audio] {card_name}: routing audio to {sink_name}", flush=True)
+            set_default_and_move_streams(sink_index, sink_name)
+
+    def _switch_to_analog(self, card: dict[str, Any], force_default: bool) -> None:
+        card_name = card.get("name") or ""
+        active_profile = card.get("active_profile") or ""
+        target_profile = pick_analog_profile(card)
+        if not target_profile:
+            return
+
+        if active_profile != target_profile:
+            print(f"[hdmi-audio] {card_name}: HDMI disconnected -> restoring profile {target_profile}", flush=True)
+            run_cmd(["pactl", "set-card-profile", card_name, target_profile])
+
+        sink = wait_for_card_sink(card_name, want_hdmi=False)
+        if sink:
+            sink_index, sink_name = sink
+            current_default = get_default_sink()
+            if (
+                force_default
+                or not current_default
+                or current_default == "@DEFAULT_SINK@"
+                or current_default == "auto_null"
+                or not sink_exists(current_default)
+            ):
+                print(f"[hdmi-audio] {card_name}: routing audio back to {sink_name}", flush=True)
+                set_default_and_move_streams(sink_index, sink_name)
+
+    def reconcile(self, reason: str = "event") -> None:
+        with self._lock:
+            cards = pactl_json("list", "cards")
+            if not isinstance(cards, list):
+                return
+
+            seen_cards: set[str] = set()
+            default_sink = get_default_sink()
+
+            for card in cards:
+                if not isinstance(card, dict):
+                    continue
+                card_name = card.get("name") or ""
+                if not card_name.startswith("alsa_card."):
+                    continue
+                ports = card.get("ports") or {}
+                if not any(
+                    isinstance(p, dict) and (pn.startswith("hdmi-output") or (p.get("properties") or {}).get("port.type") == "hdmi")
+                    for pn, p in ports.items()
+                ):
+                    continue
+
+                seen_cards.add(card_name)
+                available_ports = get_available_hdmi_ports(card)
+                active_hdmi = available_ports[0] if available_ports else None
+                active_profile = card.get("active_profile") or ""
+                prev_hdmi = self._state.get(card_name, _UNSEEN)
+
+                if prev_hdmi is _UNSEEN:
+                    self._state[card_name] = active_hdmi
+                    if active_hdmi is not None:
+                        if not is_external_default_sink(default_sink):
+                            self._switch_to_hdmi(card, active_hdmi)
+                    elif is_hdmi_profile(active_profile):
+                        was_hdmi = sink_belongs_to_card_hdmi(default_sink, card_name)
+                        self._switch_to_analog(card, force_default=was_hdmi)
+                elif active_hdmi != prev_hdmi:
+                    self._state[card_name] = active_hdmi
+                    if active_hdmi is not None:
+                        self._switch_to_hdmi(card, active_hdmi)
+                    else:
+                        was_hdmi = sink_belongs_to_card_hdmi(default_sink, card_name)
+                        self._switch_to_analog(card, force_default=was_hdmi)
+                elif reason == "wake":
+                    if active_hdmi is None and is_hdmi_profile(active_profile):
+                        was_hdmi = sink_belongs_to_card_hdmi(default_sink, card_name)
+                        self._switch_to_analog(card, force_default=was_hdmi)
+                    elif active_hdmi is not None and not is_hdmi_profile(active_profile) and not is_external_default_sink(default_sink):
+                        self._switch_to_hdmi(card, active_hdmi)
+
+            for gone in list(self._state):
+                if gone not in seen_cards:
+                    self._state.pop(gone, None)
+
+    def watch_sleep(self) -> None:
+        while not self._stop:
+            try:
+                proc = subprocess.Popen(
+                    [
+                        "gdbus",
+                        "monitor",
+                        "--system",
+                        "--dest",
+                        "org.freedesktop.login1",
+                        "--object-path",
+                        "/org/freedesktop/login1",
+                    ],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+            except OSError:
+                return
+
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if self._stop:
+                    break
+                if "PrepareForSleep (false," in line:
+                    time.sleep(1.0)
+                    if pactl_ready():
+                        self.reconcile(reason="wake")
+
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            if not self._stop:
+                time.sleep(2.0)
+
+    def run(self) -> int:
+        def handle_signal(_signum: int, _frame: Any) -> None:
+            self._stop = True
+
+        signal.signal(signal.SIGTERM, handle_signal)
+        signal.signal(signal.SIGINT, handle_signal)
+
+        wake_thread = threading.Thread(target=self.watch_sleep, daemon=True)
+        wake_thread.start()
+
+        while not self._stop:
+            while not self._stop and not pactl_ready():
+                time.sleep(0.5)
+            if self._stop:
+                break
+
+            # Wait briefly for ALSA cards to finish registering after WirePlumber starts.
+            for _ in range(20):
+                cards = pactl_json("list", "cards")
+                if isinstance(cards, list) and any(
+                    isinstance(c, dict) and (c.get("name") or "").startswith("alsa_card.")
+                    for c in cards
+                ):
+                    break
+                time.sleep(0.25)
+
+            self.clear_state()
+            self.reconcile(reason="startup")
+
+            env = os.environ.copy()
+            env["LC_ALL"] = "C"
+            proc = subprocess.Popen(
+                ["pactl", "subscribe"],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                bufsize=0,
+            )
+            assert proc.stdout is not None
+            fd = proc.stdout.fileno()
+            sel = selectors.DefaultSelector()
+            sel.register(fd, selectors.EVENT_READ)
+
+            buf = bytearray()
+            dirty_since: float | None = None
+            try:
+                while not self._stop:
+                    timeout = 0.15 if dirty_since is not None else 1.0
+                    events = sel.select(timeout=timeout)
+                    if events:
+                        chunk = os.read(fd, 4096)
+                        if not chunk:
+                            break
+                        buf.extend(chunk)
+                        while b"\n" in buf:
+                            idx = buf.index(b"\n")
+                            line = bytes(buf[:idx]).decode("utf-8", errors="replace")
+                            del buf[: idx + 1]
+                            if " on card " in line:
+                                if dirty_since is None:
+                                    dirty_since = time.monotonic()
+                    if dirty_since is not None and (time.monotonic() - dirty_since >= 0.15):
+                        dirty_since = None
+                        self.reconcile(reason="event")
+            finally:
+                sel.close()
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+
+            if not self._stop:
+                time.sleep(0.5)
+
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(HdmiAudioWatcher().run())

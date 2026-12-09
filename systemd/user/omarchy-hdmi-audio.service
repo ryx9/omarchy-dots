@@ -1,0 +1,14 @@
+[Unit]
+Description=Automatically route audio to HDMI when an HDMI monitor is connected
+After=dbus.socket pipewire.service wireplumber.service graphical-session.target
+Wants=pipewire.service wireplumber.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.config/omarchy/bin/omarchy-hdmi-audio-watch
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
