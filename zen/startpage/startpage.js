@@ -5,6 +5,8 @@
     pins: "omarchy_zen_pins_v3",
     bookmarks: "omarchy_zen_bookmarks_v2",
     engine: "omarchy_zen_engine_v2",
+    weather: "omarchy_zen_weather_v1",
+    geo: "omarchy_zen_geo_v1",
   };
 
   const DEFAULT_ENGINES = [
@@ -46,16 +48,7 @@
 
   const BANG_MAP = new Map(BANGS.map(([key, name, url]) => [key, { key, name, url }]));
 
-  const PALETTE_TINTS = [
-    "var(--om-accent)",
-    "var(--om-green)",
-    "var(--om-yellow)",
-    "var(--om-magenta)",
-    "var(--om-cyan)",
-    "var(--om-orange)",
-  ];
-
-  // Minimal monochrome SVG marks (inherited theme tint, 100% offline & cohesive)
+  // Minimal monochrome SVG marks (100% offline fallback when favIconUrl is absent)
   const SVG_NS = "http://www.w3.org/2000/svg";
   const ICON_PATHS = {
     github: [
@@ -130,14 +123,14 @@
     return null;
   }
 
-  function createIconNode(title, url) {
+  function createFallbackIconNode(title, url) {
     const key = iconKeyForUrl(url);
     if (key && ICON_PATHS[key]) {
       const svg = document.createElementNS(SVG_NS, "svg");
       svg.setAttribute("viewBox", "0 0 24 24");
       svg.setAttribute("fill", "none");
       svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "1.45");
+      svg.setAttribute("stroke-width", "1.65");
       svg.setAttribute("stroke-linecap", "round");
       svg.setAttribute("stroke-linejoin", "round");
       for (const d of ICON_PATHS[key]) {
@@ -155,8 +148,32 @@
     return span;
   }
 
-  function tintForIndex(idx) {
-    return PALETTE_TINTS[idx % PALETTE_TINTS.length];
+  function isRenderableFavicon(favIconUrl) {
+    return (
+      typeof favIconUrl === "string" &&
+      (favIconUrl.startsWith("data:image/") || /^https?:\/\//i.test(favIconUrl))
+    );
+  }
+
+  function appendPinIcon(container, pin) {
+    const fallback = createFallbackIconNode(pin.title, pin.url);
+    if (!isRenderableFavicon(pin.favIconUrl)) {
+      container.appendChild(fallback);
+      return;
+    }
+
+    const img = document.createElement("img");
+    img.className = "pin-favicon";
+    img.alt = "";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => {
+      if (img.parentNode === container) {
+        container.replaceChildren(fallback);
+      }
+    });
+    img.src = pin.favIconUrl;
+    container.appendChild(img);
   }
 
   function shortPinLabel(title, urlStr) {
@@ -179,16 +196,6 @@
       }
     }
     return label;
-  }
-
-  function shortDomain(urlStr) {
-    try {
-      const u = new URL(urlStr);
-      if (u.hostname === "localhost") return `localhost:${u.port || "80"}`;
-      return u.hostname.replace(/^www\./, "");
-    } catch {
-      return urlStr || "";
-    }
   }
 
   // Safe localStorage helpers
@@ -229,7 +236,7 @@
   }
 
   // =========================================================================
-  // Clock, Date & Day Progress
+  // Clock & Date
   // =========================================================================
 
   function updateClock() {
@@ -242,9 +249,269 @@
 
     document.getElementById("date-display").textContent = now.toLocaleDateString("en-US", {
       weekday: "long",
-      month: "long",
+      month: "short",
       day: "numeric",
     });
+  }
+
+  // =========================================================================
+  // Current Weather (°C via Open-Meteo + GeoJS, wttr.in fallback)
+  // =========================================================================
+
+  const WEATHER_TTL_MS = 20 * 60 * 1000;
+  const WEATHER_STALE_MAX_MS = 6 * 60 * 60 * 1000;
+  const GEO_TTL_MS = 6 * 60 * 60 * 1000;
+
+  const WEATHER_ICON_PATHS = {
+    sun: [
+      "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+      "M12 2v2",
+      "M12 20v2",
+      "m4.93 4.93 1.41 1.41",
+      "m17.66 17.66 1.41 1.41",
+      "M2 12h2",
+      "M20 12h2",
+      "m6.34 17.66-1.41 1.41",
+      "m19.07 4.93-1.41 1.41",
+    ],
+    moon: [
+      "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
+    ],
+    partly: [
+      "M12 2v2",
+      "m4.93 4.93 1.41 1.41",
+      "M20 12h2",
+      "m19.07 4.93-1.41 1.41",
+      "M15.947 12.65a4 4 0 0 0-5.925-4.128",
+      "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z",
+    ],
+    cloud: [
+      "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z",
+    ],
+    fog: [
+      "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+      "M16 17H7",
+      "M17 21H9",
+    ],
+    rain: [
+      "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+      "M16 14v6",
+      "M8 14v6",
+      "M12 16v6",
+    ],
+    snow: [
+      "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+      "M8 15h.01",
+      "M8 19h.01",
+      "M12 17h.01",
+      "M12 21h.01",
+      "M16 15h.01",
+      "M16 19h.01",
+    ],
+    storm: [
+      "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973",
+      "m13 12-3 5h4l-3 5",
+    ],
+  };
+
+  function mapWmoWeather(code, isDay) {
+    if (code === 0) return { icon: isDay ? "sun" : "moon", desc: "Clear" };
+    if (code === 1 || code === 2) return { icon: isDay ? "partly" : "cloud", desc: "Partly cloudy" };
+    if (code === 3) return { icon: "cloud", desc: "Overcast" };
+    if (code === 45 || code === 48) return { icon: "fog", desc: "Fog" };
+    if (code >= 51 && code <= 57) return { icon: "rain", desc: "Drizzle" };
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { icon: "rain", desc: "Rain" };
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: "snow", desc: "Snow" };
+    if (code >= 95) return { icon: "storm", desc: "Thunderstorm" };
+    return { icon: "cloud", desc: "Cloudy" };
+  }
+
+  function mapWwoWeather(codeNum, rawDesc) {
+    const desc = (rawDesc || "").trim() || "Weather";
+    if (codeNum === 113) return { icon: "sun", desc };
+    if (codeNum === 116) return { icon: "partly", desc };
+    if (codeNum === 119 || codeNum === 122) return { icon: "cloud", desc };
+    if (codeNum === 143 || codeNum === 248 || codeNum === 260) return { icon: "fog", desc };
+    if (codeNum >= 386) return { icon: "storm", desc };
+    if (
+      (codeNum >= 227 && codeNum <= 230) ||
+      (codeNum >= 323 && codeNum <= 338) ||
+      (codeNum >= 368 && codeNum <= 377)
+    ) {
+      return { icon: "snow", desc };
+    }
+    if (codeNum >= 176) return { icon: "rain", desc };
+    return { icon: "cloud", desc };
+  }
+
+  function createWeatherSvg(iconKey) {
+    const paths = WEATHER_ICON_PATHS[iconKey] || WEATHER_ICON_PATHS.cloud;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.85");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    for (const d of paths) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      svg.appendChild(path);
+    }
+    return svg;
+  }
+
+  function renderWeather(data) {
+    const chip = document.getElementById("weather-chip");
+    const sep = document.getElementById("meta-sep");
+    const iconEl = document.getElementById("weather-icon");
+    const tempEl = document.getElementById("weather-temp");
+    const descEl = document.getElementById("weather-desc");
+    if (!chip || !sep || !iconEl || !tempEl || !descEl) return;
+
+    if (!data || typeof data.tempC !== "number" || Number.isNaN(data.tempC)) {
+      chip.hidden = true;
+      sep.hidden = true;
+      return;
+    }
+
+    const rounded = Math.round(data.tempC);
+    iconEl.replaceChildren(createWeatherSvg(data.icon));
+    tempEl.textContent = `${rounded}°C`;
+    descEl.textContent = data.desc || "";
+    chip.title = `${data.city ? `${data.city} · ` : ""}${rounded}°C (${data.desc || "Current"}) — Click to refresh`;
+    sep.hidden = false;
+    chip.hidden = false;
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function getGeoLocation(force) {
+    if (!force) {
+      try {
+        const cached = JSON.parse(readStorage(STORAGE_KEYS.geo, "null"));
+        if (
+          cached &&
+          typeof cached.lat === "number" &&
+          typeof cached.lon === "number" &&
+          Date.now() - (cached.fetchedAt || 0) < GEO_TTL_MS
+        ) {
+          return cached;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const geo = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json", 4000);
+    const lat = Number(geo && geo.latitude);
+    const lon = Number(geo && geo.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      throw new Error("Invalid geo coordinates");
+    }
+    const payload = {
+      lat,
+      lon,
+      city: (geo && geo.city) || "",
+      fetchedAt: Date.now(),
+    };
+    writeStorage(STORAGE_KEYS.geo, JSON.stringify(payload));
+    return payload;
+  }
+
+  async function fetchLiveWeather(force) {
+    try {
+      const geo = await getGeoLocation(force);
+      const url =
+        `https://api.open-meteo.com/v1/forecast` +
+        `?latitude=${encodeURIComponent(geo.lat)}` +
+        `&longitude=${encodeURIComponent(geo.lon)}` +
+        `&current=temperature_2m,weather_code,is_day&timezone=auto`;
+      const om = await fetchJsonWithTimeout(url, 4500);
+      const cur = om && om.current;
+      if (cur && typeof cur.temperature_2m === "number") {
+        const mapped = mapWmoWeather(Number(cur.weather_code), cur.is_day !== 0);
+        return {
+          tempC: cur.temperature_2m,
+          icon: mapped.icon,
+          desc: mapped.desc,
+          city: geo.city || "",
+          fetchedAt: Date.now(),
+        };
+      }
+    } catch {
+      // fall back to wttr.in
+    }
+
+    const wttr = await fetchJsonWithTimeout("https://wttr.in/?format=j1", 5500);
+    const cur = wttr && wttr.current_condition && wttr.current_condition[0];
+    if (!cur || cur.temp_C === undefined) {
+      throw new Error("Weather unavailable");
+    }
+    const area =
+      wttr.nearest_area &&
+      wttr.nearest_area[0] &&
+      wttr.nearest_area[0].areaName &&
+      wttr.nearest_area[0].areaName[0] &&
+      wttr.nearest_area[0].areaName[0].value;
+    const rawDesc =
+      cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value;
+    const mapped = mapWwoWeather(Number(cur.weatherCode), rawDesc);
+    return {
+      tempC: Number(cur.temp_C),
+      icon: mapped.icon,
+      desc: mapped.desc,
+      city: area || "",
+      fetchedAt: Date.now(),
+    };
+  }
+
+  let weatherInFlight = false;
+
+  async function refreshWeather(force = false) {
+    let cached = null;
+    try {
+      cached = JSON.parse(readStorage(STORAGE_KEYS.weather, "null"));
+    } catch {
+      cached = null;
+    }
+
+    if (cached && typeof cached.tempC === "number") {
+      const age = Date.now() - (cached.fetchedAt || 0);
+      if (age < WEATHER_STALE_MAX_MS) {
+        renderWeather(cached);
+      }
+      if (!force && age < WEATHER_TTL_MS) {
+        return;
+      }
+    }
+
+    if (weatherInFlight) return;
+    weatherInFlight = true;
+    try {
+      const fresh = await fetchLiveWeather(force);
+      writeStorage(STORAGE_KEYS.weather, JSON.stringify(fresh));
+      renderWeather(fresh);
+    } catch {
+      // keep cached display if within stale threshold
+    } finally {
+      weatherInFlight = false;
+    }
+  }
+
+  const weatherChipEl = document.getElementById("weather-chip");
+  if (weatherChipEl) {
+    weatherChipEl.addEventListener("click", () => refreshWeather(true));
   }
 
   // =========================================================================
@@ -722,14 +989,6 @@
       btn.setAttribute("role", "option");
       btn.setAttribute("aria-selected", "false");
 
-      const main = document.createElement("span");
-      main.className = "suggestion-main";
-
-      const dot = document.createElement("span");
-      dot.className = "suggestion-dot";
-      dot.style.setProperty("--sug-tint", item.tint || "var(--sp-accent)");
-      dot.setAttribute("aria-hidden", "true");
-
       const text = document.createElement("span");
       text.className = "suggestion-text";
 
@@ -745,13 +1004,11 @@
         text.appendChild(urlEl);
       }
 
-      main.append(dot, text);
-
       const kindEl = document.createElement("span");
       kindEl.className = "suggestion-kind";
       kindEl.textContent = item.badge;
 
-      btn.append(main, kindEl);
+      btn.append(text, kindEl);
 
       btn.addEventListener("mousedown", (e) => {
         if (e.button !== 0) return;
@@ -1005,6 +1262,7 @@
             title: shortPinLabel(t.title, t.url),
             fullTitle: t.title || t.url,
             url: t.url,
+            favIconUrl: t.favIconUrl || "",
           }));
       } catch {
         livePins = loadLocalPins();
@@ -1043,7 +1301,6 @@
       a.className = "pin-tile";
       a.href = pin.url;
       a.title = pin.fullTitle ? `${pin.fullTitle}\n${pin.url}` : pin.url;
-      a.style.setProperty("--pin-tint", tintForIndex(idx));
 
       // Clicking a live pinned tab focuses that tab directly instead of duplicating it
       if (hasBrowserTabs && typeof pin.tabId === "number") {
@@ -1060,7 +1317,7 @@
 
       const iconBox = document.createElement("span");
       iconBox.className = "pin-icon";
-      iconBox.appendChild(createIconNode(pin.title, pin.url));
+      appendPinIcon(iconBox, pin);
 
       const label = document.createElement("span");
       label.className = "pin-label";
@@ -1323,17 +1580,12 @@
       a.className = "bm-pill";
       a.href = item.url;
       a.title = item.url;
-      a.style.setProperty("--bm-tint", tintForIndex(idx));
-
-      const dot = document.createElement("span");
-      dot.className = "bm-dot";
-      dot.setAttribute("aria-hidden", "true");
 
       const text = document.createElement("span");
       text.className = "bm-title";
       text.textContent = item.title;
 
-      a.append(dot, text);
+      a.appendChild(text);
       wrap.appendChild(a);
 
       if (editBookmarks) {
@@ -1518,6 +1770,7 @@
     if (!document.hidden) {
       refreshPins();
       refreshBookmarks();
+      refreshWeather(false);
     }
   });
 
@@ -1527,4 +1780,6 @@
   syncEngineUI();
   refreshPins();
   refreshBookmarks();
+  refreshWeather(false);
+  window.setInterval(() => refreshWeather(false), WEATHER_TTL_MS);
 })();

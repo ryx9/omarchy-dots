@@ -18,19 +18,34 @@
 
     <div class="canvas">
       <main class="shell">
-        <!-- Time & Date floating cleanly over the wallpaper -->
-        <header class="hero-time" aria-label="Time and date">
+        <!-- Time, Date & Weather -->
+        <header class="hero-time" aria-label="Time, date, and weather">
           <time id="clock-display" class="hero-clock" aria-live="off">
             <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
           </time>
-          <p id="date-display" class="hero-date">—</p>
+
+          <div class="hero-meta">
+            <span id="date-display" class="hero-date">—</span>
+            <span id="meta-sep" class="meta-sep" hidden aria-hidden="true"></span>
+            <button
+              type="button"
+              id="weather-chip"
+              class="weather-chip"
+              hidden
+              title="Click to refresh weather"
+            >
+              <span id="weather-icon" class="weather-icon" aria-hidden="true"></span>
+              <span id="weather-temp" class="weather-temp"></span>
+              <span id="weather-desc" class="weather-desc"></span>
+            </button>
+          </div>
         </header>
 
         <!-- Frosted Search Bar -->
         <section class="search-wrap" aria-label="Search">
           <form id="search-form" class="search-capsule" autocomplete="off">
             <span class="search-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="7.2" />
                 <path d="m20 20-3.6-3.6" />
               </svg>
@@ -60,7 +75,7 @@
           <div id="search-suggestions" class="suggestions" hidden role="listbox" aria-label="Suggestions"></div>
         </section>
 
-        <!-- Minimal Frosted Pinned Row -->
+        <!-- Minimal Frosted Pinned Dock -->
         <section id="pinned-section" class="pinned-section" aria-label="Pinned">
           <div id="pinned-bar" class="pinned-bar"></div>
           <div class="pinned-actions">

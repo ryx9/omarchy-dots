@@ -1,21 +1,13 @@
 /* ==========================================================================
  * Omarchy Zen Startpage — Minimal Frosted Glass over Live Desktop Background
- * Bundled Instrument Serif (clock) + Plus Jakarta Sans (UI).
+ * Bundled Rubik (rounded display: clock/date/weather) + Plus Jakarta Sans (UI).
  * ========================================================================== */
 
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("./fonts/instrument-serif-400.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Rubik";
+  src: url("./fonts/rubik-variable.woff2") format("woff2");
+  font-weight: 300 900;
   font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("./fonts/instrument-serif-400-italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
   font-display: swap;
 }
 
@@ -52,22 +44,22 @@
 :root {
   --sp-bg: var(--om-bg);
   --sp-ink: var(--om-fg);
-  --sp-ink-soft: color-mix(in srgb, var(--om-fg) 76%, transparent);
-  --sp-ink-faint: color-mix(in srgb, var(--om-fg) 52%, transparent);
+  --sp-ink-soft: color-mix(in srgb, var(--om-fg) 78%, transparent);
+  --sp-ink-faint: color-mix(in srgb, var(--om-fg) 54%, transparent);
   --sp-accent: var(--om-accent);
 
-  --glass-bg: color-mix(in srgb, var(--om-bg-dark) 46%, transparent);
-  --glass-bg-soft: color-mix(in srgb, var(--om-bg-dark) 36%, transparent);
-  --glass-bg-hover: color-mix(in srgb, var(--om-fg) 10%, color-mix(in srgb, var(--om-bg-dark) 48%, transparent));
-  --glass-bg-strong: color-mix(in srgb, var(--om-bg-dark) 74%, transparent);
-  --glass-active: color-mix(in srgb, var(--om-accent) 22%, color-mix(in srgb, var(--om-bg-dark) 58%, transparent));
+  --glass-bg: color-mix(in srgb, var(--om-bg-dark) 48%, transparent);
+  --glass-bg-soft: color-mix(in srgb, var(--om-bg-dark) 38%, transparent);
+  --glass-bg-hover: color-mix(in srgb, var(--om-fg) 10%, color-mix(in srgb, var(--om-bg-dark) 50%, transparent));
+  --glass-bg-strong: color-mix(in srgb, var(--om-bg-dark) 78%, transparent);
+  --glass-active: color-mix(in srgb, var(--om-accent) 20%, color-mix(in srgb, var(--om-bg-dark) 62%, transparent));
 
   --glass-border: color-mix(in srgb, var(--om-fg) 15%, transparent);
-  --glass-border-strong: color-mix(in srgb, var(--om-fg) 24%, transparent);
+  --glass-border-strong: color-mix(in srgb, var(--om-fg) 26%, transparent);
   --glass-border-accent: color-mix(in srgb, var(--om-accent) 52%, transparent);
   --glass-highlight: inset 0 1px 0 color-mix(in srgb, var(--om-fg) 14%, transparent);
 
-  --font-clock: "Instrument Serif", Georgia, serif;
+  --font-display: "Rubik", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", "Adwaita Sans", system-ui, sans-serif;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -118,7 +110,7 @@ body {
     radial-gradient(
       ellipse at 50% 44%,
       color-mix(in srgb, var(--om-bg-darker) 14%, transparent) 0%,
-      color-mix(in srgb, var(--om-bg-darker) 48%, transparent) 100%
+      color-mix(in srgb, var(--om-bg-darker) 50%, transparent) 100%
     ),
     linear-gradient(
       to bottom,
@@ -171,7 +163,7 @@ body {
 .shell > :nth-child(4) { animation-delay: 135ms; }
 
 /* ==========================================================================
- * Floating Timepiece
+ * Heavier Rounded Clock + Date/Day & Weather Pill
  * ========================================================================== */
 
 .hero-time {
@@ -179,40 +171,105 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: 14px;
   user-select: none;
 }
 
 .hero-clock {
-  font-family: var(--font-clock);
-  font-size: clamp(82px, 9.5vw, 118px);
-  font-weight: 400;
-  line-height: 0.85;
-  letter-spacing: -0.02em;
-  font-variant-numeric: lining-nums tabular-nums;
-  font-feature-settings: "lnum" 1, "tnum" 1, "kern" 1;
+  font-family: var(--font-display);
+  font-size: clamp(78px, 9.2vw, 112px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
   color: var(--sp-ink);
   text-shadow:
-    0 6px 32px color-mix(in srgb, var(--om-bg-darker) 68%, transparent),
-    0 1px 4px color-mix(in srgb, var(--om-bg-darker) 50%, transparent);
+    0 10px 36px color-mix(in srgb, var(--om-bg-darker) 72%, transparent),
+    0 2px 6px color-mix(in srgb, var(--om-bg-darker) 48%, transparent);
   white-space: nowrap;
 }
 
 .clock-sep {
-  color: color-mix(in srgb, var(--sp-accent) 90%, var(--sp-ink));
-  margin: 0 0.04em;
+  opacity: 0.62;
+  font-weight: 600;
+  margin: 0 0.03em;
   position: relative;
   top: -0.05em;
 }
 
+.hero-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background-color: var(--glass-bg-soft);
+  -webkit-backdrop-filter: var(--blur-md);
+  backdrop-filter: var(--blur-md);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 10px 28px color-mix(in srgb, var(--om-bg-darker) 30%, transparent),
+    var(--glass-highlight);
+}
+
 .hero-date {
-  margin: 0;
-  font-size: 11.5px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--sp-ink);
+}
+
+.meta-sep {
+  width: 1px;
+  height: 13px;
+  background-color: var(--glass-border-strong);
+  flex-shrink: 0;
+}
+
+.weather-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--sp-ink);
+  font-family: var(--font-display);
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+
+.weather-chip:hover {
+  opacity: 0.8;
+}
+
+.weather-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sp-ink-soft);
+  flex-shrink: 0;
+}
+
+.weather-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.weather-temp {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sp-ink);
+}
+
+.weather-desc {
+  font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--sp-ink) 84%, transparent);
-  text-shadow: 0 2px 14px color-mix(in srgb, var(--om-bg-darker) 72%, transparent);
+  color: var(--sp-ink-soft);
 }
 
 /* ==========================================================================
@@ -246,12 +303,12 @@ body {
 
 .search-capsule:hover {
   border-color: var(--glass-border-strong);
-  background-color: color-mix(in srgb, var(--om-bg-dark) 54%, transparent);
+  background-color: color-mix(in srgb, var(--om-bg-dark) 56%, transparent);
 }
 
 .search-capsule:focus-within {
-  border-color: var(--glass-border-accent);
-  background-color: color-mix(in srgb, var(--om-bg-dark) 62%, transparent);
+  border-color: var(--glass-border-strong);
+  background-color: color-mix(in srgb, var(--om-bg-dark) 64%, transparent);
   box-shadow:
     0 18px 48px color-mix(in srgb, var(--om-bg-darker) 52%, transparent),
     var(--glass-highlight);
@@ -266,7 +323,7 @@ body {
 }
 
 .search-capsule:focus-within .search-icon {
-  color: var(--sp-accent);
+  color: var(--sp-ink);
 }
 
 .bang-pill {
@@ -294,7 +351,7 @@ body {
   font-size: 15px;
   font-weight: 400;
   padding: 10px 0;
-  caret-color: var(--sp-accent);
+  caret-color: var(--sp-ink);
 }
 
 .search-input::selection {
@@ -373,24 +430,8 @@ body {
 
 .suggestion-item:hover,
 .suggestion-item.is-selected {
-  background-color: var(--glass-active);
-  border-color: var(--glass-border-accent);
-}
-
-.suggestion-main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-}
-
-.suggestion-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  flex-shrink: 0;
-  background-color: var(--sug-tint, var(--sp-accent));
+  background-color: color-mix(in srgb, var(--om-fg) 11%, transparent);
+  border-color: var(--glass-border);
 }
 
 .suggestion-text {
@@ -428,9 +469,12 @@ body {
 .suggestion-kind {
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--sp-ink-faint);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--om-fg) 6%, transparent);
   flex-shrink: 0;
 }
 
@@ -447,7 +491,7 @@ body {
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -463,13 +507,13 @@ body {
 }
 
 .micro-btn.is-active {
-  color: var(--sp-accent);
-  background-color: color-mix(in srgb, var(--om-accent) 14%, transparent);
-  border-color: var(--glass-border-accent);
+  color: var(--sp-ink);
+  background-color: color-mix(in srgb, var(--om-fg) 14%, transparent);
+  border-color: var(--glass-border-strong);
 }
 
 /* ==========================================================================
- * Minimal Frosted Pinned Dock (No Box / No Header Bar)
+ * Minimal Frosted Pinned Dock (Uniform Cohesive Glass + Real Favicons)
  * ========================================================================== */
 
 .pinned-section {
@@ -514,14 +558,14 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  width: 96px;
+  gap: 8px;
+  width: 94px;
   padding: 13px 10px 11px;
   background-color: var(--glass-bg-soft);
   -webkit-backdrop-filter: var(--blur-md);
   backdrop-filter: var(--blur-md);
   border: 1px solid var(--glass-border);
-  border-radius: 15px;
+  border-radius: 16px;
   box-shadow:
     0 10px 28px color-mix(in srgb, var(--om-bg-darker) 30%, transparent),
     var(--glass-highlight);
@@ -538,20 +582,21 @@ body {
 .pin-tile:focus-visible {
   transform: translateY(-2px);
   background-color: var(--glass-bg-hover);
-  border-color: color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 52%, transparent);
+  border-color: var(--glass-border-strong);
 }
 
 .pin-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background-color: color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--pin-tint, var(--sp-accent)) 22%, transparent);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--om-fg) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--om-fg) 10%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--pin-tint, var(--sp-accent));
+  color: var(--sp-ink);
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .pin-icon svg {
@@ -559,22 +604,37 @@ body {
   height: 17px;
 }
 
+.pin-favicon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 4px;
+  display: block;
+}
+
 .pin-monogram {
-  font-family: var(--font-clock);
-  font-size: 20px;
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1;
+  color: var(--sp-ink);
 }
 
 .pin-label {
   max-width: 100%;
   font-size: 12px;
   font-weight: 500;
-  color: var(--sp-ink);
+  color: var(--sp-ink-soft);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: center;
+  transition: color 140ms ease;
+}
+
+.pin-tile:hover .pin-label,
+.pin-tile:focus-visible .pin-label {
+  color: var(--sp-ink);
 }
 
 .pin-remove {
@@ -616,12 +676,12 @@ body {
 }
 
 .pin-add-tile:hover {
-  border-color: var(--glass-border-accent);
+  border-color: var(--glass-border-strong);
   background-color: var(--glass-bg-soft);
 }
 
 .pin-add-tile:hover .pin-icon {
-  color: var(--sp-accent);
+  color: var(--sp-ink);
 }
 
 .pill-cta {
@@ -630,7 +690,7 @@ body {
   backdrop-filter: var(--blur-md);
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 7px 15px;
   color: var(--sp-ink-soft);
   font-family: var(--font-sans);
   font-size: 12px;
@@ -644,12 +704,12 @@ body {
 
 .pill-cta:hover {
   color: var(--sp-ink);
-  border-color: var(--glass-border-accent);
+  border-color: var(--glass-border-strong);
   background-color: var(--glass-bg-hover);
 }
 
 /* ==========================================================================
- * Quiet Frosted Bookmarks Tray
+ * Quiet Frosted Bookmarks Tray (No Dots, Clean Uniform Glass Links)
  * ========================================================================== */
 
 .bookmarks-tray {
@@ -660,7 +720,7 @@ body {
   backdrop-filter: var(--blur-md);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
-  padding: 12px 16px 14px;
+  padding: 12px 14px;
   box-shadow:
     0 12px 34px color-mix(in srgb, var(--om-bg-darker) 32%, transparent),
     var(--glass-highlight);
@@ -720,7 +780,7 @@ body {
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -745,7 +805,7 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px 8px;
+  gap: 6px;
 }
 
 .bm-pill-wrap {
@@ -758,12 +818,12 @@ body {
 .bm-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   max-width: 220px;
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 6px 13px;
+  border-radius: 10px;
   background-color: color-mix(in srgb, var(--om-fg) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--om-fg) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--om-fg) 8%, transparent);
   color: var(--sp-ink-soft);
   text-decoration: none;
   outline: none;
@@ -777,20 +837,12 @@ body {
 .bm-pill:focus-visible {
   color: var(--sp-ink);
   background-color: color-mix(in srgb, var(--om-fg) 12%, transparent);
-  border-color: color-mix(in srgb, var(--bm-tint, var(--sp-accent)) 45%, transparent);
-}
-
-.bm-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background-color: var(--bm-tint, var(--sp-accent));
-  flex-shrink: 0;
+  border-color: var(--glass-border-strong);
 }
 
 .bm-title {
-  font-size: 12.5px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
   color: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -869,10 +921,10 @@ body {
 
 .modal-title {
   margin: 0;
-  font-family: var(--font-clock);
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
   color: var(--sp-ink);
 }
 
@@ -905,7 +957,7 @@ body {
 .field-label {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--sp-ink-soft);
 }
@@ -923,7 +975,7 @@ body {
 }
 
 .field-input:focus {
-  border-color: var(--sp-accent);
+  border-color: var(--glass-border-strong);
 }
 
 .field-input::placeholder {
@@ -970,14 +1022,13 @@ body {
 }
 
 .btn-solid {
-  background-color: var(--glass-active);
-  border: 1px solid var(--glass-border-accent);
+  background-color: color-mix(in srgb, var(--om-fg) 16%, transparent);
+  border: 1px solid var(--glass-border-strong);
   color: var(--sp-ink);
 }
 
 .btn-solid:hover {
-  background-color: color-mix(in srgb, var(--om-accent) 32%, transparent);
-  border-color: var(--sp-accent);
+  background-color: color-mix(in srgb, var(--om-fg) 24%, transparent);
 }
 
 /* ==========================================================================
