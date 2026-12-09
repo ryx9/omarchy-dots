@@ -27,3 +27,8 @@ user_pref("zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed", true);
 // Allow Zen's local unpacked startpage extension (omarchy-startpage@zen.local)
 user_pref("xpinstall.signatures.required", false);
 user_pref("extensions.autoDisableScopes", 0);
+
+// Always ask where to save files before downloading; default directory (~/junk) is set by apply.py
+user_pref("browser.download.useDownloadDir", false);
+user_pref("browser.download.folderList", 2);
+user_pref("browser.download.lastDir.savePerSite", false);
