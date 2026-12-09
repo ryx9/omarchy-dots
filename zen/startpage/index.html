@@ -13,92 +13,72 @@
     <link rel="stylesheet" href="./startpage.css" />
   </head>
   <body>
+    <div class="bg-layer" aria-hidden="true"></div>
+    <div class="bg-scrim" aria-hidden="true"></div>
+
     <div class="canvas">
       <main class="shell">
-        <!-- Top Row: Timepiece + Search Command -->
-        <section class="top-deck" aria-label="Time and search">
-          <header class="panel hero-panel">
-            <time id="clock-display" class="hero-clock" aria-live="off">
-              <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
-            </time>
-            <p id="date-display" class="hero-date">—</p>
-          </header>
+        <!-- Time & Date floating cleanly over the wallpaper -->
+        <header class="hero-time" aria-label="Time and date">
+          <time id="clock-display" class="hero-clock" aria-live="off">
+            <span id="clock-hours">--</span><span class="clock-sep">:</span><span id="clock-minutes">--</span>
+          </time>
+          <p id="date-display" class="hero-date">—</p>
+        </header>
 
-          <div class="panel command-panel">
-            <div class="command-head">
-              <span class="section-title">Search</span>
-              <button
-                type="button"
-                id="engine-toggle"
-                class="engine-btn"
-                title="Switch default search engine"
-              >
-                Google
-              </button>
-            </div>
+        <!-- Frosted Search Bar -->
+        <section class="search-wrap" aria-label="Search">
+          <form id="search-form" class="search-capsule" autocomplete="off">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7.2" />
+                <path d="m20 20-3.6-3.6" />
+              </svg>
+            </span>
 
-            <div class="search-wrap">
-              <form id="search-form" class="search-capsule" autocomplete="off">
-                <span class="search-icon" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="7.2" />
-                    <path d="m20 20-3.6-3.6" />
-                  </svg>
-                </span>
+            <span id="bang-badge" class="bang-pill" hidden></span>
 
-                <span id="bang-badge" class="bang-pill" hidden></span>
+            <input
+              id="search-input"
+              class="search-input"
+              type="text"
+              placeholder="Search or enter an address"
+              spellcheck="false"
+              autofocus
+            />
 
-                <input
-                  id="search-input"
-                  class="search-input"
-                  type="text"
-                  placeholder="Search or enter an address"
-                  spellcheck="false"
-                  autofocus
-                />
-              </form>
-              <div id="search-suggestions" class="suggestions" hidden role="listbox" aria-label="Suggestions"></div>
-            </div>
+            <button
+              type="button"
+              id="engine-toggle"
+              class="engine-btn"
+              title="Switch default search engine"
+            >
+              Google
+            </button>
+          </form>
 
-            <div id="quick-bangs" class="quick-bangs" aria-label="Search bangs"></div>
-          </div>
+          <div id="search-suggestions" class="suggestions" hidden role="listbox" aria-label="Suggestions"></div>
         </section>
 
-        <!-- Middle Row: Pinned Tabs -->
-        <section class="panel pinned-panel" aria-label="Pinned">
-          <div class="panel-head">
-            <h2 class="section-title">Pinned</h2>
-            <div class="section-actions">
-              <button type="button" id="pin-add-btn" class="text-btn">Add</button>
-              <button type="button" id="pin-edit-btn" class="text-btn">Edit</button>
-            </div>
-          </div>
+        <!-- Minimal Frosted Pinned Row -->
+        <section id="pinned-section" class="pinned-section" aria-label="Pinned">
           <div id="pinned-bar" class="pinned-bar"></div>
+          <div class="pinned-actions">
+            <button type="button" id="pin-add-btn" class="micro-btn" title="Pin a site">+</button>
+            <button type="button" id="pin-edit-btn" class="micro-btn">Edit</button>
+          </div>
         </section>
 
-        <!-- Bottom Split: Bookmarks + Jump Back In -->
-        <section class="bottom-grid" aria-label="Bookmarks and activity">
-          <section class="panel bookmarks-panel" aria-label="Bookmarks">
-            <div class="panel-tabs-head">
-              <div id="bookmark-tabs" class="underline-tabs" role="tablist" aria-label="Bookmark folders"></div>
-              <div class="section-actions">
-                <button type="button" id="bm-add-btn" class="text-btn">Add</button>
-                <button type="button" id="bm-edit-btn" class="text-btn">Edit</button>
-              </div>
+        <!-- Quiet Frosted Bookmarks Tray -->
+        <section id="bookmarks-section" class="bookmarks-tray" aria-label="Bookmarks">
+          <div id="bookmarks-head" class="bookmarks-head">
+            <div id="bookmark-tabs" class="folder-tabs" role="tablist" aria-label="Bookmark folders"></div>
+            <div class="bookmarks-actions">
+              <button type="button" id="bm-add-btn" class="micro-btn" title="Add bookmark">+</button>
+              <button type="button" id="bm-edit-btn" class="micro-btn">Edit</button>
             </div>
-            <div id="bookmarks-list" class="bookmarks-list"></div>
-          </section>
-
-          <section class="panel activity-panel" aria-label="Jump back in">
-            <div class="panel-tabs-head">
-              <h2 class="section-title">Jump Back In</h2>
-              <div id="activity-tabs" class="underline-tabs" role="tablist" aria-label="Activity view">
-                <button type="button" role="tab" class="bm-tab is-active" data-activity="recent" aria-selected="true">Recent</button>
-                <button type="button" role="tab" class="bm-tab" data-activity="tabs" aria-selected="false">Open Tabs</button>
-              </div>
-            </div>
-            <div id="activity-list" class="activity-list"></div>
-          </section>
+          </div>
+          <div id="bookmarks-list" class="bookmarks-list"></div>
         </section>
       </main>
     </div>

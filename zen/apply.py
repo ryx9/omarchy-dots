@@ -264,23 +264,134 @@ STARTPAGE_STATE_DIR = Path.home() / ".local/state/omarchy-zen-startpage"
 STARTPAGE_EXT_ID = "omarchy-startpage@zen.local"
 OMARCHY_THEME_HOOK_DIR = Path.home() / ".config/omarchy/hooks/theme-set.d"
 OMARCHY_THEME_HOOK_PATH = OMARCHY_THEME_HOOK_DIR / "85-omarchy-zen-startpage.sh"
+SYSTEMD_USER_DIR = Path.home() / ".config/systemd/user"
+BG_PATH_UNIT = SYSTEMD_USER_DIR / "omarchy-zen-startpage-bg.path"
+BG_SERVICE_UNIT = SYSTEMD_USER_DIR / "omarchy-zen-startpage-bg.service"
 
-THEME_HOOK_SCRIPT = """#!/usr/bin/env bash
-# Sync active Omarchy theme colors into ~/.local/state/omarchy-zen-startpage/theme.css
+SYNC_BG_SCRIPT = r"""#!/usr/bin/env bash
+# Sync active Omarchy desktop background into ~/.local/state/omarchy-zen-startpage/background
 set -euo pipefail
 
-command -v omarchy-theme-color >/dev/null 2>&1 || exit 0
+OUT_DIR="${HOME}/.local/state/omarchy-zen-startpage"
+mkdir -p "${OUT_DIR}"
+
+SRC=""
+for candidate in \
+  "${HOME}/.local/state/omarchy/current/background" \
+  "${HOME}/.config/omarchy/current/background"
+do
+  if [[ -e "${candidate}" ]]; then
+    SRC="$(readlink -f "${candidate}" || true)"
+    if [[ -n "${SRC}" && -f "${SRC}" ]]; then
+      break
+    fi
+    SRC=""
+  fi
+done
+
+[[ -n "${SRC}" ]] || exit 0
+
+STAT_STR="$(stat -c '%i:%s:%Y' "${SRC}" 2>/dev/null || echo '0:0:0')"
+REV="$(printf '%s|%s' "${SRC}" "${STAT_STR}" | sha256sum | cut -c1-12)"
+
+update_theme_bg_var() {
+  local rev="$1"
+  local theme_css="${OUT_DIR}/theme.css"
+  [[ -f "${theme_css}" ]] || return 0
+  local bg_line="  --om-bg-image: url(\"./background?v=${rev}\");"
+  local tmp
+  tmp="$(mktemp "${OUT_DIR}/.theme.css.XXXXXX")"
+  if grep -q -- '--om-bg-image:' "${theme_css}"; then
+    sed "s|.*--om-bg-image:.*|${bg_line}|" "${theme_css}" > "${tmp}"
+  else
+    awk -v line="${bg_line}" '
+      /^}$/ && !done { print line; done=1 }
+      { print }
+    ' "${theme_css}" > "${tmp}"
+  fi
+  chmod 644 "${tmp}"
+  mv "${tmp}" "${theme_css}"
+}
+
+if [[ -f "${OUT_DIR}/background" && -f "${OUT_DIR}/.bg-rev" ]] && \
+   [[ "$(cat "${OUT_DIR}/.bg-rev" 2>/dev/null || true)" == "${REV}" ]]; then
+  if [[ -f "${OUT_DIR}/theme.css" ]] && ! grep -q "background?v=${REV}" "${OUT_DIR}/theme.css"; then
+    update_theme_bg_var "${REV}"
+  fi
+  exit 0
+fi
+
+TMP_BG="$(mktemp "${OUT_DIR}/.background.XXXXXX")"
+cleanup() {
+  rm -f "${TMP_BG}"
+}
+trap cleanup EXIT
+
+case "${SRC,,}" in
+  *.mp4|*.webm|*.mkv|*.mov|*.avi|*.m4v)
+    if command -v ffmpeg >/dev/null 2>&1; then
+      ffmpeg -y -v error -i "${SRC}" -frames:v 1 -f image2 -vcodec mjpeg -q:v 3 "${TMP_BG}"
+    else
+      exit 0
+    fi
+    ;;
+  *)
+    cp -L "${SRC}" "${TMP_BG}"
+    ;;
+esac
+
+chmod 644 "${TMP_BG}"
+mv -f "${TMP_BG}" "${OUT_DIR}/background"
+trap - EXIT
+
+TMP_REV="$(mktemp "${OUT_DIR}/.bg-rev.XXXXXX")"
+printf '%s\n' "${REV}" > "${TMP_REV}"
+chmod 644 "${TMP_REV}"
+mv -f "${TMP_REV}" "${OUT_DIR}/.bg-rev"
+
+update_theme_bg_var "${REV}"
+"""
+
+BG_PATH_UNIT_CONTENT = """[Unit]
+Description=Watch Omarchy desktop background for Zen startpage
+
+[Path]
+PathChanged=%h/.local/state/omarchy/current/background
+PathChanged=%h/.local/state/omarchy/current
+
+[Install]
+WantedBy=default.target
+"""
+
+BG_SERVICE_UNIT_CONTENT = """[Unit]
+Description=Sync Omarchy desktop background into Zen startpage
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/state/omarchy-zen-startpage/sync-bg.sh
+"""
+
+THEME_HOOK_SCRIPT = """#!/usr/bin/env bash
+# Sync active Omarchy theme colors and background into ~/.local/state/omarchy-zen-startpage/
+set -euo pipefail
+
 OUT_DIR="${HOME}/.local/state/omarchy-zen-startpage"
 [[ -d "${OUT_DIR}" ]] || exit 0
 
-declare -A C=()
-while IFS=$'\\t' read -r k v; do
-  [[ -n "${k}" && -n "${v}" ]] && C["${k}"]="${v}"
-done < <(omarchy-theme-color --all)
+if command -v omarchy-theme-color >/dev/null 2>&1; then
+  declare -A C=()
+  while IFS=$'\\t' read -r k v; do
+    [[ -n "${k}" && -n "${v}" ]] && C["${k}"]="${v}"
+  done < <(omarchy-theme-color --all)
 
-mode="${C[mode]:-dark}"
-tmp="$(mktemp "${OUT_DIR}/.theme.css.XXXXXX")"
-cat > "${tmp}" <<EOF
+  mode="${C[mode]:-dark}"
+  bg_rev=""
+  [[ -f "${OUT_DIR}/.bg-rev" ]] && bg_rev="$(tr -d '[:space:]' < "${OUT_DIR}/.bg-rev" 2>/dev/null || true)"
+  bg_url='./background'
+  [[ -n "${bg_rev}" ]] && bg_url="./background?v=${bg_rev}"
+
+  tmp="$(mktemp "${OUT_DIR}/.theme.css.XXXXXX")"
+  cat > "${tmp}" <<EOF
 /* Auto-synced from Omarchy theme */
 :root {
   color-scheme: ${mode};
@@ -300,14 +411,55 @@ cat > "${tmp}" <<EOF
   --om-magenta: ${C[magenta]:-#d699b6};
   --om-cyan: ${C[cyan]:-#83c092};
   --om-orange: ${C[orange]:-#e09d7f};
+  --om-bg-image: url("${bg_url}");
 }
 EOF
-chmod 644 "${tmp}"
-mv "${tmp}" "${OUT_DIR}/theme.css"
+  chmod 644 "${tmp}"
+  mv "${tmp}" "${OUT_DIR}/theme.css"
+fi
+
+if [[ -x "${OUT_DIR}/sync-bg.sh" ]]; then
+  "${OUT_DIR}/sync-bg.sh" >/dev/null 2>&1 || true
+fi
 """
 
 
+def read_bg_rev() -> str:
+    rev_file = STARTPAGE_STATE_DIR / ".bg-rev"
+    if rev_file.is_file():
+        return rev_file.read_text(encoding="utf-8", errors="ignore").strip()
+    return ""
+
+
+def install_and_run_bg_sync(enable_systemd: bool = True) -> None:
+    STARTPAGE_STATE_DIR.mkdir(parents=True, exist_ok=True)
+    sync_script = STARTPAGE_STATE_DIR / "sync-bg.sh"
+    atomic_write(sync_script, SYNC_BG_SCRIPT.encode("utf-8"))
+    os.chmod(sync_script, 0o755)
+    subprocess.run([str(sync_script)], check=False)
+
+    if enable_systemd and shutil.which("systemctl") is not None:
+        SYSTEMD_USER_DIR.mkdir(parents=True, exist_ok=True)
+        atomic_write(BG_PATH_UNIT, BG_PATH_UNIT_CONTENT.encode("utf-8"))
+        atomic_write(BG_SERVICE_UNIT, BG_SERVICE_UNIT_CONTENT.encode("utf-8"))
+        subprocess.run(
+            ["systemctl", "--user", "daemon-reload"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        subprocess.run(
+            ["systemctl", "--user", "enable", "--now", BG_PATH_UNIT.name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+
 def render_startpage_theme_css(fallback_path: Path) -> bytes:
+    bg_rev = read_bg_rev()
+    bg_url = f"./background?v={bg_rev}" if bg_rev else "./background"
+
     if shutil.which("omarchy-theme-color") is None:
         return fallback_path.read_bytes()
 
@@ -349,6 +501,7 @@ def render_startpage_theme_css(fallback_path: Path) -> bytes:
   --om-magenta: {colors.get("magenta", "#d699b6")};
   --om-cyan: {colors.get("cyan", "#83c092")};
   --om-orange: {colors.get("orange", "#e09d7f")};
+  --om-bg-image: url("{bg_url}");
 }}
 """
     return css.encode("utf-8")
@@ -647,6 +800,7 @@ def apply_config(profile: Path, dry_run: bool = False) -> None:
             if font_file.is_file():
                 atomic_write(fonts_dst / font_file.name, font_file.read_bytes())
     atomic_write(STARTPAGE_STATE_DIR / "theme.css", startpage_theme_bytes)
+    install_and_run_bg_sync(enable_systemd=True)
     atomic_write(
         STARTPAGE_STATE_DIR / "bookmarks-seed.js",
         build_bookmarks_seed_js(profile),
@@ -705,7 +859,7 @@ def main() -> int:
     parser.add_argument(
         "--sync-theme",
         action="store_true",
-        help="Only refresh ~/.local/state/omarchy-zen-startpage/theme.css from the active Omarchy theme.",
+        help="Only refresh ~/.local/state/omarchy-zen-startpage/theme.css and background from Omarchy.",
     )
     args = parser.parse_args()
 
@@ -713,7 +867,8 @@ def main() -> int:
         STARTPAGE_STATE_DIR.mkdir(parents=True, exist_ok=True)
         css = render_startpage_theme_css(SCRIPT_DIR / "startpage/theme.css")
         atomic_write(STARTPAGE_STATE_DIR / "theme.css", css)
-        print(f"Synced startpage theme to {STARTPAGE_STATE_DIR / 'theme.css'}")
+        install_and_run_bg_sync(enable_systemd=False)
+        print(f"Synced startpage theme & background to {STARTPAGE_STATE_DIR}")
         return 0
 
     profile = args.profile.expanduser().resolve() if args.profile else find_zen_profile()
