@@ -4,6 +4,11 @@ o.rebind(
 	"omarchy-launch-terminal --app-id=org.omarchy.custom-floating-terminal"
 )
 o.rebind(
+	"SUPER + F7",
+	"Display modes (extend/duplicate/HDMI only)",
+	"omarchy-launch-terminal --app-id=org.omarchy.display-modes ~/.config/hypr/display-modes"
+)
+o.rebind(
 	"SUPER + W",
 	"Network (nmtui)",
 	"omarchy-launch-terminal --app-id=org.omarchy.custom-nmtui nmtui"

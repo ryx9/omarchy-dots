@@ -25,3 +25,9 @@ o.window("^org\\.omarchy\\.kotodama-picker$", {
 	size = { 900, 560 },
 	["hyprbars:no_bar"] = true,
 })
+o.window("^org\\.omarchy\\.display-modes$", {
+	float = true,
+	center = true,
+	size = { 500, 300 },
+	["hyprbars:no_bar"] = true,
+})
