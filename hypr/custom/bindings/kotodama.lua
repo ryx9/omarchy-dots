@@ -6,7 +6,7 @@ local function kotodama(script, args)
 end
 
 hl.unbind("SUPER + CTRL + ALT + C")
-o.rebind("SUPER + H", "Kotodama dictation to active T3 chat", kotodama("dictate.py", "toggle --route active"))
+o.rebind("SUPER + H", "Kotodama dictation (paste if T3 focused, else pick chat)", kotodama("dictate.py", "toggle --route active"))
 o.bind("SUPER + SHIFT + H", "Kotodama dictation to new T3 chat", kotodama("dictate.py", "toggle --route new"))
 o.bind("SHIFT + PRINT", "Kotodama screenshot to active T3 chat", kotodama("agent_capture.py", "active"))
 o.bind("CTRL + SHIFT + PRINT", "Kotodama screenshot to new T3 chat", kotodama("agent_capture.py", "new"))

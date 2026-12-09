@@ -1,5 +1,4 @@
--- Keep only your personal input overrides here. Uncommented settings below
--- replace Omarchy's defaults.
+-- Keep only your personal input overrides here. Uncommented settings below replace Omarchy's defaults.
 
 -- Keyboard layout and options.
 -- See https://wiki.hypr.land/Configuring/Basics/Variables/#input
@@ -59,5 +58,6 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.config({
 	input = {
 		kb_layout = "us,pk",
+		kb_options = "grp:alt_shift_toggle",
 	},
 })

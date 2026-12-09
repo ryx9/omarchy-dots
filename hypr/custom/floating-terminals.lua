@@ -19,3 +19,9 @@ o.window("^org\\.omarchy\\.custom-nmtui$", {
 	size = floating_size,
 	["hyprbars:no_bar"] = true,
 })
+o.window("^org\\.omarchy\\.kotodama-picker$", {
+	float = true,
+	center = true,
+	size = { 900, 560 },
+	["hyprbars:no_bar"] = true,
+})

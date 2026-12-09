@@ -269,8 +269,65 @@ if status is-interactive
     ############################
     alias stream="flatpak run com.stremio.Stremio"
 
-    alias poweroff="bash -c 'if omarchy-hibernation-available; then systemctl hibernate || omarchy-notification-send -u critical \"Hibernate failed\" \"RAM was not saved\"; else [ -x ~/.local/bin/omarchy-session-save ] && ~/.local/bin/omarchy-session-save --quiet; omarchy system shutdown; fi'"
-    alias reboot="bash -c '[ -x ~/.local/bin/omarchy-session-save ] && ~/.local/bin/omarchy-session-save --quiet; omarchy system reboot'"
+    function _omarchy_clear_saved_session --description "Clear pending Omarchy and tmux restore state for a clean boot"
+        rm -f "$HOME/.local/state/omarchy/session.json" \
+            "$HOME/.local/state/omarchy/herdr-agents.json" \
+            "$HOME/.local/share/tmux/resurrect/last" \
+            "$HOME/.tmux/resurrect/last"
+    end
+
+    function poweroff --description "Power off (persists session/hibernates by default; use -c/--clean for clean slate)"
+        if test (count $argv) -gt 1
+            echo "Usage: poweroff [-c|--clean|--fresh]" >&2
+            return 2
+        end
+
+        switch "$argv[1]"
+            case -c --clean --fresh
+                _omarchy_clear_saved_session
+                omarchy system shutdown
+            case -h --help
+                echo "Usage: poweroff [-c|--clean|--fresh]"
+            case ""
+                if omarchy-hibernation-available
+                    systemctl hibernate; or omarchy-notification-send -u critical "Hibernate failed" "RAM was not saved"
+                else
+                    if test -x "$HOME/.local/bin/omarchy-session-save"
+                        "$HOME/.local/bin/omarchy-session-save" --quiet
+                    end
+                    omarchy system shutdown
+                end
+            case '*'
+                echo "Unknown option: $argv[1] (use -c/--clean for a clean slate poweroff)" >&2
+                return 2
+        end
+    end
+
+    function reboot --description "Reboot (persists session by default; use -c/--clean for clean slate)"
+        if test (count $argv) -gt 1
+            echo "Usage: reboot [-c|--clean|--fresh]" >&2
+            return 2
+        end
+
+        switch "$argv[1]"
+            case -c --clean --fresh
+                _omarchy_clear_saved_session
+                omarchy system reboot
+            case -h --help
+                echo "Usage: reboot [-c|--clean|--fresh]"
+            case ""
+                if test -x "$HOME/.local/bin/omarchy-session-save"
+                    "$HOME/.local/bin/omarchy-session-save" --quiet
+                end
+                omarchy system reboot
+            case '*'
+                echo "Unknown option: $argv[1] (use -c/--clean for a clean slate reboot)" >&2
+                return 2
+        end
+    end
+
+    alias poweroff-clean="poweroff --clean"
+    alias reboot-clean="reboot --clean"
 
     ############################
     # Functions

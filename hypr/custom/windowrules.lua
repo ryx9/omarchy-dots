@@ -3,9 +3,16 @@
 -- T3 and Zen always open on their assigned workspaces.
 o.window("^com\\.t3tools\\.T3Code$", {
 	workspace = "1",
+	opacity = "0.8 override 0.8 override",
 })
 o.window("^zen$", {
 	workspace = "2",
+})
+
+-- YouTube Music always opens fullscreen on workspace 5.
+o.window("^com\\.github\\.th-ch\\.youtube-music$", {
+	workspace = "5",
+	fullscreen = true,
 })
 
 -- Yazi opens these GUI apps from a floating terminal. Keep them in the
