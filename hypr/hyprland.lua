@@ -32,3 +32,6 @@ require("default.hypr.toggles")
 require("hypr.custom.layouts")
 require("hypr.custom.floating-terminals")
 require("hypr.custom.windowrules")
+
+-- Liquid-glass blur plugin (no-op if the plugin binary isn't installed).
+pcall(require, "hypr.glass")
