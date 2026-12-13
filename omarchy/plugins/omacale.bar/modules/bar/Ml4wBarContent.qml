@@ -358,7 +358,7 @@ Item {
         Item {
           id: leftSecondarySlot
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: childrenRect.width
+          implicitWidth: root.layoutMode === "center-ws" ? clockChip.implicitWidth : workspaces.implicitWidth
           implicitHeight: root.barH
           visible: implicitWidth > 0
         }
@@ -390,7 +390,9 @@ Item {
         Item {
           id: centerSlot
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: childrenRect.width
+          implicitWidth: root.layoutMode === "center-ws" ? workspaces.implicitWidth
+            : root.layoutMode === "left-ws" ? clockChip.implicitWidth
+            : (activeWinChip.visible ? activeWinChip.implicitWidth : 0)
           implicitHeight: root.barH
           visible: implicitWidth > 0
         }
@@ -924,7 +926,7 @@ Item {
         Item {
           id: rightClockSlot
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: childrenRect.width
+          implicitWidth: root.layoutMode === "modern" ? clockChip.implicitWidth : 0
           implicitHeight: root.barH
           visible: implicitWidth > 0
         }
@@ -1074,9 +1076,14 @@ Item {
     }
   }
 
+  Item {
+    id: hiddenParking
+    visible: false
+  }
+
   Ml4wSurface {
     id: activeWinChip
-    parent: centerSlot
+    parent: root.layoutMode === "modern" ? centerSlot : hiddenParking
     anchors.verticalCenter: parent.verticalCenter
     role: "module"
     theme: root.theme
