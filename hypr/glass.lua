@@ -1,3 +1,7 @@
+-- HyprGlass: Ultimate Apple Liquid Glass for translucent windows.
+-- Binary: ~/.local/share/hyprglass/hyprglass.so (built from hyprland-0.57 of
+-- https://github.com/hyprnux/hyprglass against the installed Hyprland headers).
+
 if not hl.plugin.hyprglass then
 	return
 end
@@ -43,74 +47,84 @@ end
 
 local colors, mode = read_theme()
 local accent = colors.accent or 0x8bb6c4
-local background = colors.background or 0x2d353b
+local background = colors.background or 0x11111b
 
--- A lighter, airy accent without losing the original theme identity.
-local tint
-if mode == "light" then
-	tint = mix(0xffffff, accent, 0.20)
-else
-	tint = mix(accent, 0xffffff, 0.48)
-end
+-- Deep crystal tint in dark mode, airy frosted quartz in light mode.
+local tint = mode == "light"
+	and mix(0xffffff, accent, 0.22)
+	or mix(background, accent, 0.30)
 
--- Soft icy highlight.
-local edge = mix(accent, 0xffffff, 0.68)
+-- Luminous icy rim and subtle focus highlight derived from the active theme.
+local edge = mix(accent, 0xffffff, 0.72)
+local focus_edge = mix(accent, 0xffffff, 0.58)
 
--- ── Look ─────────────────────────────────────────────────────────────────────
+-- ── Global config ────────────────────────────────────────────────────────────
 hg.config({
 	default_theme = mode == "light" and "light" or "dark",
 	default_preset = "apple",
 	skip_opaque_windows = false,
-	layers = { enabled = false },
+	layers = { enabled = false }, -- keep Omacale bar, dock, and clock untouched
 })
 
--- ── Apple-inspired Liquid Glass ──────────────────────────────────────────────
+-- ── Ultimate Apple Liquid Glass preset ───────────────────────────────────────
 hg.preset("apple", {
 	inherits = "pomme",
 
+	-- Optical clarity & silky multi-pass frosted blur
 	glass_opacity = 1.0,
-	blur_strength = 5.5,
-	blur_iterations = 2,
-	noise_strength = 0.025,
+	blur_strength = 1.35,
+	blur_iterations = 3,
+	noise_strength = 0.014, -- eliminates 8-bit gradient banding without looking grainy
 
-	-- Subtle lens geometry
-	edge_thickness_px = 9.0,
-	edge_height = 12.0,
-	fresnel_reflection = 0.22,
-	refraction_strength = 0.65,
-	chromatic_aberration = 0.08,
-	lens_distortion = 0.12,
+	-- Curved lens edge + prismatic refraction + surrounding mirror reflection
+	edge_thickness_px = 24.0,
+	edge_height = 32.0,
+	refraction_strength = 5.2,
+	refraction_flow = 0.85,
+	refraction_spread = 0.70,
+	chromatic_aberration = 0.65,
+	lens_distortion = 0.26,
+	fresnel_reflection = 0.58,
 
-	-- Soft reflective edges
-	fresnel_strength = 0.20,
-	fresnel_tint = 0.38,
-	fresnel_color = rgba(edge, 0x65),
-	specular_strength = 0.28,
-	bevel_strength = 0.38,
-	bevel_size = 1.5,
-	bevel_color = rgba(edge, 0x75),
-	bevel_tint = 0.35,
-	bevel_shadow = 0.15,
+	-- Sculpted 3D glass rim: top-left specular bevel + subtle bottom-right shadow
+	bevel_strength = 0.68,
+	bevel_size = 2.8,
+	bevel_color = rgba(edge, 0xa8),
+	bevel_tint = 0.45,
+	bevel_angle = 315.0,
+	bevel_shadow = 0.28,
 
-	-- Light, restrained colour tint
-	tint_color = rgba(tint, 0x12),
+	fresnel_strength = 0.48,
+	fresnel_tint = 0.52,
+	fresnel_color = rgba(edge, 0x88),
+
+	specular_strength = 0.72,
+	specular_angle = 330.0,
+
+	-- Active window inner glass rim sheen + automatic frost over overlapping windows
+	focus_light = 0.42,
+	focus_light_color = rgba(focus_edge, 0xc8),
+	frost = 0.85,
+	frost_blur = 2.6,
+
+	tint_color = rgba(tint, 0x16),
 
 	dark = {
-		tint_color = rgba(tint, 0x12),
-		brightness = 1.00,
-		contrast = 1.08,
-		saturation = 1.12,
-		vibrancy = 0.35,
-		vibrancy_darkness = 0.18,
-		adaptive_dim = 0.06,
+		tint_color = rgba(tint, 0x16),
+		brightness = 0.98,
+		contrast = 1.15,
+		saturation = 1.38,
+		vibrancy = 0.68,
+		vibrancy_darkness = 0.12,
+		adaptive_dim = 0.14,
 	},
 
 	light = {
-		tint_color = rgba(tint, 0x20),
-		brightness = 1.04,
-		contrast = 1.04,
-		saturation = 1.12,
-		vibrancy = 0.25,
-		adaptive_boost = 0.08,
+		tint_color = rgba(tint, 0x22),
+		brightness = 1.07,
+		contrast = 1.07,
+		saturation = 1.28,
+		vibrancy = 0.48,
+		adaptive_boost = 0.18,
 	},
 })
