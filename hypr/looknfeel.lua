@@ -21,8 +21,8 @@ hl.config({
 
 		blur = {
 			enabled = true,
-			size = 1,
-			passes = 6,
+			size = 0,
+			passes = 0,
 		},
 		-- Dim unfocused windows (0.0 = no dim, 1.0 = fully dimmed).
 		dim_inactive = true,
@@ -45,7 +45,7 @@ hl.window_rule({
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#animations
 -- Hyper Horizontal Slingshot ("crazy left/right elastic overshoot")
-local duration_scale = (hyde and hyde.config and hyde.config.anim and hyde.config.anim.duration_scale) or 1
+local duration_scale = (hyde and hyde.config and hyde.config.anim and hyde.config.anim.duration_scale) or 0.4
 local prod = function(ds)
 	return ds * duration_scale
 end
@@ -67,7 +67,13 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = prod(6), bezier = "s
 hl.animation({ leaf = "workspacesIn", enabled = true, speed = prod(6), bezier = "slingshot", style = "slide" })
 hl.animation({ leaf = "workspacesOut", enabled = true, speed = prod(6), bezier = "hyperBounce", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = prod(6), bezier = "slingshot", style = "slide" })
-hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = prod(6), bezier = "slingshot", style = "slide right" })
+hl.animation({
+	leaf = "specialWorkspaceIn",
+	enabled = true,
+	speed = prod(6),
+	bezier = "slingshot",
+	style = "slide right",
+})
 hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = prod(5), bezier = "snapOut", style = "slide left" })
 
 hl.animation({ leaf = "windows", enabled = true, speed = prod(6), bezier = "hyperBounce", style = "slide" })

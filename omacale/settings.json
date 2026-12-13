@@ -61,11 +61,11 @@
         "ml4w": {
             "enabled": true,
             "frameless": true,
-            "layout": "center-ws",
+            "layout": "auto",
             "showAppsLabel": false,
             "showHardware": false,
             "showTools": true,
-            "theme": "ml4w-glass",
+            "theme": "ml4w-glass-center",
             "workspaceStyle": "numbers"
         },
         "persistent": true,
