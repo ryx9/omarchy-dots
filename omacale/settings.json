@@ -1,0 +1,240 @@
+{
+    "appearance": {
+        "animScale": 1.35,
+        "mode": "auto",
+        "palette": "omarchy",
+        "scale": {
+            "font": 1,
+            "padding": 0.6,
+            "rounding": 1.5,
+            "source": "custom",
+            "spacing": 0.95,
+            "ui": 0.75
+        },
+        "seed": "#a67800",
+        "shadow": true,
+        "transparency": {
+            "base": 0.95,
+            "enabled": true,
+            "layers": 0.6
+        },
+        "variant": "content"
+    },
+    "background": {
+        "desktopClock": {
+            "background": {
+                "blur": true,
+                "enabled": false,
+                "opacity": 0.7
+            },
+            "enabled": true,
+            "invertColors": false,
+            "position": "bottom-right",
+            "scale": 1,
+            "shadow": {
+                "blur": 0.4,
+                "enabled": true,
+                "opacity": 0.7
+            }
+        },
+        "visualiser": {
+            "autoHide": true,
+            "blur": false,
+            "enabled": false,
+            "rounding": 1,
+            "spacing": 1
+        }
+    },
+    "bar": {
+        "activeWindow": {
+            "compact": false,
+            "enabled": true
+        },
+        "clock": {
+            "background": false,
+            "showDate": false,
+            "showIcon": true,
+            "showSeconds": false
+        },
+        "logo": true,
+        "logoIcon": "arch",
+        "ml4w": {
+            "enabled": true,
+            "frameless": true,
+            "layout": "center-ws",
+            "showAppsLabel": false,
+            "showHardware": false,
+            "showTools": true,
+            "theme": "ml4w-glass",
+            "workspaceStyle": "numbers"
+        },
+        "persistent": true,
+        "plugins": {
+            "compact": false,
+            "enabled": true,
+            "unpinned": [
+            ]
+        },
+        "popouts": {
+            "activeWindow": true,
+            "statusIcons": true,
+            "tray": true
+        },
+        "position": "top",
+        "power": true,
+        "scroll": {
+            "brightness": true,
+            "volume": true,
+            "workspaces": true
+        },
+        "showOnHover": true,
+        "status": {
+            "audio": false,
+            "battery": true,
+            "bluetooth": true,
+            "bluetoothConnectedOnly": false,
+            "kbLayout": false,
+            "keepAwake": true,
+            "lockStatus": false,
+            "microphone": false,
+            "microphoneInUseOnly": false,
+            "network": false,
+            "notifications": true,
+            "update": true
+        },
+        "tray": {
+            "background": false,
+            "compact": false,
+            "enabled": true,
+            "hiddenIcons": [
+            ],
+            "recolour": false
+        },
+        "workspaces": {
+            "activeIndicator": true,
+            "activeTrail": true,
+            "display": "shapes",
+            "maxWindowIcons": 5,
+            "occupiedBg": false,
+            "showWindows": true,
+            "shown": 5,
+            "specialDisplay": "icons",
+            "specialShowWindows": true
+        }
+    },
+    "border": {
+        "rounding": 10,
+        "smoothing": 17,
+        "thickness": 13
+    },
+    "dashboard": {
+        "clockSeconds": false,
+        "enabled": true,
+        "lyrics": true,
+        "mediaGif": true,
+        "performance": {
+            "showBattery": true,
+            "showCpu": true,
+            "showGpu": true,
+            "showMemory": true,
+            "showNetwork": true,
+            "showStorage": true
+        },
+        "showOnHover": true,
+        "tabs": {
+            "dashboard": true,
+            "media": true,
+            "performance": true,
+            "weather": true
+        },
+        "visualiser": true
+    },
+    "general": {
+        "clock24": true,
+        "units": "metric",
+        "weatherLocation": "lahore"
+    },
+    "launcher": {
+        "actionPrefix": ">",
+        "dangerousActions": true,
+        "dragThreshold": 50,
+        "enabled": true,
+        "favouriteApps": [
+        ],
+        "hiddenApps": [
+        ],
+        "maxShown": 7,
+        "maxWallpapers": 9,
+        "menuPrefix": ":",
+        "themePicker": "omacale",
+        "vimKeybinds": false,
+        "wallpaperPicker": "omacale"
+    },
+    "lock": {
+        "autoFellBack": false,
+        "blur": true,
+        "enabled": true,
+        "fellBackVersion": "",
+        "fetch": true,
+        "hideNotifs": false,
+        "media": true,
+        "notifs": true,
+        "recolourLogo": true,
+        "resources": true,
+        "useWallpaper": false,
+        "weather": true
+    },
+    "notifs": {
+        "autoFellBack": false,
+        "fellBackVersion": "",
+        "groupPreviewNum": 3,
+        "openExpanded": false,
+        "popups": {
+            "enabled": true,
+            "width": 430
+        }
+    },
+    "overview": {
+        "columns": 5,
+        "detached": false,
+        "enabled": true,
+        "gap": 48,
+        "hideEmptyRows": true,
+        "position": "middle",
+        "previews": true,
+        "rows": 2,
+        "scale": 0.18,
+        "showIcons": true
+    },
+    "services": {
+        "brightnessStep": 5,
+        "mediaUpdateInterval": 500,
+        "resourceUpdateInterval": 1000,
+        "visualiserBars": 60,
+        "volumeStep": 5
+    },
+    "session": {
+        "dragThreshold": 30,
+        "enabled": true,
+        "gif": true,
+        "sleepAction": "hibernate",
+        "vimKeybinds": false
+    },
+    "sidebar": {
+        "enabled": true,
+        "width": 430
+    },
+    "utilities": {
+        "enabled": true,
+        "toggles": {
+            "bluetooth": true,
+            "dnd": true,
+            "gameMode": true,
+            "mic": true,
+            "nightlight": false,
+            "settings": true,
+            "wifi": true
+        },
+        "width": 430
+    }
+}
