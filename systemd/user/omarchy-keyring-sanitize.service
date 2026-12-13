@@ -1,0 +1,6 @@
+[Unit]
+Description=Sanitize plaintext GNOME Keyring files for GKeyFile compatibility
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/omarchy/bin/omarchy-keyring-sanitize

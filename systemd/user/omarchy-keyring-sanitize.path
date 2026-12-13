@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch Default_keyring.keyring for unescaped multiline entries
+
+[Path]
+PathModified=%h/.local/share/keyrings/Default_keyring.keyring
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,193 @@
+#!/usr/bin/python3
+import os
+import re
+import sys
+import tempfile
+import gi
+
+gi.require_version('GLib', '2.0')
+from gi.repository import GLib
+
+GROUP_RE = re.compile(r'^\[([^\]]+)\]$')
+
+KEYRING_KEYS = {
+    'display-name': re.compile(r'^display-name=.*$'),
+    'ctime': re.compile(r'^ctime=\d+$'),
+    'mtime': re.compile(r'^mtime=\d+$'),
+    'lock-on-idle': re.compile(r'^lock-on-idle=(?:true|false)$'),
+    'lock-after': re.compile(r'^lock-after=(?:false|\d+)$'),
+}
+ITEM_KEYS = {
+    'item-type': re.compile(r'^item-type=\d+$'),
+    'display-name': re.compile(r'^display-name=.*$'),
+    'secret': re.compile(r'^secret=.*$'),
+    'binary-secret': re.compile(r'^binary-secret=[0-9A-Fa-f]+$'),
+    'mtime': re.compile(r'^mtime=\d+$'),
+    'ctime': re.compile(r'^ctime=\d+$'),
+}
+ATTR_KEYS = {
+    'name': re.compile(r'^name=.*$'),
+    'type': re.compile(r'^type=(?:string|uint32)$'),
+    'value': re.compile(r'^value=.*$'),
+}
+ACL_KEYS = {
+    'display-name': re.compile(r'^display-name=.*$'),
+    'pathname': re.compile(r'^pathname=.*$'),
+    'types-allowed': re.compile(r'^types-allowed=.*$'),
+}
+
+
+def allowed_patterns_for_group(grp):
+    if grp == 'keyring':
+        return KEYRING_KEYS
+    if ':attribute' in grp:
+        return ATTR_KEYS
+    if ':acl' in grp:
+        return ACL_KEYS
+    return ITEM_KEYS
+
+
+def line_matches_group(grp, line):
+    if grp is None:
+        return False
+    for pat in allowed_patterns_for_group(grp).values():
+        if pat.match(line):
+            return True
+    return False
+
+
+def validate_gkeyfile(text):
+    b = text.encode('utf-8')
+    kf = GLib.KeyFile()
+    kf.load_from_data(text, len(b), GLib.KeyFileFlags.NONE)
+    bad_keys = set()
+    for grp in kf.get_groups()[0]:
+        for key in kf.get_keys(grp)[0]:
+            try:
+                kf.get_string(grp, key)
+            except GLib.Error:
+                bad_keys.add((grp, key))
+    return kf, bad_keys
+
+
+def sanitize_text(raw_text):
+    lines = raw_text.split('\n')
+    if lines and lines[-1] == '':
+        lines.pop()
+
+    fixed = []
+    current_group = None
+    in_raw_multiline = False
+    changed = False
+
+    for line in lines:
+        m = GROUP_RE.match(line)
+        if line == '' or line.startswith('#'):
+            fixed.append(line)
+            in_raw_multiline = False
+        elif m:
+            current_group = m.group(1)
+            fixed.append(line)
+            in_raw_multiline = False
+        elif line_matches_group(current_group, line):
+            fixed.append(line)
+            in_raw_multiline = False
+        else:
+            if not fixed or '=' not in fixed[-1]:
+                raise ValueError('Continuation line found without preceding key=value')
+            changed = True
+            if not in_raw_multiline:
+                k, v = fixed[-1].split('=', 1)
+                fixed[-1] = k + '=' + v.replace('\\', '\\\\').replace('\r', '\\r')
+                in_raw_multiline = True
+            fixed[-1] = fixed[-1] + '\\n' + line.replace('\\', '\\\\').replace('\r', '\\r')
+
+    candidate = '\n'.join(fixed) + ('\n' if fixed else '')
+
+    # Validate GKeyFile parsing and check for invalid single-line backslash escapes
+    try:
+        _, bad_keys = validate_gkeyfile(candidate)
+    except GLib.Error:
+        raise
+
+    if bad_keys:
+        # Escape raw backslashes only on keys whose values failed GKeyFile unescaping
+        repaired = []
+        grp = None
+        for line in candidate.split('\n')[:-1]:
+            gm = GROUP_RE.match(line)
+            if gm:
+                grp = gm.group(1)
+                repaired.append(line)
+            elif '=' in line and not line.startswith('#'):
+                k, v = line.split('=', 1)
+                if (grp, k) in bad_keys:
+                    line = k + '=' + v.replace('\\', '\\\\').replace('\r', '\\r')
+                    changed = True
+                repaired.append(line)
+            else:
+                repaired.append(line)
+        candidate = '\n'.join(repaired) + ('\n' if repaired else '')
+        _, remaining_bad = validate_gkeyfile(candidate)
+        if remaining_bad:
+            raise ValueError(f'Unrecoverable keyfile escape errors in {remaining_bad}')
+
+    return candidate, changed
+
+
+def sanitize_file(path):
+    with open(path, 'rb') as f:
+        raw_bytes = f.read()
+
+    # Skip GNOME Keyring binary encrypted keyrings
+    if raw_bytes.startswith(b'GnomeKeyring\n\r\x00\n'):
+        return False
+
+    raw_text = raw_bytes.decode('utf-8', errors='replace')
+    sanitized_text, changed = sanitize_text(raw_text)
+    if not changed:
+        return False
+
+    directory = os.path.dirname(path)
+    fd, tmp_path = tempfile.mkstemp(prefix='.sanitize-', dir=directory)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as out:
+            out.write(sanitized_text)
+        os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+    return True
+
+
+def main():
+    data_home = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+    keyring_dir = os.path.join(data_home, 'keyrings')
+    os.makedirs(keyring_dir, mode=0o700, exist_ok=True)
+    os.chmod(keyring_dir, 0o700)
+
+    default_file = os.path.join(keyring_dir, 'default')
+    if not os.path.exists(default_file) or os.path.getsize(default_file) == 0:
+        with open(default_file, 'w', encoding='utf-8') as f:
+            f.write('Default_keyring')
+        os.chmod(default_file, 0o644)
+
+    for entry in sorted(os.listdir(keyring_dir)):
+        if not entry.endswith('.keyring'):
+            continue
+        path = os.path.join(keyring_dir, entry)
+        if not os.path.isfile(path):
+            continue
+        try:
+            if sanitize_file(path):
+                print(f'omarchy-keyring-sanitize: repaired {entry}')
+        except Exception as exc:
+            print(f'omarchy-keyring-sanitize: failed on {entry}: {exc}', file=sys.stderr)
+            return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
