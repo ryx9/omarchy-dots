@@ -9,6 +9,11 @@ o.window("^zen$", {
 	workspace = "2",
 })
 
+-- Larper always opens on workspace 4.
+o.window("^org\\.omarchy\\.larper$", {
+	workspace = "4",
+})
+
 -- YouTube Music always opens fullscreen on workspace 5.
 o.window("^com\\.github\\.th-ch\\.youtube-music$", {
 	workspace = "5",
