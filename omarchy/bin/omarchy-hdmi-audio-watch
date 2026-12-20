@@ -274,7 +274,8 @@ class HdmiAudioWatcher:
                 elif active_hdmi != prev_hdmi:
                     self._state[card_name] = active_hdmi
                     if active_hdmi is not None:
-                        self._switch_to_hdmi(card, active_hdmi)
+                        if not is_external_default_sink(default_sink):
+                            self._switch_to_hdmi(card, active_hdmi)
                     else:
                         was_hdmi = sink_belongs_to_card_hdmi(default_sink, card_name)
                         self._switch_to_analog(card, force_default=was_hdmi)

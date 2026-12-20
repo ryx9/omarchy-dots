@@ -1,0 +1,414 @@
+#!/usr/bin/python3
+"""Automatically route audio to connected Bluetooth earbuds or handsfree devices."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import selectors
+import signal
+import subprocess
+import sys
+import threading
+import time
+from typing import Any
+
+# Standard Bluetooth audio profile UUID prefixes (A2DP Audio Sink, HFP, HSP)
+AUDIO_UUID_PREFIXES = (
+    "0000110b-",  # Audio Sink (A2DP)
+    "0000111e-",  # Handsfree (HFP)
+    "00001108-",  # Headset (HSP)
+)
+
+LE_RETRY_DELAY_SECONDS = 3.0
+LE_RETRY_COOLDOWN_SECONDS = 45.0
+ADDR_RE = re.compile(r"^Device\s+([0-9A-Fa-f:]{17})\b")
+
+
+def run_cmd(args: list[str], timeout: float = 5.0) -> subprocess.CompletedProcess[str] | None:
+    env = os.environ.copy()
+    env["LC_ALL"] = "C"
+    try:
+        return subprocess.run(
+            args,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def pactl_json(*args: str) -> Any:
+    res = run_cmd(["pactl", "-f", "json", *args], timeout=3.0)
+    if not res or res.returncode != 0 or not res.stdout.strip():
+        return None
+    try:
+        return json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def pactl_ready() -> bool:
+    res = run_cmd(["pactl", "info"], timeout=2.0)
+    return bool(res and res.returncode == 0)
+
+
+def get_default_sink() -> str:
+    res = run_cmd(["pactl", "get-default-sink"], timeout=2.0)
+    if not res or res.returncode != 0:
+        return ""
+    return res.stdout.strip()
+
+
+def get_bt_sinks() -> list[tuple[int, str]]:
+    sinks = pactl_json("list", "sinks")
+    if not isinstance(sinks, list):
+        return []
+    result: list[tuple[int, str]] = []
+    for sink in sinks:
+        if not isinstance(sink, dict):
+            continue
+        name = sink.get("name") or ""
+        idx = sink.get("index")
+        if name.startswith("bluez_output.") and idx is not None:
+            result.append((int(idx), name))
+    return result
+
+
+def is_real_app_stream(sink_input: dict[str, Any]) -> bool:
+    props = sink_input.get("properties") or {}
+    app = props.get("application.name") or ""
+    # Skip DSP filter-chains (no application.name) and EasyEffects output.
+    return bool(app) and app != "EasyEffects"
+
+
+def set_default_and_move_streams(sink_index: int, sink_name: str, move_all: bool = True) -> None:
+    current_default = get_default_sink()
+    if current_default != sink_name:
+        print(f"[bt-audio] setting default sink to {sink_name} (id {sink_index})", flush=True)
+        run_cmd(["wpctl", "set-default", str(sink_index)], timeout=3.0)
+        run_cmd(["pactl", "set-default-sink", sink_name], timeout=3.0)
+
+    sink_inputs = pactl_json("list", "sink-inputs")
+    if not isinstance(sink_inputs, list):
+        return
+    for si in sink_inputs:
+        if not isinstance(si, dict):
+            continue
+        if not is_real_app_stream(si):
+            continue
+        if si.get("sink") == sink_index:
+            continue
+        idx = si.get("index")
+        if idx is not None and move_all:
+            app = (si.get("properties") or {}).get("application.name") or "unknown"
+            print(f"[bt-audio] moving stream #{idx} ({app}) -> {sink_name}", flush=True)
+            run_cmd(["pactl", "move-sink-input", str(idx), sink_name], timeout=3.0)
+
+
+def has_bt_sink_for_address(bt_sinks: list[tuple[int, str]], addr: str) -> bool:
+    normalized = addr.upper().replace(":", "_")
+    return any(normalized in name.upper() for _, name in bt_sinks)
+
+
+def parse_bt_info(text: str) -> dict[str, Any]:
+    info: dict[str, Any] = {
+        "paired": False,
+        "trusted": False,
+        "connected": False,
+        "bredr_paired": None,
+        "bredr_connected": None,
+        "le_connected": None,
+        "is_audio": False,
+    }
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line.startswith("Paired:"):
+            info["paired"] = line.endswith("yes")
+        elif line.startswith("Trusted:"):
+            info["trusted"] = line.endswith("yes")
+        elif line.startswith("Connected:"):
+            info["connected"] = line.endswith("yes")
+        elif line.startswith("BREDR.Paired:"):
+            info["bredr_paired"] = line.endswith("yes")
+        elif line.startswith("BREDR.Connected:"):
+            info["bredr_connected"] = line.endswith("yes")
+        elif line.startswith("LE.Connected:"):
+            info["le_connected"] = line.endswith("yes")
+        elif line.startswith("UUID:"):
+            low = line.lower()
+            if any(prefix in low for prefix in AUDIO_UUID_PREFIXES):
+                info["is_audio"] = True
+    return info
+
+
+class BluetoothAudioWatcher:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._stop = False
+        self._seen_sinks: set[str] = set()
+        self._last_bredr_attempt: dict[str, float] = {}
+        self._wake_event = threading.Event()
+
+    def _pick_target_sink(self, bt_sinks: list[tuple[int, str]], new_sinks: list[tuple[int, str]]) -> tuple[int, str] | None:
+        if new_sinks:
+            # Prefer a newly connected Bluetooth device.
+            return new_sinks[-1]
+        if not bt_sinks:
+            return None
+        current_default = get_default_sink()
+        for idx, name in bt_sinks:
+            if name == current_default:
+                return idx, name
+        return bt_sinks[-1]
+
+    def reconcile_audio(self, reason: str = "event") -> None:
+        with self._lock:
+            bt_sinks = get_bt_sinks()
+            current_names = {name for _, name in bt_sinks}
+            new_sinks = [(idx, name) for idx, name in bt_sinks if name not in self._seen_sinks]
+            self._seen_sinks = current_names
+
+            if not bt_sinks:
+                return
+
+            target = self._pick_target_sink(bt_sinks, new_sinks)
+            if not target:
+                return
+
+            target_idx, target_name = target
+            current_default = get_default_sink()
+            if (
+                reason in ("startup", "wake", "new-sink-input")
+                or bool(new_sinks)
+                or not current_default.startswith("bluez_output.")
+            ):
+                set_default_and_move_streams(target_idx, target_name, move_all=True)
+
+    def ensure_bredr_for_le_only(self) -> None:
+        """Connect BR/EDR audio when a paired Bluetooth audio device is LE-only."""
+        res = run_cmd(["bluetoothctl", "devices", "Connected"], timeout=3.0)
+        if not res or res.returncode != 0 or not res.stdout.strip():
+            return
+
+        bt_sinks = get_bt_sinks()
+        now = time.monotonic()
+
+        for line in res.stdout.splitlines():
+            match = ADDR_RE.match(line.strip())
+            if not match:
+                continue
+            addr = match.group(1).upper()
+            if has_bt_sink_for_address(bt_sinks, addr):
+                continue
+
+            info_res = run_cmd(["bluetoothctl", "info", addr], timeout=3.0)
+            if not info_res or info_res.returncode != 0:
+                continue
+            info = parse_bt_info(info_res.stdout)
+
+            if not (info["is_audio"] and info["paired"] and info["connected"]):
+                continue
+            if info["bredr_connected"] is not False or info["le_connected"] is not True:
+                continue
+
+            last = self._last_bredr_attempt.get(addr, 0.0)
+            if now - last < LE_RETRY_COOLDOWN_SECONDS:
+                continue
+
+            # Brief wait in case the device is already finishing BR/EDR setup on its own.
+            time.sleep(LE_RETRY_DELAY_SECONDS)
+            if self._stop:
+                return
+            check_res = run_cmd(["bluetoothctl", "info", addr], timeout=3.0)
+            if check_res and check_res.returncode == 0:
+                check_info = parse_bt_info(check_res.stdout)
+                if not check_info["connected"] or check_info["bredr_connected"] is not False:
+                    continue
+            if has_bt_sink_for_address(get_bt_sinks(), addr):
+                continue
+
+            self._last_bredr_attempt[addr] = time.monotonic()
+            print(f"[bt-audio] {addr} connected over LE only; requesting BR/EDR audio connection", flush=True)
+            run_cmd(["bluetoothctl", "connect", addr], timeout=15.0)
+
+    def watch_bluez(self) -> None:
+        while not self._stop:
+            try:
+                proc = subprocess.Popen(
+                    [
+                        "gdbus",
+                        "monitor",
+                        "--system",
+                        "--dest",
+                        "org.bluez",
+                    ],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+            except OSError:
+                return
+
+            assert proc.stdout is not None
+            try:
+                for line in proc.stdout:
+                    if self._stop:
+                        break
+                    if (
+                        "Connected" in line
+                        or "ServicesResolved" in line
+                        or "org.bluez.Device1" in line
+                        or "org.bluez.Bearer" in line
+                    ):
+                        self._wake_event.set()
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            if not self._stop:
+                time.sleep(2.0)
+
+    def watch_sleep(self) -> None:
+        while not self._stop:
+            try:
+                proc = subprocess.Popen(
+                    [
+                        "gdbus",
+                        "monitor",
+                        "--system",
+                        "--dest",
+                        "org.freedesktop.login1",
+                        "--object-path",
+                        "/org/freedesktop/login1",
+                    ],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+            except OSError:
+                return
+
+            assert proc.stdout is not None
+            try:
+                for line in proc.stdout:
+                    if self._stop:
+                        break
+                    if "PrepareForSleep (false," in line:
+                        time.sleep(2.0)
+                        if pactl_ready():
+                            self.ensure_bredr_for_le_only()
+                            self.reconcile_audio(reason="wake")
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            if not self._stop:
+                time.sleep(2.0)
+
+    def bredr_worker(self) -> None:
+        # Initial check right after startup
+        if pactl_ready():
+            self.ensure_bredr_for_le_only()
+        while not self._stop:
+            self._wake_event.wait(timeout=15.0)
+            self._wake_event.clear()
+            if self._stop:
+                break
+            if pactl_ready():
+                self.ensure_bredr_for_le_only()
+
+    def run(self) -> int:
+        def handle_signal(_signum: int, _frame: Any) -> None:
+            self._stop = True
+            self._wake_event.set()
+
+        signal.signal(signal.SIGTERM, handle_signal)
+        signal.signal(signal.SIGINT, handle_signal)
+
+        threading.Thread(target=self.watch_bluez, daemon=True).start()
+        threading.Thread(target=self.watch_sleep, daemon=True).start()
+        threading.Thread(target=self.bredr_worker, daemon=True).start()
+
+        while not self._stop:
+            while not self._stop and not pactl_ready():
+                time.sleep(0.5)
+            if self._stop:
+                break
+
+            with self._lock:
+                self._seen_sinks.clear()
+            self.reconcile_audio(reason="startup")
+
+            env = os.environ.copy()
+            env["LC_ALL"] = "C"
+            proc = subprocess.Popen(
+                ["pactl", "subscribe"],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                bufsize=0,
+            )
+            assert proc.stdout is not None
+            fd = proc.stdout.fileno()
+            sel = selectors.DefaultSelector()
+            sel.register(fd, selectors.EVENT_READ)
+
+            buf = bytearray()
+            dirty_reason: str | None = None
+            dirty_since: float | None = None
+            try:
+                while not self._stop:
+                    timeout = 0.2 if dirty_since is not None else 1.0
+                    events = sel.select(timeout=timeout)
+                    if events:
+                        chunk = os.read(fd, 4096)
+                        if not chunk:
+                            break
+                        buf.extend(chunk)
+                        while b"\n" in buf:
+                            idx = buf.index(b"\n")
+                            line = bytes(buf[:idx]).decode("utf-8", errors="replace")
+                            del buf[: idx + 1]
+                            if " on sink " in line:
+                                if "Event 'new'" in line or "Event 'remove'" in line:
+                                    dirty_reason = dirty_reason or "sink-change"
+                                    if dirty_since is None:
+                                        dirty_since = time.monotonic()
+                            elif " on sink-input " in line and "Event 'new'" in line:
+                                dirty_reason = "new-sink-input"
+                                if dirty_since is None:
+                                    dirty_since = time.monotonic()
+                            elif " on card " in line:
+                                dirty_reason = dirty_reason or "card-change"
+                                if dirty_since is None:
+                                    dirty_since = time.monotonic()
+                    if dirty_since is not None and (time.monotonic() - dirty_since >= 0.2):
+                        reason = dirty_reason or "event"
+                        dirty_reason = None
+                        dirty_since = None
+                        self.reconcile_audio(reason=reason)
+            finally:
+                sel.close()
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+
+            if not self._stop:
+                time.sleep(0.5)
+
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(BluetoothAudioWatcher().run())
