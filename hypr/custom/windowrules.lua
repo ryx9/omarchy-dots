@@ -14,8 +14,8 @@ o.window("^org\\.omarchy\\.larper$", {
 	workspace = "4",
 })
 
--- YouTube Music TUI always opens in the scratchpad workspace.
-o.window("^org\\.omarchy\\.ytm$", {
+-- YouTube Music always opens in the scratchpad workspace.
+o.window("^com\\.github\\.th-ch\\.youtube-music$", {
 	workspace = "special:scratchpad silent",
 })
 
