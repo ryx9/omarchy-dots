@@ -14,10 +14,9 @@ o.window("^org\\.omarchy\\.larper$", {
 	workspace = "4",
 })
 
--- YouTube Music always opens fullscreen on workspace 5.
-o.window("^com\\.github\\.th-ch\\.youtube-music$", {
-	workspace = "5",
-	fullscreen = true,
+-- YouTube Music TUI always opens in the scratchpad workspace.
+o.window("^org\\.omarchy\\.ytm$", {
+	workspace = "special:scratchpad silent",
 })
 
 -- Yazi opens these GUI apps from a floating terminal. Keep them in the
