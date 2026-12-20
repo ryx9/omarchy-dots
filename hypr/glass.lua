@@ -50,9 +50,7 @@ local accent = colors.accent or 0x8bb6c4
 local background = colors.background or 0x11111b
 
 -- Deep crystal tint in dark mode, airy frosted quartz in light mode.
-local tint = mode == "light"
-	and mix(0xffffff, accent, 0.22)
-	or mix(background, accent, 0.30)
+local tint = mode == "light" and mix(0xffffff, accent, 0.22) or mix(background, accent, 0.30)
 
 -- Luminous icy rim and subtle focus highlight derived from the active theme.
 local edge = mix(accent, 0xffffff, 0.72)
