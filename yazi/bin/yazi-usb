@@ -1,0 +1,313 @@
+#!/usr/bin/python3
+"""USB device manager helper for Yazi (uses lsblk + udisksctl + fzf).
+
+Subcommands:
+  list                  Print USB/removable partitions (human-readable)
+  list-tsv              Print machine-readable TSV rows for Yazi
+  pick                  Open compact fzf picker; prints ACTION\\tDEV\\tDISK\\tMOUNTPOINT
+  mount <dev>           Mount partition via udisksctl; prints MOUNTPOINT or error
+  unmount <dev>         Unmount partition via udisksctl
+  eject <dev-or-disk>   Unmount all mounted partitions on the disk and power it off
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+LSBLK = "/usr/bin/lsblk"
+UDISKSCTL = "/usr/bin/udisksctl"
+FZF = "/usr/bin/fzf"
+
+SYSTEM_MOUNTS = {"/", "/boot", "/boot/efi", "/home", "/var/log", "/var/cache/pacman/pkg", "[SWAP]"}
+
+
+def fmt_size(num_bytes: int | None) -> str:
+    if not num_bytes or num_bytes <= 0:
+        return "?"
+    units = ("B", "K", "M", "G", "T")
+    val = float(num_bytes)
+    for unit in units:
+        if val < 1024 or unit == units[-1]:
+            if unit in ("B", "K") or val >= 100:
+                return f"{val:.0f}{unit}"
+            return f"{val:.1f}{unit}"
+        val /= 1024
+    return "?"
+
+
+def get_usb_devices() -> list[dict]:
+    proc = subprocess.run(
+        [
+            LSBLK,
+            "-J",
+            "-b",
+            "-o",
+            "NAME,PATH,LABEL,PARTLABEL,SIZE,TYPE,RM,TRAN,MOUNTPOINTS,FSTYPE,HOTPLUG,MODEL,VENDOR",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return []
+
+    data = json.loads(proc.stdout)
+    results: list[dict] = []
+
+    def clean_label(node: dict, parent: dict | None) -> str:
+        for candidate in (
+            node.get("label"),
+            node.get("partlabel"),
+        ):
+            if candidate and str(candidate).strip():
+                return str(candidate).strip()
+        if parent:
+            vendor = (parent.get("vendor") or "").strip()
+            model = (parent.get("model") or "").strip()
+            combined = " ".join(p for p in (vendor, model) if p).strip()
+            if combined:
+                return combined
+        vendor = (node.get("vendor") or "").strip()
+        model = (node.get("model") or "").strip()
+        combined = " ".join(p for p in (vendor, model) if p).strip()
+        return combined or node.get("name", "usb")
+
+    def walk(node: dict, parent: dict | None, parent_usb: bool, disk_path: str | None) -> None:
+        ntype = node.get("type")
+        tran = (node.get("tran") or "").lower()
+        is_rm = bool(node.get("rm"))
+        is_hotplug = bool(node.get("hotplug"))
+        is_usb = parent_usb or tran == "usb"
+        is_removable = is_usb or is_rm or is_hotplug
+        cur_disk = node.get("path") if ntype == "disk" else disk_path
+
+        children = node.get("children") or []
+        mounts = [m for m in (node.get("mountpoints") or []) if m]
+        fstype = (node.get("fstype") or "").strip()
+
+        # Skip system/internal disks completely
+        if any(m in SYSTEM_MOUNTS for m in mounts):
+            return
+
+        if ntype == "disk":
+            if children:
+                for child in children:
+                    walk(child, node, is_usb, cur_disk)
+            elif is_removable and (fstype or mounts):
+                results.append(
+                    {
+                        "name": node.get("name") or "",
+                        "dev": node.get("path") or "",
+                        "disk": cur_disk or (node.get("path") or ""),
+                        "label": clean_label(node, parent),
+                        "size": fmt_size(node.get("size")),
+                        "fstype": fstype or "unknown",
+                        "mountpoint": mounts[0] if mounts else "",
+                        "mounted": bool(mounts),
+                    }
+                )
+            return
+
+        if is_removable and (ntype in ("part", "crypt") or mounts):
+            # Ignore unformatted empty extended/reserved partitions unless mounted
+            if not fstype and not mounts:
+                for child in children:
+                    walk(child, parent or node, is_usb, cur_disk)
+                return
+            if fstype == "swap":
+                return
+            results.append(
+                {
+                    "name": node.get("name") or "",
+                    "dev": node.get("path") or "",
+                    "disk": cur_disk or (node.get("path") or ""),
+                    "label": clean_label(node, parent),
+                    "size": fmt_size(node.get("size")),
+                    "fstype": fstype or "unknown",
+                    "mountpoint": mounts[0] if mounts else "",
+                    "mounted": bool(mounts),
+                }
+            )
+            # If unlocked LUKS partition has a mapped child, show that too
+            for child in children:
+                walk(child, parent or node, is_usb, cur_disk)
+
+    for top in data.get("blockdevices", []):
+        walk(top, None, False, None)
+
+    return results
+
+
+def mount_device(dev: str) -> tuple[bool, str]:
+    proc = subprocess.run(
+        [UDISKSCTL, "mount", "-b", dev, "--no-user-interaction"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    out = (proc.stdout + "\n" + proc.stderr).strip()
+    if proc.returncode == 0:
+        m = re.search(r"Mounted\s+\S+\s+at\s+(.+?)\.?\s*$", out)
+        return True, m.group(1) if m else ""
+    # Already mounted: look up mountpoint from lsblk
+    if "already mounted" in out.lower():
+        for d in get_usb_devices():
+            if d["dev"] == dev and d["mountpoint"]:
+                return True, d["mountpoint"]
+    return False, out or f"Failed to mount {dev}"
+
+
+def unmount_device(dev: str) -> tuple[bool, str]:
+    proc = subprocess.run(
+        [UDISKSCTL, "unmount", "-b", dev, "--no-user-interaction"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    out = (proc.stdout + "\n" + proc.stderr).strip()
+    if proc.returncode == 0:
+        return True, f"Unmounted {dev}"
+    if "not mounted" in out.lower():
+        return True, f"{dev} is not mounted"
+    return False, out or f"Failed to unmount {dev}"
+
+
+def eject_disk(target: str) -> tuple[bool, str]:
+    devices = get_usb_devices()
+    disk = target
+    for d in devices:
+        if d["dev"] == target:
+            disk = d["disk"]
+            break
+
+    # Unmount every mounted partition on this USB disk first
+    for d in devices:
+        if d["disk"] == disk and d["mounted"]:
+            ok, msg = unmount_device(d["dev"])
+            if not ok:
+                return False, msg
+
+    proc = subprocess.run(
+        [UDISKSCTL, "power-off", "-b", disk, "--no-user-interaction"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    out = (proc.stdout + "\n" + proc.stderr).strip()
+    if proc.returncode == 0:
+        return True, f"Safely ejected {os.path.basename(disk)}"
+    return False, out or f"Failed to power off {disk}"
+
+
+def format_picker_row(d: dict) -> str:
+    dot = "●" if d["mounted"] else "○"
+    status = d["mountpoint"] if d["mounted"] else "(unmounted)"
+    label = d["label"][:22]
+    # Keep raw dev/disk/mountpoint after a tab hidden via --with-nth
+    visible = f"{dot}  {d['name']:<6}  {label:<22}  {d['size']:>5}  {d['fstype']:<7}  {status}"
+    return f"{visible}\t{d['dev']}\t{d['disk']}\t{d['mountpoint']}\t{d['fstype']}"
+
+
+def pick() -> int:
+    while True:
+        devices = get_usb_devices()
+        if not devices:
+            print("EMPTY\t\t\t")
+            return 0
+
+        lines = "\n".join(format_picker_row(d) for d in devices)
+        fzf_cmd = [
+            FZF,
+            "--height=45%",
+            "--min-height=8",
+            "--layout=reverse",
+            "--border=rounded",
+            "--delimiter=\t",
+            "--with-nth=1",
+            "--no-multi",
+            "--prompt=USB > ",
+            "--header=Enter/C-m: Open & Mount · C-u: Unmount · C-e: Eject · C-r: Refresh",
+            "--expect=ctrl-m,ctrl-u,ctrl-e,ctrl-r",
+            "--color=fg:#574736,bg:-1,hl:#A87400,fg+:#574736,bg+:#DDCEBC,hl+:#A87400,info:#6F6E4F,prompt:#6F6E4F,pointer:#A87400,marker:#6F6E4F,border:#7A6A58,header:#7A6A58",
+        ]
+        proc = subprocess.run(
+            fzf_cmd,
+            input=lines,
+            text=True,
+            stdout=subprocess.PIPE,
+            check=False,
+        )
+        if proc.returncode not in (0, 1):
+            print("CANCEL\t\t\t")
+            return 0
+
+        out_lines = proc.stdout.splitlines()
+        if not out_lines:
+            print("CANCEL\t\t\t")
+            return 0
+
+        key = out_lines[0].strip().lower()
+        if key == "ctrl-r":
+            continue
+
+        if len(out_lines) < 2 or not out_lines[1].strip():
+            print("CANCEL\t\t\t")
+            return 0
+
+        parts = out_lines[1].split("\t")
+        if len(parts) < 5:
+            print("CANCEL\t\t\t")
+            return 0
+
+        _, dev, disk, mp, fstype = parts[:5]
+        if key == "ctrl-u":
+            action = "UNMOUNT"
+        elif key == "ctrl-e":
+            action = "EJECT"
+        else:
+            action = "OPEN"
+
+        print(f"{action}\t{dev}\t{disk}\t{mp}\t{fstype}")
+        return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] == "list":
+        devs = get_usb_devices()
+        if not devs:
+            print("No USB devices detected.")
+            return 0
+        for d in devs:
+            print(format_picker_row(d).split("\t", 1)[0])
+        return 0
+
+    cmd = argv[0]
+    if cmd == "list-tsv":
+        for d in get_usb_devices():
+            print(f"{d['dev']}\t{d['disk']}\t{d['label']}\t{d['size']}\t{d['fstype']}\t{d['mountpoint']}")
+        return 0
+    if cmd == "pick":
+        return pick()
+    if cmd == "mount" and len(argv) >= 2:
+        ok, msg = mount_device(argv[1])
+        print(msg)
+        return 0 if ok else 1
+    if cmd == "unmount" and len(argv) >= 2:
+        ok, msg = unmount_device(argv[1])
+        print(msg)
+        return 0 if ok else 1
+    if cmd == "eject" and len(argv) >= 2:
+        ok, msg = eject_disk(argv[1])
+        print(msg)
+        return 0 if ok else 1
+
+    print("Usage: yazi-usb [list|list-tsv|pick|mount <dev>|unmount <dev>|eject <dev>]")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

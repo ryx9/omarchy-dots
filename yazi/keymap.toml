@@ -96,6 +96,16 @@ on   = ["g", "t"]
 run  = "cd /tmp"
 desc = "Go to /tmp"
 
+[[mgr.prepend_keymap]]
+on   = ["g", "u"]
+run  = "plugin usb jump"
+desc = "Go to mounted USB (or open USB menu)"
+
+[[mgr.prepend_keymap]]
+on   = ["M"]
+run  = "plugin usb menu"
+desc = "USB devices (mount / unmount / eject)"
+
 # ── Hidden files ───────────────────────────────────────────────────────────────
 
 [[mgr.prepend_keymap]]

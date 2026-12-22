@@ -1,0 +1,460 @@
+#!/usr/bin/python3
+"""Interactive archive extractor for Yazi (ZIP, RAR, and generic fallback).
+
+Supports:
+  - Directory structure preview for encrypted-header RARs right after unlocking
+  - Hidden password prompt with retry on wrong password
+  - Destination directory prompt with ~ expansion and readline tab-completion
+  - Subfolder name prompt (default: archive stem; "." extracts directly)
+  - Multi-archive extraction and --here quick mode
+"""
+
+from __future__ import annotations
+
+import getpass
+import glob
+import os
+import re
+import readline
+import subprocess
+import sys
+from pathlib import Path
+
+UNZIP = "/usr/bin/unzip"
+UNRAR = "/usr/bin/unrar"
+BSDTAR = "/usr/bin/bsdtar"
+
+MAX_PW_ATTEMPTS = 3
+
+
+def setup_path_completion() -> None:
+    def complete(text: str, state: int) -> str | None:
+        expanded = os.path.expanduser(text)
+        if not expanded:
+            pattern = "*"
+        elif expanded.endswith(os.sep):
+            pattern = expanded + "*"
+        else:
+            pattern = expanded + "*"
+        matches = []
+        for match in sorted(glob.glob(pattern)):
+            if os.path.isdir(match):
+                display = match
+                if text.startswith("~"):
+                    home = os.path.expanduser("~")
+                    if display.startswith(home):
+                        display = "~" + display[len(home):]
+                matches.append(display + os.sep)
+        if state < len(matches):
+            return matches[state]
+        return None
+
+    readline.set_completer_delims(" \t\n;")
+    readline.set_completer(complete)
+    readline.parse_and_bind("tab: complete")
+
+
+def archive_kind(path: Path) -> str:
+    low = path.name.lower()
+    if low.endswith(".zip"):
+        return "zip"
+    if low.endswith(".rar"):
+        return "rar"
+    try:
+        out = subprocess.run(
+            ["file", "-b", "--mime-type", str(path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        mime = out.stdout.strip().lower()
+        if "zip" in mime:
+            return "zip"
+        if "rar" in mime:
+            return "rar"
+    except OSError:
+        pass
+    return "other"
+
+
+def archive_stem(path: Path) -> str:
+    name = path.name
+    for suffix in (
+        ".tar.gz",
+        ".tar.bz2",
+        ".tar.xz",
+        ".tar.zst",
+        ".tgz",
+        ".tbz2",
+        ".txz",
+        ".tzst",
+        ".zip",
+        ".rar",
+        ".7z",
+        ".tar",
+    ):
+        if name.lower().endswith(suffix):
+            return name[: -len(suffix)] or name
+    return path.stem or name
+
+
+def inspect_zip(path: Path) -> dict:
+    proc = subprocess.run(
+        [UNZIP, "-Z", "-l", "--", str(path)],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    entries = []
+    encrypted_entries = []
+    files = 0
+    dirs = 0
+    line_re = re.compile(
+        r"^([dlrwxstST-][rwxstST\-\.\+]+)\s+\S+\s+\S+\s+(\d+)\s+(\S+)\s+\d+\s+\S+\s+\S+\s+\S+\s+(.+)$"
+    )
+    for line in proc.stdout.splitlines():
+        m = line_re.match(line)
+        if not m:
+            continue
+        perms, _sz, flag, name = m.groups()
+        is_dir = perms.startswith("d") or name.endswith("/")
+        is_enc = flag.startswith(("T", "B"))
+        entries.append((name, is_dir, is_enc))
+        if is_dir:
+            dirs += 1
+        else:
+            files += 1
+            if is_enc:
+                encrypted_entries.append(name)
+
+    return {
+        "kind": "zip",
+        "files": files,
+        "dirs": dirs,
+        "entries": entries,
+        "encrypted": bool(encrypted_entries),
+        "headers_encrypted": False,
+        "first_encrypted": encrypted_entries[0] if encrypted_entries else None,
+        "error": None if (entries or proc.returncode == 0) else (proc.stderr.strip() or "Unreadable ZIP"),
+    }
+
+
+def inspect_rar(path: Path, password: str | None = None) -> dict:
+    pw_arg = "-p-" if password is None else f"-p{password}"
+    proc = subprocess.run(
+        [UNRAR, "lt", pw_arg, "-c-", "--", str(path)],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    entries = []
+    encrypted_entries = []
+    files = 0
+    dirs = 0
+    cur: dict | None = None
+
+    def commit() -> None:
+        nonlocal cur, files, dirs
+        if not cur or not cur.get("name"):
+            cur = None
+            return
+        name = cur["name"]
+        is_dir = cur.get("is_dir", False)
+        is_enc = cur.get("encrypted", False)
+        entries.append((name, is_dir, is_enc))
+        if is_dir:
+            dirs += 1
+        else:
+            files += 1
+            if is_enc:
+                encrypted_entries.append(name)
+        cur = None
+
+    for line in proc.stdout.splitlines():
+        m_name = re.match(r"^\s*Name:\s+(.+)$", line)
+        if m_name:
+            commit()
+            cur = {"name": m_name.group(1), "is_dir": False, "encrypted": False}
+        elif cur is not None:
+            m_type = re.match(r"^\s*Type:\s+(.+)$", line)
+            if m_type:
+                cur["is_dir"] = "directory" in m_type.group(1).lower()
+            m_flags = re.match(r"^\s*Flags:\s+(.+)$", line)
+            if m_flags and "encrypted" in m_flags.group(1).lower():
+                cur["encrypted"] = True
+    commit()
+
+    combined_low = (proc.stdout + "\n" + proc.stderr).lower()
+    if not entries and (
+        proc.returncode == 11 or "password" in combined_low or "encrypted" in combined_low
+    ):
+        return {
+            "kind": "rar",
+            "files": 0,
+            "dirs": 0,
+            "entries": [],
+            "encrypted": True,
+            "headers_encrypted": True,
+            "first_encrypted": None,
+            "error": None,
+        }
+
+    return {
+        "kind": "rar",
+        "files": files,
+        "dirs": dirs,
+        "entries": entries,
+        "encrypted": bool(encrypted_entries),
+        "headers_encrypted": False,
+        "first_encrypted": encrypted_entries[0] if encrypted_entries else None,
+        "error": None if entries else (proc.stderr.strip() or "Empty or unreadable RAR"),
+    }
+
+
+def print_compact_tree(entries: list[tuple[str, bool, bool]], max_lines: int = 18) -> None:
+    root: dict = {}
+    for raw, is_dir, _enc in entries:
+        norm = raw.replace("\\", "/").lstrip("./")
+        if norm.endswith("/"):
+            is_dir = True
+            norm = norm.rstrip("/")
+        if not norm:
+            continue
+        parts = [p for p in norm.split("/") if p]
+        node = root
+        for i, part in enumerate(parts):
+            leaf = i == len(parts) - 1
+            if part not in node:
+                node[part] = {"is_dir": (not leaf) or is_dir, "children": {}}
+            elif not leaf or is_dir:
+                node[part]["is_dir"] = True
+            node = node[part]["children"]
+
+    lines: list[str] = []
+
+    def walk(node: dict, prefix: str) -> None:
+        items = sorted(node.items(), key=lambda kv: (not kv[1]["is_dir"], kv[0].lower()))
+        for i, (name, meta) in enumerate(items):
+            last = i == len(items) - 1
+            branch = "└── " if last else "├── "
+            next_prefix = prefix + ("    " if last else "│   ")
+            suffix = "/" if meta["is_dir"] else ""
+            lines.append(f"  {prefix}{branch}{name}{suffix}")
+            if meta["is_dir"]:
+                walk(meta["children"], next_prefix)
+
+    walk(root, "")
+    for line in lines[:max_lines]:
+        print(line)
+    if len(lines) > max_lines:
+        print(f"  ... ({len(lines) - max_lines} more entries)")
+
+
+def verify_password(path: Path, info: dict, password: str) -> bool:
+    if info["kind"] == "zip":
+        target = info.get("first_encrypted")
+        cmd = [UNZIP, "-t", "-q", "-P", password, "--", str(path)]
+        if target:
+            escaped = re.sub(r"([\\*?\[\]])", r"\\\1", target)
+            cmd.append(escaped)
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
+        low = (proc.stdout + "\n" + proc.stderr).lower()
+        return proc.returncode == 0 and "incorrect password" not in low
+
+    if info["kind"] == "rar":
+        if info["headers_encrypted"]:
+            unlocked = inspect_rar(path, password)
+            return not unlocked["headers_encrypted"] and bool(unlocked["entries"])
+        target = info.get("first_encrypted")
+        cmd = [UNRAR, "t", f"-p{password}", "-y", "-idq", "--", str(path)]
+        if target:
+            cmd.append(target)
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
+        low = (proc.stdout + "\n" + proc.stderr).lower()
+        return proc.returncode == 0 and "incorrect password" not in low
+
+    return True
+
+
+def prompt_password(path: Path, info: dict) -> tuple[str | None, dict]:
+    for attempt in range(1, MAX_PW_ATTEMPTS + 1):
+        suffix = f" (attempt {attempt}/{MAX_PW_ATTEMPTS})" if attempt > 1 else ""
+        pw = getpass.getpass(f"Password for {path.name}{suffix} (empty to cancel): ")
+        if pw == "":
+            return None, info
+        if verify_password(path, info, pw):
+            if info["kind"] == "rar" and info["headers_encrypted"]:
+                info = inspect_rar(path, pw)
+                print(f"Unlocked: {info['files']} files, {info['dirs']} folders")
+                print_compact_tree(info["entries"])
+                print()
+            return pw, info
+        print("Incorrect password. Please try again.\n")
+    print("Too many incorrect password attempts. Cancelled.")
+    return None, info
+
+
+def prompt_destination(path: Path, here: bool) -> Path | None:
+    default_dir = path.parent.resolve()
+    default_folder = archive_stem(path)
+
+    if here:
+        target = default_dir / default_folder
+        if target.exists() and any(target.iterdir()):
+            ans = input(f"Target '{target}' already exists and is not empty. Merge/overwrite? [y/N]: ").strip().lower()
+            if ans not in ("y", "yes"):
+                print("Cancelled.")
+                return None
+        return target
+
+    setup_path_completion()
+    raw_dir = input(f"Extract to directory [{default_dir}]: ").strip()
+    if raw_dir:
+        dest_dir = Path(os.path.expanduser(raw_dir))
+        if not dest_dir.is_absolute():
+            dest_dir = default_dir / dest_dir
+    else:
+        dest_dir = default_dir
+
+    raw_folder = input(
+        f"Folder name [{default_folder}] (type '.' to extract directly): "
+    ).strip()
+    if raw_folder == ".":
+        target = dest_dir
+    elif raw_folder:
+        target = dest_dir / Path(os.path.expanduser(raw_folder))
+    else:
+        target = dest_dir / default_folder
+
+    target = target.resolve()
+    if target.exists() and target.is_dir() and any(target.iterdir()):
+        ans = input(
+            f"Target '{target}' already exists and is not empty. Merge/overwrite? [y/N]: "
+        ).strip().lower()
+        if ans not in ("y", "yes"):
+            print("Cancelled.")
+            return None
+    return target
+
+
+def extract_archive(path: Path, kind: str, target: Path, password: str | None) -> tuple[bool, str]:
+    target.mkdir(parents=True, exist_ok=True)
+    if kind == "zip":
+        cmd = [UNZIP, "-o"]
+        if password is not None:
+            cmd += ["-P", password]
+        cmd += ["-d", str(target), "--", str(path)]
+        proc = subprocess.run(cmd, check=False)
+        return proc.returncode == 0, f"unzip exited with status {proc.returncode}"
+
+    if kind == "rar":
+        pw_arg = "-p-" if password is None else f"-p{password}"
+        cmd = [UNRAR, "x", pw_arg, "-o+", "-y", "--", str(path), str(target) + os.sep]
+        proc = subprocess.run(cmd, check=False)
+        return proc.returncode == 0, f"unrar exited with status {proc.returncode}"
+
+    cmd = [BSDTAR, "-xf", str(path), "-C", str(target)]
+    proc = subprocess.run(cmd, check=False)
+    return proc.returncode == 0, f"bsdtar exited with status {proc.returncode}"
+
+
+def pause() -> None:
+    try:
+        input("\nPress Enter to return to Yazi...")
+    except (EOFError, KeyboardInterrupt):
+        pass
+
+
+def process_one(raw_path: str, here: bool) -> bool:
+    path = Path(raw_path).resolve()
+    if not path.is_file():
+        print(f"Error: file not found: {path}")
+        return False
+
+    kind = archive_kind(path)
+    print("=" * 64)
+    print(f"Archive: {path.name}  ({kind.upper()})")
+    print(f"Source : {path.parent}")
+
+    if kind == "zip":
+        info = inspect_zip(path)
+    elif kind == "rar":
+        info = inspect_rar(path)
+    else:
+        info = {
+            "kind": "other",
+            "files": 0,
+            "dirs": 0,
+            "entries": [],
+            "encrypted": False,
+            "headers_encrypted": False,
+            "first_encrypted": None,
+            "error": None,
+        }
+
+    if info["error"]:
+        print(f"Error  : {info['error']}")
+        return False
+
+    if info["headers_encrypted"]:
+        print("Status : Password-protected (encrypted headers)")
+    elif info["encrypted"]:
+        print(f"Status : Password-protected ({info['files']} files, {info['dirs']} folders)")
+    elif info["entries"]:
+        print(f"Status : {info['files']} files, {info['dirs']} folders")
+    print("=" * 64)
+
+    password: str | None = None
+    if info["encrypted"]:
+        print()
+        password, info = prompt_password(path, info)
+        if password is None:
+            return False
+
+    print()
+    target = prompt_destination(path, here)
+    if target is None:
+        return False
+
+    print(f"\nExtracting to: {target}\n")
+    ok, msg = extract_archive(path, kind, target, password)
+    if ok:
+        print(f"\nDone! Extracted '{path.name}' -> {target}")
+        return True
+
+    print(f"\nExtraction failed ({msg}).")
+    return False
+
+
+def main(argv: list[str]) -> int:
+    here = False
+    paths: list[str] = []
+    for arg in argv:
+        if arg == "--here":
+            here = True
+        else:
+            paths.append(arg)
+
+    if not paths:
+        print("Usage: yazi-extract [--here] <archive> [archive...]")
+        pause()
+        return 1
+
+    all_ok = True
+    try:
+        for p in paths:
+            ok = process_one(p, here)
+            if not ok:
+                all_ok = False
+    except (EOFError, KeyboardInterrupt):
+        print("\nCancelled.")
+        all_ok = False
+
+    pause()
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

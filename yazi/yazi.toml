@@ -40,7 +40,8 @@ text = [
 ]
 
 archive = [
-    { run = '7z x %s1', desc = "Extract Here", block = true, for = "unix" }
+    { run = '~/.config/yazi/bin/yazi-extract %s', desc = "Extract (choose destination)", block = true, for = "unix" },
+    { run = '~/.config/yazi/bin/yazi-extract --here %s', desc = "Extract Here", block = true, for = "unix" },
 ]
 
 default = [
@@ -78,12 +79,19 @@ prepend_rules = [
 
     # Archives — mime first
     { mime = "application/zip",    use = ["archive"] },
+    { mime = "application/x-zip-compressed", use = ["archive"] },
     { mime = "application/x-tar",  use = ["archive"] },
     { mime = "application/gzip",   use = ["archive"] },
     { mime = "application/x-bzip2", use = ["archive"] },
     { mime = "application/x-xz",   use = ["archive"] },
     { mime = "application/x-7z-compressed", use = ["archive"] },
     { mime = "application/x-rar",  use = ["archive"] },
+    { mime = "application/x-rar-compressed", use = ["archive"] },
+    { mime = "application/vnd.rar", use = ["archive"] },
+    { url = "*.zip", use = ["archive"] },
+    { url = "*.ZIP", use = ["archive"] },
+    { url = "*.rar", use = ["archive"] },
+    { url = "*.RAR", use = ["archive"] },
     # Extension fallbacks for source/text files whose MIME type is generic.
     { url = "*.md", use = ["text"] },
     { url = "*.mdx", use = ["text"] },
@@ -110,4 +118,20 @@ prepend_rules = [
 # Catch-all appended AFTER the defaults so built-in rules (folders, etc.) win.
 append_rules = [
     { mime = "*", use = ["default"] },
+]
+
+# ------------------------------------------------------------------------------
+# PREVIEWERS — show directory tree for ZIP and RAR files
+# ------------------------------------------------------------------------------
+[plugin]
+prepend_previewers = [
+    { mime = "application/zip",            run = "archive-tree" },
+    { mime = "application/x-zip-compressed", run = "archive-tree" },
+    { mime = "application/x-rar",          run = "archive-tree" },
+    { mime = "application/x-rar-compressed", run = "archive-tree" },
+    { mime = "application/vnd.rar",        run = "archive-tree" },
+    { url = "*.zip", run = "archive-tree" },
+    { url = "*.ZIP", run = "archive-tree" },
+    { url = "*.rar", run = "archive-tree" },
+    { url = "*.RAR", run = "archive-tree" },
 ]
