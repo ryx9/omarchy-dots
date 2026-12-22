@@ -25,3 +25,12 @@ o.window("^(org\\.gnome\\.Papers|papers|ONLYOFFICE|onlyoffice-desktopeditors|org
 	float = true,
 	focus_on_activate = true,
 })
+
+-- GTK file chooser (browser upload/download portal): replace Omarchy's fixed
+-- 875x600 floating-window tag with proportional sizing for scaled displays.
+o.window("^xdg-desktop-portal-gtk$", {
+	tag = "-floating-window",
+	float = true,
+	center = true,
+	size = { "monitor_w * 0.68", "monitor_h * 0.72" },
+})
