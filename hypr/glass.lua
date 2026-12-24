@@ -61,7 +61,13 @@ hg.config({
 	default_theme = mode == "light" and "light" or "dark",
 	default_preset = "apple",
 	skip_opaque_windows = false,
-	layers = { enabled = false }, -- keep Omacale bar, dock, and clock untouched
+	layers = {
+		enabled = true,
+		manage_blur = true,
+		mask_mode = "contour",
+		mask_threshold = 0.24,
+		mask_feather = 0.08,
+	},
 })
 
 -- ── Ultimate Apple Liquid Glass preset ───────────────────────────────────────
@@ -126,3 +132,78 @@ hg.preset("apple", {
 		adaptive_boost = 0.18,
 	},
 })
+
+-- ── Frosted Desktop Widget Liquid Glass preset ───────────────────────────────
+-- Engineered for razor-sharp readability over busy, bright, or dark wallpapers:
+-- deep multi-pass frost blur, restrained lens warp near text, adaptive dim/boost,
+-- and a subtle theme-tinted glass rim.
+hg.preset("widget", {
+	inherits = "apple",
+
+	glass_opacity = 1.0,
+	blur_strength = 2.1,
+	blur_iterations = 4,
+	noise_strength = 0.016,
+
+	-- Subtle sculpted edge so text near card borders never warps
+	edge_thickness_px = 14.0,
+	edge_height = 16.0,
+	refraction_strength = 1.8,
+	refraction_flow = 0.55,
+	refraction_spread = 0.40,
+	chromatic_aberration = 0.18,
+	lens_distortion = 0.07,
+	fresnel_reflection = 0.36,
+
+	bevel_strength = 0.52,
+	bevel_size = 1.8,
+	bevel_color = rgba(edge, 0x86),
+	bevel_tint = 0.40,
+	bevel_angle = 315.0,
+	bevel_shadow = 0.22,
+
+	fresnel_strength = 0.34,
+	fresnel_tint = 0.44,
+	fresnel_color = rgba(edge, 0x6e),
+
+	specular_strength = 0.48,
+	specular_angle = 325.0,
+
+	-- Desktop cards stay calm (no active-window glow)
+	focus_light = 0.0,
+	frost = 0.94,
+	frost_blur = 3.2,
+
+	dark = {
+		tint_color = rgba(background, 0x54),
+		brightness = 0.72,
+		contrast = 1.08,
+		saturation = 1.24,
+		vibrancy = 0.42,
+		vibrancy_darkness = 0.18,
+		adaptive_dim = 0.38,
+		adaptive_boost = 0.0,
+	},
+
+	light = {
+		tint_color = rgba(mix(0xf7f5f0, accent, 0.08), 0x5e),
+		brightness = 1.06,
+		contrast = 1.04,
+		saturation = 1.14,
+		vibrancy = 0.30,
+		adaptive_boost = 0.36,
+		adaptive_dim = 0.0,
+	},
+})
+
+-- Opt in only the desktop widget layers; leave bar, dock, and clock untouched.
+local widget_layer_opts = {
+	preset = "widget",
+	mask_mode = "contour",
+	mask_threshold = 0.24,
+	mask_feather = 0.08,
+}
+hg.layer("omacale-widgets", widget_layer_opts)
+hg.layer("omacale-widgets-tl", widget_layer_opts)
+hg.layer("omacale-widgets-tr", widget_layer_opts)
+hg.layer("omacale-widgets-bl", widget_layer_opts)

@@ -95,47 +95,94 @@ Scope {
   }
 
   // ------------------------------------------------------------ widgets
-  readonly property bool widgetsAny: !!(root.cfg.widgets.enabled && (root.cfg.widgets.weather || root.cfg.widgets.vitals || root.cfg.widgets.screenTime || root.cfg.widgets.media))
-  readonly property int widgetsPad: Math.round(14 * Math.max(0.6, Math.min(1.5, root.cfg.widgets.scale)))
-  readonly property int widgetsMargin: Math.max(18, Math.round(Tk.padding.extraLargeIncreased * 0.9))
+  readonly property var wCfg: root.cfg.widgets
+  readonly property bool widgetsCorners: wCfg.enabled && (wCfg.layout || "corners") === "corners"
+  readonly property bool widgetsStack: wCfg.enabled && wCfg.layout === "stack"
+  readonly property bool widgetsAny: !!(wCfg.enabled && (wCfg.weather || wCfg.vitals || wCfg.screenTime || wCfg.media))
+  readonly property int widgetsPad: Math.round(14 * Math.max(0.6, Math.min(1.5, wCfg.scale)))
+  readonly property int widgetsMargin: Math.max(18, Tk.padding.extraLargeIncreased)
+
+  component WidgetWindow: PanelWindow {
+    id: wWin
+    required property string pos
+    required property string section
+    required property string layerNamespace
+
+    readonly property bool atTop: pos.indexOf("top") === 0
+    readonly property bool atBottom: pos.indexOf("bottom") === 0
+    readonly property bool atLeft: pos.endsWith("left")
+    readonly property bool atRight: pos.endsWith("right")
+
+    screen: root.screen
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.namespace: layerNamespace
+    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    mask: Region { item: wItem }
+
+    anchors { top: wWin.atTop; bottom: wWin.atBottom; left: wWin.atLeft; right: wWin.atRight }
+    margins {
+      top: root.widgetsMargin - root.widgetsPad + (root.barPos === "top" ? root.barExtra : 0)
+      bottom: root.widgetsMargin - root.widgetsPad + (root.barPos === "bottom" ? root.barExtra : 0)
+      left: root.widgetsMargin - root.widgetsPad + (root.barPos === "left" ? root.barExtra : 0)
+      right: root.widgetsMargin - root.widgetsPad + (root.barPos === "right" ? root.barExtra : 0)
+    }
+
+    implicitWidth: Math.ceil(wItem.implicitWidth) + root.widgetsPad * 2
+    implicitHeight: Math.ceil(wItem.implicitHeight) + root.widgetsPad * 2
+
+    DesktopWidgets {
+      id: wItem
+      section: wWin.section
+      anchors.fill: parent
+      anchors.margins: root.widgetsPad
+    }
+  }
+
+  // Single-stack mode (uses configured corner position)
+  LazyLoader {
+    id: widgetsStackLoader
+    active: root.widgetsStack && root.widgetsAny
+
+    WidgetWindow {
+      pos: root.wCfg.position
+      section: "all"
+      layerNamespace: "omacale-widgets"
+    }
+  }
+
+  // Balanced-corners mode: distributes widgets evenly opposite the bottom-right clock
+  LazyLoader {
+    id: widgetsTlLoader
+    active: root.widgetsCorners && (root.wCfg.weather || root.wCfg.vitals)
+
+    WidgetWindow {
+      pos: "top-left"
+      section: "tl"
+      layerNamespace: "omacale-widgets-tl"
+    }
+  }
 
   LazyLoader {
-    id: widgetsLoader
-    active: root.widgetsAny
+    id: widgetsTrLoader
+    active: root.widgetsCorners && root.wCfg.screenTime
 
-    PanelWindow {
-      id: widgetsWin
+    WidgetWindow {
+      pos: "top-right"
+      section: "tr"
+      layerNamespace: "omacale-widgets-tr"
+    }
+  }
 
-      readonly property string pos: root.cfg.widgets.position
-      readonly property bool atTop: pos.indexOf("top") === 0
-      readonly property bool atBottom: pos.indexOf("bottom") === 0
-      readonly property bool atLeft: pos.endsWith("left")
-      readonly property bool atRight: pos.endsWith("right")
+  LazyLoader {
+    id: widgetsBlLoader
+    active: root.widgetsCorners && root.wCfg.media
 
-      screen: root.screen
-      color: "transparent"
-      exclusionMode: ExclusionMode.Ignore
-      WlrLayershell.namespace: "omacale-widgets"
-      WlrLayershell.layer: WlrLayer.Bottom
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-      mask: Region { item: widgetsItem }
-
-      anchors { top: widgetsWin.atTop; bottom: widgetsWin.atBottom; left: widgetsWin.atLeft; right: widgetsWin.atRight }
-      margins {
-        top: root.widgetsMargin - root.widgetsPad + (root.barPos === "top" ? root.barExtra : 0)
-        bottom: root.widgetsMargin - root.widgetsPad + (root.barPos === "bottom" ? root.barExtra : 0)
-        left: root.widgetsMargin - root.widgetsPad + (root.barPos === "left" ? root.barExtra : 0)
-        right: root.widgetsMargin - root.widgetsPad + (root.barPos === "right" ? root.barExtra : 0)
-      }
-
-      implicitWidth: Math.ceil(widgetsItem.implicitWidth) + root.widgetsPad * 2
-      implicitHeight: Math.ceil(widgetsItem.implicitHeight) + root.widgetsPad * 2
-
-      DesktopWidgets {
-        id: widgetsItem
-        anchors.fill: parent
-        anchors.margins: root.widgetsPad
-      }
+    WidgetWindow {
+      pos: "bottom-left"
+      section: "bl"
+      layerNamespace: "omacale-widgets-bl"
     }
   }
 

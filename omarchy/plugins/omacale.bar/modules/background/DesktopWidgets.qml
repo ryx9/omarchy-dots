@@ -14,9 +14,15 @@ import "../.."
 Item {
   id: root
 
+  property string section: "all" // all | tl | tr | bl
   readonly property var cfg: Config.o.background.widgets
   readonly property real wScale: Math.max(0.6, Math.min(1.5, cfg.scale))
   readonly property int cardWidth: Math.round(272 * wScale)
+
+  readonly property bool wantWeather: !!cfg.weather && (section === "all" || section === "tl")
+  readonly property bool wantVitals: !!cfg.vitals && (section === "all" || section === "tl")
+  readonly property bool wantScreenTime: !!cfg.screenTime && (section === "all" || section === "tr")
+  readonly property bool wantMedia: !!cfg.media && (section === "all" || section === "bl")
 
   // Contrast-safe ink roles tuned for both light parchment themes and dark themes.
   readonly property color ink: Colours.light
@@ -36,16 +42,16 @@ Item {
     : Colours.m3tertiary
   readonly property color hairline: Qt.rgba(
     ink.r, ink.g, ink.b,
-    Colours.light ? 0.12 : 0.14
+    Colours.light ? 0.14 : 0.16
   )
   readonly property color trackColor: Qt.rgba(
-    ink.r, ink.g, ink.b, Colours.light ? 0.12 : 0.14
+    ink.r, ink.g, ink.b, Colours.light ? 0.14 : 0.16
   )
 
-  // Only poll /proc when the vitals card is actually enabled.
+  // Only poll /proc when this instance actually shows the vitals card.
   property bool _resHeld: false
   function syncResourcesWanted() {
-    const want = !!cfg.vitals
+    const want = root.wantVitals
     if (want && !_resHeld) {
       Sys.resourcesWanted += 1
       _resHeld = true
@@ -56,7 +62,7 @@ Item {
   }
   Component.onCompleted: {
     syncResourcesWanted()
-    if (cfg.screenTime) screenTimeFile.reload()
+    if (root.wantScreenTime) screenTimeFile.reload()
   }
   Component.onDestruction: {
     if (_resHeld) {
@@ -64,11 +70,8 @@ Item {
       _resHeld = false
     }
   }
-  Connections {
-    target: root.cfg
-    function onVitalsChanged() { root.syncResourcesWanted() }
-    function onScreenTimeChanged() { if (root.cfg.screenTime) screenTimeFile.reload() }
-  }
+  onWantVitalsChanged: syncResourcesWanted()
+  onWantScreenTimeChanged: if (root.wantScreenTime) screenTimeFile.reload()
 
   // Expose interactive battery vs disk fallback for desktop machines.
   readonly property var batDev: UPower.displayDevice
@@ -221,23 +224,23 @@ Item {
 
   FileView {
     id: screenTimeFile
-    path: Quickshell.env("HOME") + "/.config/omarchy/screen-time/history.json"
-    watchChanges: true
+    path: root.wantScreenTime ? (Quickshell.env("HOME") + "/.config/omarchy/screen-time/history.json") : ""
+    watchChanges: root.wantScreenTime
     printErrors: false
-    onFileChanged: reload()
+    onFileChanged: if (root.wantScreenTime) reload()
     onLoaded: root.parseScreenTime(text())
   }
 
   Timer {
     interval: 60000
-    running: !!root.cfg.screenTime
+    running: root.wantScreenTime
     repeat: true
     onTriggered: screenTimeFile.reload()
   }
 
   // Active MPRIS player (card stays visible with a calm idle state when empty).
   readonly property var player: Sys.player
-  readonly property bool showMediaCard: !!cfg.media
+  readonly property bool showMediaCard: root.wantMedia
   readonly property bool mediaPlaying: !!(player && player.isPlaying)
 
   Timer {
@@ -315,7 +318,7 @@ Item {
 
     // =========================================================== 1. Weather
     WidgetCard {
-      visible: root.cfg.weather
+      visible: root.wantWeather
       Layout.preferredWidth: root.cardWidth
       Layout.fillWidth: true
       widgetStyle: root.cfg.style
@@ -476,7 +479,7 @@ Item {
 
     // ===================================================== 2. System vitals
     WidgetCard {
-      visible: root.cfg.vitals
+      visible: root.wantVitals
       Layout.preferredWidth: root.cardWidth
       Layout.fillWidth: true
       widgetStyle: root.cfg.style
@@ -565,7 +568,7 @@ Item {
 
     // ======================================================== 3. Screen Time
     WidgetCard {
-      visible: root.cfg.screenTime
+      visible: root.wantScreenTime
       Layout.preferredWidth: root.cardWidth
       Layout.fillWidth: true
       widgetStyle: root.cfg.style

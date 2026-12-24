@@ -534,7 +534,7 @@ Item {
     Quickshell.execDetached(["hyprctl", "eval",
       'hl.layer_rule({ match = { namespace = "^omacale-clock$" }, blur = ' + (clockBlur ? "true" : "false") +
       ', ignore_alpha = ' + clockIgnoreAlpha.toFixed(2) + ' }); ' +
-      'hl.layer_rule({ match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetsBlur ? "true" : "false") +
+      'hl.layer_rule({ match = { namespace = "^omacale-widgets(-.*)?$" }, blur = ' + (widgetsBlur ? "true" : "false") +
       ', ignore_alpha = ' + widgetsIgnoreAlpha.toFixed(2) + ' }); ' +
       'hl.layer_rule({ match = { namespace = "^omacale-visualiser$" }, blur = ' + (visBlur ? "true" : "false") +
       ', ignore_alpha = 0.5 })'])

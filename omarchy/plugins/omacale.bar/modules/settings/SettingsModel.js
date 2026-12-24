@@ -455,7 +455,11 @@ var subpages = {
         { value: "outline", label: "Outline", icon: "crop_square" },
         { value: "minimal", label: "Minimal", icon: "text_fields" }
       ] },
-      { type: "select", key: "background.widgets.position", when: { key: "background.widgets.enabled", value: true }, label: "Position", subtext: "Corner where the widget stack sits", options: [
+      { type: "select", key: "background.widgets.layout", when: { key: "background.widgets.enabled", value: true }, label: "Layout", subtext: "Distribute widgets evenly around the wallpaper or stack in one corner", options: [
+        { value: "corners", label: "Balanced corners", icon: "dashboard" },
+        { value: "stack", label: "Single stack", icon: "view_agenda" }
+      ] },
+      { type: "select", key: "background.widgets.position", when: { key: "background.widgets.layout", value: "stack" }, label: "Stack position", subtext: "Corner where the single widget stack sits", options: [
         { value: "top-right", label: "Top right", icon: "north_east" },
         { value: "top-left", label: "Top left", icon: "north_west" },
         { value: "bottom-right", label: "Bottom right", icon: "south_east" },

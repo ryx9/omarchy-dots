@@ -27,24 +27,27 @@ Item {
   readonly property bool isOutline: widgetStyle === "outline"
   readonly property bool isMinimal: widgetStyle === "minimal"
 
-  // Base surface color slightly lifted on light themes so frosted cards read
-  // cleanly over parchment/bright wallpapers without feeling heavy.
+  // Base surface color tuned so glass cards hold strong contrast over both bright
+  // parchment skies and dark busy artwork when paired with HyprGlass frost blur.
   readonly property color baseSurface: Colours.light
-    ? Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainerHigh, 0.18)
-    : Colours.palette.m3surfaceContainer
+    ? Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainerHigh, 0.16)
+    : Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainer, 0.72)
 
   readonly property color rimColor: {
-    const base = Colours.light ? Colours.m3outlineVariant : Colours.m3outline
+    const base = Colours.light ? Colours.m3onSurface : Qt.rgba(1, 1, 1, 1)
     if (isMinimal) return "transparent"
     const a = isOutline
-      ? (hovered ? 0.50 : 0.30)
-      : (Colours.light ? (hovered ? 0.44 : 0.28) : (hovered ? 0.38 : 0.22))
+      ? (hovered ? 0.44 : 0.26)
+      : (Colours.light ? (hovered ? 0.24 : 0.15) : (hovered ? 0.28 : 0.16))
     return Qt.rgba(base.r, base.g, base.b, a)
   }
 
+  // Keep glass alpha cleanly above HyprGlass's contour threshold (0.24) so every
+  // card gets its own sculpted liquid-glass lens without capturing drop shadows.
   readonly property color fillColor: {
     if (isMinimal) return "transparent"
-    const a = isOutline ? 0.10 : Math.max(0.08, Math.min(1, plateOpacity))
+    if (isOutline) return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, 0.14)
+    const a = Math.max(0.36, Math.min(1, plateOpacity))
     return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, a)
   }
 
@@ -59,8 +62,9 @@ Item {
     layer.effect: MultiEffect {
       shadowEnabled: true
       shadowColor: Colours.m3shadow
-      shadowOpacity: Colours.light ? root.shadowOpacity * 0.55 : root.shadowOpacity
-      shadowBlur: Math.min(1.0, root.shadowBlur + 0.12)
+      // Capped softly so shadow alpha remains below HyprGlass's 0.24 contour cutoff.
+      shadowOpacity: Math.min(0.18, Colours.light ? root.shadowOpacity * 0.65 : root.shadowOpacity)
+      shadowBlur: Math.min(1.0, root.shadowBlur + 0.15)
       shadowVerticalOffset: Math.round(2 * root.widgetScale)
       shadowHorizontalOffset: 0
     }
