@@ -652,7 +652,11 @@ Item {
         Layout.preferredHeight: Math.max(4, Math.round(5 * root.wScale))
         spacing: Math.round(2 * root.wScale)
 
-        readonly property var segColors: [root.accent, root.accentAlt, root.accentWarm]
+        readonly property var segColors: [
+          root.accent,
+          Qt.rgba(root.accentAlt.r, root.accentAlt.g, root.accentAlt.b, 0.68),
+          Qt.rgba(root.ink.r, root.ink.g, root.ink.b, Colours.light ? 0.34 : 0.42)
+        ]
         readonly property real topRatioSum: {
           let s = 0
           for (let i = 0; i < root.stTopApps.length; i++) s += root.stTopApps[i].ratio
@@ -682,14 +686,14 @@ Item {
         }
       }
 
-      // Compact top-apps legend (single line)
+      // Compact top-apps legend (single line, evenly spaced)
       RowLayout {
         id: legendRow
         visible: root.stTopApps.length > 0
         Layout.fillWidth: true
-        spacing: Math.round(8 * root.wScale)
+        spacing: Math.round(6 * root.wScale)
 
-        readonly property var dotColors: [root.accent, root.accentAlt, root.accentWarm]
+        readonly property var dotColors: segBar.segColors
 
         Repeater {
           model: root.stTopApps
@@ -697,8 +701,8 @@ Item {
             id: appLegend
             required property var modelData
             required property int index
-            spacing: Math.round(4 * root.wScale)
-            Layout.fillWidth: true
+            spacing: Math.round(3 * root.wScale)
+            Layout.fillWidth: index < root.stTopApps.length - 1
 
             Rectangle {
               width: Math.round(5 * root.wScale)
@@ -711,12 +715,16 @@ Item {
               font.pointSize: Math.max(6, Math.round(8 * root.wScale))
               color: root.ink
               elide: Text.ElideRight
-              Layout.fillWidth: true
+              Layout.maximumWidth: Math.round(58 * root.wScale)
             }
             MText {
               text: root.fmtCompactDuration(appLegend.modelData.ms)
               font.pointSize: Math.max(6, Math.round(8 * root.wScale))
               color: root.inkMuted
+            }
+            Item {
+              visible: appLegend.index < root.stTopApps.length - 1
+              Layout.fillWidth: true
             }
           }
         }
