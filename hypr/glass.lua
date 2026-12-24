@@ -48,15 +48,15 @@ local function read_glass_cache(colors, mode)
 		c1 = c1,
 		c2 = c2,
 		inactive = colors.muted or colors.selection or 0x414868,
-		app_opacity = mode == "light" and 1.0 or 0.72,
+		app_opacity = mode == "light" and 1.0 or 0.74,
 		widget_tint = 0x20,
-		widget_brightness = 0.90,
-		widget_dim = 0.16,
-		win_tint = 0x14,
+		widget_brightness = 0.96,
+		widget_dim = 0.12,
+		win_tint = 0x20,
 		win_brightness = 0.96,
-		win_dim = 0.10,
-		sat = 1.46,
-		vib = 0.64,
+		win_dim = 0.12,
+		sat = 1.44,
+		vib = 0.60,
 	}
 end
 
@@ -181,12 +181,12 @@ hg.preset("widget", {
 
 	dark = {
 		tint_color = rgba(background, gc.widget_tint or 0x20),
-		brightness = gc.widget_brightness or 0.90,
-		contrast = 1.08,
-		saturation = gc.sat or 1.46,
-		vibrancy = gc.vib or 0.64,
-		vibrancy_darkness = 0.10,
-		adaptive_dim = gc.widget_dim or 0.16,
+		brightness = gc.widget_brightness or 0.96,
+		contrast = 1.06,
+		saturation = gc.sat or 1.44,
+		vibrancy = gc.vib or 0.60,
+		vibrancy_darkness = 0.08,
+		adaptive_dim = gc.widget_dim or 0.12,
 		adaptive_boost = 0.0,
 	},
 
@@ -201,33 +201,12 @@ hg.preset("widget", {
 	},
 })
 
--- ── Window preset (terminals & themed apps: exact widget blur, slightly lighter)
+-- ── Window preset (terminals & themed apps: exact copy of widget glass) ──────
 hg.preset("apple", {
 	inherits = "widget",
 
 	focus_light = 0.28,
 	focus_light_color = rgba(focus_edge, 0xb0),
-
-	dark = {
-		tint_color = rgba(background, gc.win_tint or 0x14),
-		brightness = gc.win_brightness or 0.96,
-		contrast = 1.07,
-		saturation = (gc.sat or 1.46) + 0.04,
-		vibrancy = (gc.vib or 0.64) + 0.04,
-		vibrancy_darkness = 0.06,
-		adaptive_dim = gc.win_dim or 0.10,
-		adaptive_boost = 0.0,
-	},
-
-	light = {
-		tint_color = rgba(mix(0xf7f5f0, accent, 0.06), 0x40),
-		brightness = 1.06,
-		contrast = 1.04,
-		saturation = 1.14,
-		vibrancy = 0.30,
-		adaptive_boost = 0.32,
-		adaptive_dim = 0.0,
-	},
 })
 
 -- ── Apply identical widget liquid-glass blur to top bar & desktop widgets

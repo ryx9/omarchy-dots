@@ -58,40 +58,29 @@ if m_mode:
 else:
     mode = "light" if bg_lum > 0.5 else "dark"
 
-# ── Extract dominant vibrant hues & overall saturation from active wallpaper ─
+# ── Extract dominant vibrant hues from active wallpaper (border picker only) ─
 wall_hues = []
-wall_sat = 0.25
 if os.path.exists(bg_path):
     try:
         from PIL import Image
         img = Image.open(os.path.realpath(bg_path)).convert("RGB")
         img.thumbnail((64, 64))
         bins = {}
-        s_sum = 0.0
-        n_px = 0
         pixels = img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata()
         for r, g, b in pixels:
             rf, gf, bf = r / 255.0, g / 255.0, b / 255.0
             h, s, v = colorsys.rgb_to_hsv(rf, gf, bf)
-            s_sum += s
-            n_px += 1
             if s < 0.18 or v < 0.14 or v > 0.96:
                 continue
             bucket = int(round(h * 12)) % 12
             bins[bucket] = bins.get(bucket, 0.0) + s * (0.4 + 0.6 * v)
-        if n_px > 0:
-            wall_sat = s_sum / n_px
         top = sorted(bins.items(), key=lambda kv: kv[1], reverse=True)[:3]
         wall_hues = [(b / 12.0, w) for b, w in top]
     except Exception:
         pass
 
-# ── Per-theme dark glass calibration (luminance + saturation + wallpaper) ────
-# Mid-dark muted themes (e.g. Everforest #2d353b, Gruvbox, Nord, Ristretto)
-# turn muddy with heavy dark tint, so they get lower opacity, lighter tint,
-# less dim, and stronger vibrancy. Deep dark themes (Catppuccin, Tokyo Night)
-# hold rich color with slightly firmer glass; vivid wallpapers (sat > 0.45)
-# get a gentle opacity/dim boost so colored terminal labels stay crisp.
+# ── Uniform glass profile (exact widget opacity/blur/tint across dark themes) ─
+# Light themes remain 100% solid opaque.
 if mode == "light":
     widget_alpha = 1.0
     term_opacity = 1.0
@@ -104,58 +93,18 @@ if mode == "light":
     win_dim = 0.0
     sat = 1.14
     vib = 0.30
-elif bg_lum >= 0.145 and bg_sat < 0.30:
-    # Mid-dark muted/earthy (Everforest, Nord, Gruvbox, Ristretto)
-    widget_alpha = 0.60
-    term_opacity = 0.56
-    app_opacity = 0.78
-    widget_tint = 0x26
-    widget_brightness = 0.88
-    widget_dim = 0.20
-    win_tint = 0x1c
-    win_brightness = 0.92
-    win_dim = 0.15
-    sat = 1.34
-    vib = 0.52
-elif bg_lum < 0.06:
-    # Ultra-dark / OLED (Vantablack, Void)
-    widget_alpha = 0.62
-    term_opacity = 0.58
-    app_opacity = 0.80
-    widget_tint = 0x28
-    widget_brightness = 0.88
-    widget_dim = 0.20
-    win_tint = 0x1e
-    win_brightness = 0.92
-    win_dim = 0.16
-    sat = 1.32
-    vib = 0.48
 else:
-    # Classic rich dark (Tokyo Night, Catppuccin, Van Gogh, Dracula)
     widget_alpha = 0.64
-    term_opacity = 0.58
-    app_opacity = 0.80
-    widget_tint = 0x2c
-    widget_brightness = 0.86
-    widget_dim = 0.22
-    win_tint = 0x1e
-    win_brightness = 0.90
-    win_dim = 0.16
-    sat = 1.32
-    vib = 0.48
-
-if mode == "dark" and wall_sat > 0.45:
-    # Vivid/neon wallpaper readability guard (e.g. Tokyo Night sunset)
-    boost = min(1.0, (wall_sat - 0.45) / 0.25)
-    widget_alpha = min(0.74, widget_alpha + 0.08 * boost)
-    term_opacity = min(0.72, term_opacity + 0.10 * boost)
-    app_opacity = min(0.86, app_opacity + 0.06 * boost)
-    widget_tint = min(0x3a, widget_tint + int(round(0x0c * boost)))
-    win_tint = min(0x30, win_tint + int(round(0x0e * boost)))
-    widget_dim = min(0.32, widget_dim + 0.10 * boost)
-    win_dim = min(0.28, win_dim + 0.12 * boost)
-    sat = max(1.16, sat - 0.16 * boost)
-    vib = max(0.36, vib - 0.12 * boost)
+    term_opacity = 0.64
+    app_opacity = 0.74
+    widget_tint = 0x20
+    widget_brightness = 0.96
+    widget_dim = 0.12
+    win_tint = widget_tint
+    win_brightness = widget_brightness
+    win_dim = widget_dim
+    sat = 1.44
+    vib = 0.60
 
 # ── Pick two unmistakably distinct, harmonious shades for rotating borders ───
 cand_keys = [
