@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import "../.."
 
@@ -53,7 +54,10 @@ Item {
       _resHeld = false
     }
   }
-  Component.onCompleted: syncResourcesWanted()
+  Component.onCompleted: {
+    syncResourcesWanted()
+    if (cfg.screenTime) screenTimeFile.reload()
+  }
   Component.onDestruction: {
     if (_resHeld) {
       Sys.resourcesWanted = Math.max(0, Sys.resourcesWanted - 1)
@@ -63,6 +67,7 @@ Item {
   Connections {
     target: root.cfg
     function onVitalsChanged() { root.syncResourcesWanted() }
+    function onScreenTimeChanged() { if (root.cfg.screenTime) screenTimeFile.reload() }
   }
 
   // Expose interactive battery vs disk fallback for desktop machines.
@@ -94,9 +99,145 @@ Item {
     return Qt.formatDate(d, "ddd").toUpperCase()
   }
 
-  // Active MPRIS player (media card auto-hides when nothing is playing/queued).
+  // ------------------------------------------------------- Screen time data
+  property double stTodayTotal: 0
+  property var stTopApps: []
+  property var stWeekBars: []
+  property double stWeekAvg: 0
+
+  function _pad2(n) {
+    const v = Math.floor(n)
+    return v < 10 ? "0" + v : String(v)
+  }
+
+  function todayKey() {
+    const d = new Date()
+    return d.getFullYear() + "-" + _pad2(d.getMonth() + 1) + "-" + _pad2(d.getDate())
+  }
+
+  function fmtDuration(ms) {
+    const val = Math.max(0, Math.round(Number(ms) || 0))
+    if (val <= 0) return "0m"
+    if (val < 60000) return "<1m"
+    const mins = Math.round(val / 60000)
+    if (mins < 60) return mins + "m"
+    const h = Math.floor(mins / 60)
+    const m = mins % 60
+    return m === 0 ? h + "h" : h + "h " + m + "m"
+  }
+
+  function fmtCompactDuration(ms) {
+    const val = Math.max(0, Math.round(Number(ms) || 0))
+    if (val <= 0) return "0m"
+    if (val < 3600000) return Math.max(1, Math.round(val / 60000)) + "m"
+    const hrs = val / 3600000
+    return (hrs >= 10 ? Math.round(hrs) : hrs.toFixed(1).replace(/\.0$/, "")) + "h"
+  }
+
+  function prettyApp(appId) {
+    const raw = String(appId || "").trim()
+    if (!raw) return "App"
+    const lower = raw.toLowerCase()
+    const aliases = {
+      "zen": "Zen", "zen-bin": "Zen", "zen_browser": "Zen",
+      "firefox": "Firefox", "chromium": "Chromium", "librewolf": "LibreWolf",
+      "spotify": "Spotify", "nvim": "Neovim", "fish": "Fish", "bash": "Bash",
+      "yazi": "Yazi", "codex": "Codex", "mpv": "mpv", "kitty": "Kitty",
+      "foot": "Foot", "alacritty": "Alacritty", "ghostty": "Ghostty",
+      "messagesending": "Msg", "onlyoffice": "Office", "desktopeditors": "Office"
+    }
+    if (aliases[lower]) return aliases[lower]
+    // Chrome PWA: chrome-web.whatsapp.com__-Default -> WhatsApp
+    if (lower.startsWith("chrome-")) {
+      const m = raw.match(/^chrome-(?:web\.)?([^._]+)/i)
+      if (m && m[1]) {
+        const host = m[1].toLowerCase()
+        if (host === "whatsapp") return "WhatsApp"
+        return host.charAt(0).toUpperCase() + host.slice(1)
+      }
+    }
+    // Reverse-DNS id: com.t3tools.T3Code -> T3Code
+    const seg = raw.indexOf(".") >= 0 ? raw.split(".").pop() : raw
+    const cleaned = seg.replace(/^custom[-_]/i, "").replace(/[-_]+/g, " ").trim()
+    if (!cleaned) return raw
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
+  }
+
+  function parseScreenTime(text) {
+    if (!text) return
+    let parsed
+    try {
+      parsed = JSON.parse(text)
+    } catch (e) {
+      return
+    }
+    const days = parsed && typeof parsed.days === "object" && parsed.days ? parsed.days : parsed
+    if (!days || typeof days !== "object") return
+
+    const today = todayKey()
+    const todayEntry = days[today]
+    const total = todayEntry && Number(todayEntry.total) > 0 ? Number(todayEntry.total) : 0
+    root.stTodayTotal = total
+
+    const appsObj = todayEntry && todayEntry.apps && typeof todayEntry.apps === "object" ? todayEntry.apps : {}
+    const entries = Object.keys(appsObj)
+      .map(k => ({ key: k, name: prettyApp(k), ms: Math.max(0, Number(appsObj[k]) || 0) }))
+      .filter(e => e.ms > 0)
+      .sort((a, b) => b.ms - a.ms)
+
+    const top = []
+    for (let i = 0; i < Math.min(3, entries.length); i++) {
+      const e = entries[i]
+      top.push({
+        name: e.name,
+        ms: e.ms,
+        ratio: total > 0 ? e.ms / total : 0
+      })
+    }
+    root.stTopApps = top
+
+    // Build 7-day trend ending today
+    const now = new Date()
+    const weekRaw = []
+    let maxTotal = 1
+    let sum = 0
+    let count = 0
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset)
+      const k = d.getFullYear() + "-" + _pad2(d.getMonth() + 1) + "-" + _pad2(d.getDate())
+      const t = days[k] && Number(days[k].total) > 0 ? Number(days[k].total) : 0
+      if (t > maxTotal) maxTotal = t
+      if (t > 0) { sum += t; count += 1 }
+      weekRaw.push({ key: k, total: t, isToday: offset === 0 })
+    }
+    root.stWeekAvg = count > 0 ? sum / count : 0
+    root.stWeekBars = weekRaw.map(b => ({
+      key: b.key,
+      total: b.total,
+      isToday: b.isToday,
+      ratio: b.total > 0 ? Math.max(0.14, b.total / maxTotal) : 0.08
+    }))
+  }
+
+  FileView {
+    id: screenTimeFile
+    path: Quickshell.env("HOME") + "/.config/omarchy/screen-time/history.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.parseScreenTime(text())
+  }
+
+  Timer {
+    interval: 60000
+    running: !!root.cfg.screenTime
+    repeat: true
+    onTriggered: screenTimeFile.reload()
+  }
+
+  // Active MPRIS player (card stays visible with a calm idle state when empty).
   readonly property var player: Sys.player
-  readonly property bool showMediaCard: cfg.media && !!player
+  readonly property bool showMediaCard: !!cfg.media
   readonly property bool mediaPlaying: !!(player && player.isPlaying)
 
   Timer {
@@ -170,7 +311,7 @@ Item {
   ColumnLayout {
     id: stack
     anchors.fill: parent
-    spacing: Math.round(10 * root.wScale)
+    spacing: Math.round(8 * root.wScale)
 
     // =========================================================== 1. Weather
     WidgetCard {
@@ -183,7 +324,8 @@ Item {
       shadowOpacity: root.cfg.shadow.opacity
       shadowBlur: root.cfg.shadow.blur
       widgetScale: root.wScale
-      contentSpacing: Math.round(10 * root.wScale)
+      padY: Math.round(10 * root.wScale)
+      contentSpacing: Math.round(7 * root.wScale)
 
       // Hero row: icon + temperature | city + condition
       RowLayout {
@@ -343,7 +485,8 @@ Item {
       shadowOpacity: root.cfg.shadow.opacity
       shadowBlur: root.cfg.shadow.blur
       widgetScale: root.wScale
-      contentSpacing: Math.round(10 * root.wScale)
+      padY: Math.round(10 * root.wScale)
+      contentSpacing: Math.round(7 * root.wScale)
 
       RowLayout {
         Layout.fillWidth: true
@@ -420,7 +563,178 @@ Item {
       }
     }
 
-    // ============================================== 3. Now Playing (auto-hide)
+    // ======================================================== 3. Screen Time
+    WidgetCard {
+      visible: root.cfg.screenTime
+      Layout.preferredWidth: root.cardWidth
+      Layout.fillWidth: true
+      widgetStyle: root.cfg.style
+      plateOpacity: root.cfg.background.opacity
+      shadowEnabled: root.cfg.shadow.enabled
+      shadowOpacity: root.cfg.shadow.opacity
+      shadowBlur: root.cfg.shadow.blur
+      widgetScale: root.wScale
+      padY: Math.round(10 * root.wScale)
+      contentSpacing: Math.round(7 * root.wScale)
+
+      // Hero row: icon + today's total | label + 7-day bar sparkline
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(8 * root.wScale)
+
+        MIcon {
+          text: "hourglass_top"
+          fill: 0
+          size: Math.round(20 * root.wScale)
+          color: root.accent
+          Layout.alignment: Qt.AlignVCenter
+        }
+
+        ColumnLayout {
+          spacing: 0
+          Layout.alignment: Qt.AlignVCenter
+
+          MText {
+            text: root.fmtDuration(root.stTodayTotal)
+            font.family: Tk.clock
+            font.pointSize: Math.max(9, Math.round(16 * root.wScale))
+            weight: Font.DemiBold
+            axes: ({})
+            color: root.ink
+            animate: true
+          }
+          MText {
+            text: root.stWeekAvg > 0 ? "SCREEN TIME · AVG " + root.fmtCompactDuration(root.stWeekAvg) : "SCREEN TIME"
+            font.pointSize: Math.max(5.5, Math.round(7 * root.wScale))
+            font.letterSpacing: 1.0
+            weight: Font.DemiBold
+            color: root.inkMuted
+          }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        // Delicate 7-day vertical bar sparkline
+        RowLayout {
+          visible: root.stWeekBars.length > 0
+          Layout.alignment: Qt.AlignVCenter
+          Layout.preferredHeight: Math.round(26 * root.wScale)
+          spacing: Math.round(3 * root.wScale)
+
+          Repeater {
+            model: root.stWeekBars
+            delegate: Rectangle {
+              required property var modelData
+              Layout.alignment: Qt.AlignBottom
+              width: Math.max(3, Math.round(5 * root.wScale))
+              height: Math.max(3, Math.round(24 * root.wScale * modelData.ratio))
+              radius: width / 2
+              color: modelData.isToday
+                ? root.accent
+                : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, Colours.light ? 0.16 : 0.22)
+              Behavior on height { Anim { type: "standardSmall" } }
+            }
+          }
+        }
+      }
+
+      Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: root.hairline
+      }
+
+      // Segmented app breakdown bar
+      RowLayout {
+        id: segBar
+        visible: root.stTopApps.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.max(4, Math.round(5 * root.wScale))
+        spacing: Math.round(2 * root.wScale)
+
+        readonly property var segColors: [root.accent, root.accentAlt, root.accentWarm]
+        readonly property real topRatioSum: {
+          let s = 0
+          for (let i = 0; i < root.stTopApps.length; i++) s += root.stTopApps[i].ratio
+          return Math.min(1, s)
+        }
+
+        Repeater {
+          model: root.stTopApps
+          delegate: Rectangle {
+            required property var modelData
+            required property int index
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.max(4, Math.round(modelData.ratio * 1000))
+            radius: height / 2
+            color: segBar.segColors[index % segBar.segColors.length]
+          }
+        }
+
+        Rectangle {
+          visible: segBar.topRatioSum < 0.96
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          Layout.preferredWidth: Math.max(4, Math.round((1 - segBar.topRatioSum) * 1000))
+          radius: height / 2
+          color: root.trackColor
+        }
+      }
+
+      // Compact top-apps legend (single line)
+      RowLayout {
+        id: legendRow
+        visible: root.stTopApps.length > 0
+        Layout.fillWidth: true
+        spacing: Math.round(8 * root.wScale)
+
+        readonly property var dotColors: [root.accent, root.accentAlt, root.accentWarm]
+
+        Repeater {
+          model: root.stTopApps
+          delegate: RowLayout {
+            id: appLegend
+            required property var modelData
+            required property int index
+            spacing: Math.round(4 * root.wScale)
+            Layout.fillWidth: true
+
+            Rectangle {
+              width: Math.round(5 * root.wScale)
+              height: width
+              radius: width / 2
+              color: legendRow.dotColors[appLegend.index % legendRow.dotColors.length]
+            }
+            MText {
+              text: appLegend.modelData.name
+              font.pointSize: Math.max(6, Math.round(8 * root.wScale))
+              color: root.ink
+              elide: Text.ElideRight
+              Layout.fillWidth: true
+            }
+            MText {
+              text: root.fmtCompactDuration(appLegend.modelData.ms)
+              font.pointSize: Math.max(6, Math.round(8 * root.wScale))
+              color: root.inkMuted
+            }
+          }
+        }
+      }
+
+      MText {
+        visible: root.stTopApps.length === 0
+        text: "No activity recorded yet today"
+        font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
+        color: root.inkMuted
+      }
+
+      TapHandler {
+        onTapped: screenTimeFile.reload()
+      }
+    }
+
+    // =============================================================== 4. Music
     WidgetCard {
       visible: root.showMediaCard
       Layout.preferredWidth: root.cardWidth
@@ -431,21 +745,45 @@ Item {
       shadowOpacity: root.cfg.shadow.opacity
       shadowBlur: root.cfg.shadow.blur
       widgetScale: root.wScale
-      padY: Math.round(11 * root.wScale)
-      contentSpacing: Math.round(9 * root.wScale)
+      padY: Math.round(10 * root.wScale)
+      contentSpacing: Math.round(7 * root.wScale)
 
       RowLayout {
         Layout.fillWidth: true
         spacing: Math.round(10 * root.wScale)
 
-        CoverArt {
-          width: Math.round(40 * root.wScale)
+        // Cover art when active; quiet circular disc emblem when idle
+        Item {
+          width: Math.round(36 * root.wScale)
           height: width
           Layout.preferredWidth: width
           Layout.preferredHeight: height
-          source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
-          playing: root.mediaPlaying
-          shapeName: "cookie12"
+
+          CoverArt {
+            anchors.fill: parent
+            visible: !!root.player && !!(root.player.trackArtUrl)
+            source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+            playing: root.mediaPlaying
+            shapeName: "cookie12"
+          }
+
+          Rectangle {
+            anchors.fill: parent
+            visible: !root.player || !(root.player.trackArtUrl)
+            radius: width / 2
+            color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.12 : 0.18)
+            border.width: 1
+            border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.22 : 0.28)
+
+            MIcon {
+              anchors.centerIn: parent
+              text: root.mediaPlaying ? "graphic_eq" : "music_note"
+              fill: 1
+              size: Math.round(18 * root.wScale)
+              color: root.player ? root.accent : root.inkMuted
+              opacity: root.player ? 1.0 : 0.75
+            }
+          }
         }
 
         ColumnLayout {
@@ -454,18 +792,23 @@ Item {
 
           MText {
             Layout.fillWidth: true
-            text: root.player && root.player.trackTitle ? root.player.trackTitle : Sys.playerName(root.player)
-            font.pointSize: Math.max(7, Math.round(10.5 * root.wScale))
-            weight: Font.DemiBold
-            color: root.ink
+            text: root.player
+              ? (root.player.trackTitle || Sys.playerName(root.player))
+              : "Nothing playing"
+            font.pointSize: Math.max(7, Math.round(10 * root.wScale))
+            weight: root.player ? Font.DemiBold : Font.Medium
+            color: root.player ? root.ink : root.inkMuted
             elide: Text.ElideRight
             animate: true
           }
           MText {
             Layout.fillWidth: true
-            text: root.player && root.player.trackArtist ? root.player.trackArtist : Sys.playerName(root.player)
-            font.pointSize: Math.max(6, Math.round(9 * root.wScale))
+            text: root.player
+              ? (root.player.trackArtist || Sys.playerName(root.player))
+              : "Music · idle"
+            font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
             color: root.inkMuted
+            opacity: root.player ? 1.0 : 0.75
             elide: Text.ElideRight
             animate: true
           }
@@ -474,6 +817,7 @@ Item {
         // Compact inline transport controls
         RowLayout {
           spacing: Math.round(2 * root.wScale)
+          opacity: root.player ? 1.0 : 0.45
 
           Item {
             width: Math.round(22 * root.wScale); height: width
@@ -481,13 +825,14 @@ Item {
               anchors.centerIn: parent
               text: "skip_previous"
               size: Math.round(16 * root.wScale)
-              color: prevMa.containsMouse ? root.accent : root.inkMuted
+              color: prevMa.containsMouse && root.player ? root.accent : root.inkMuted
             }
             MouseArea {
               id: prevMa
               anchors.fill: parent
+              enabled: !!(root.player && root.player.canGoPrevious)
               hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
+              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
               onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
             }
           }
@@ -495,7 +840,9 @@ Item {
           Rectangle {
             width: Math.round(26 * root.wScale); height: width
             radius: width / 2
-            color: playMa.containsMouse ? root.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.16 : 0.22)
+            color: playMa.containsMouse && root.player
+              ? root.accent
+              : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.14 : 0.22)
             Behavior on color { CAnim {} }
 
             MIcon {
@@ -503,13 +850,14 @@ Item {
               text: root.mediaPlaying ? "pause" : "play_arrow"
               fill: 1
               size: Math.round(16 * root.wScale)
-              color: playMa.containsMouse ? Colours.m3onPrimary : root.accent
+              color: playMa.containsMouse && root.player ? Colours.m3onPrimary : root.accent
             }
             MouseArea {
               id: playMa
               anchors.fill: parent
+              enabled: !!(root.player && root.player.canTogglePlaying)
               hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
+              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
               onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
             }
           }
@@ -520,13 +868,14 @@ Item {
               anchors.centerIn: parent
               text: "skip_next"
               size: Math.round(16 * root.wScale)
-              color: nextMa.containsMouse ? root.accent : root.inkMuted
+              color: nextMa.containsMouse && root.player ? root.accent : root.inkMuted
             }
             MouseArea {
               id: nextMa
               anchors.fill: parent
+              enabled: !!(root.player && root.player.canGoNext)
               hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
+              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
               onClicked: if (root.player && root.player.canGoNext) root.player.next()
             }
           }

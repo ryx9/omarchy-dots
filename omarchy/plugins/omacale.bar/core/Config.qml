@@ -293,6 +293,7 @@ QtObject {
           property string style: "glass"
           property bool weather: true
           property bool vitals: true
+          property bool screenTime: true
           property bool media: true
           property JsonObject background: JsonObject {
             property real opacity: 0.52

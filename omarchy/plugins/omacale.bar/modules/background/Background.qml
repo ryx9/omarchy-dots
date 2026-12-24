@@ -95,7 +95,7 @@ Scope {
   }
 
   // ------------------------------------------------------------ widgets
-  readonly property bool widgetsAny: !!(root.cfg.widgets.enabled && (root.cfg.widgets.weather || root.cfg.widgets.vitals || root.cfg.widgets.media))
+  readonly property bool widgetsAny: !!(root.cfg.widgets.enabled && (root.cfg.widgets.weather || root.cfg.widgets.vitals || root.cfg.widgets.screenTime || root.cfg.widgets.media))
   readonly property int widgetsPad: Math.round(14 * Math.max(0.6, Math.min(1.5, root.cfg.widgets.scale)))
   readonly property int widgetsMargin: Math.max(18, Math.round(Tk.padding.extraLargeIncreased * 0.9))
 
