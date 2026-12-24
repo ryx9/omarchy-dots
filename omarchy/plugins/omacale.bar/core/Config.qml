@@ -296,8 +296,9 @@ QtObject {
           property bool vitals: true
           property bool screenTime: true
           property bool media: true
+          property bool calendar: true
           property JsonObject background: JsonObject {
-            property real opacity: 0.48
+            property real opacity: 0.7
             property bool blur: true
           }
           property JsonObject shadow: JsonObject {

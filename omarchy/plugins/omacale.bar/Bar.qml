@@ -506,8 +506,8 @@ Item {
   // Transparency: blur the Omacale layer behind translucent surfaces. This is
   // a runtime Hyprland rule (hyprctl eval) — nothing is written to
   // ~/.config/hypr, and it disappears on the next Hyprland reload.
-  readonly property bool blur: Config.o.appearance.transparency.enabled
-  readonly property real ignoreAlpha: Math.max(0, Config.o.appearance.transparency.layers - 0.05)
+  readonly property bool blur: Colours.transparent
+  readonly property real ignoreAlpha: Math.max(0, Colours.trLayers - 0.05)
   // The toasts are a second surface (overlay layer, so a fullscreen window
   // can't cover them), and they take the same translucent surface colours as
   // the frame -- so they need the same blur behind them.
@@ -527,8 +527,8 @@ Item {
   readonly property bool clockBlur: clockCfg.background.enabled && clockCfg.background.blur
   readonly property real clockIgnoreAlpha: Math.max(0, clockCfg.background.opacity - 0.05)
   readonly property var widgetsCfg: Config.o.background.widgets
-  readonly property bool widgetsBlur: widgetsCfg.enabled && widgetsCfg.style === "glass" && widgetsCfg.background.blur
-  readonly property real widgetsIgnoreAlpha: Math.max(0, Math.min(0.9, widgetsCfg.background.opacity - 0.08))
+  readonly property bool widgetsBlur: widgetsCfg.enabled && widgetsCfg.style === "glass" && widgetsCfg.background.blur && !Colours.light
+  readonly property real widgetsIgnoreAlpha: 0.24
   readonly property bool visBlur: Config.o.background.visualiser.blur
   function applyDesktopBlur() {
     Quickshell.execDetached(["hyprctl", "eval",

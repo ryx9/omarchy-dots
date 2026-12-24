@@ -27,12 +27,13 @@ QtObject {
   readonly property bool light: omarchy ? themeLight : mode === "light" || (mode !== "dark" && themeLight)
   readonly property string variant: Config.o.appearance.variant
 
-  // Caelestia's Colours.transparency: light schemes get 0.1 less base alpha.
-  readonly property bool transparent: Config.o.appearance.transparency.enabled
-  readonly property real trBase: Math.max(0, Math.min(1, Config.o.appearance.transparency.base - (light ? 0.1 : 0)))
-  readonly property real trLayers: Math.max(0, Math.min(1, Config.o.appearance.transparency.layers))
-  readonly property real baseAlpha: transparent ? trBase : 1
-  readonly property real layerAlpha: transparent ? trLayers : 1
+  // Theme-driven opacity: 0.7 translucent chrome on all dark themes,
+  // crisp opaque 1.0 surfaces on all light themes.
+  readonly property bool transparent: !light
+  readonly property real trBase: light ? 1.0 : 0.7
+  readonly property real trLayers: light ? 1.0 : 0.7
+  readonly property real baseAlpha: light ? 1.0 : 0.7
+  readonly property real layerAlpha: light ? 1.0 : 0.7
   // Mean luminance of the wallpaper (Caelestia's ImageAnalyser), set by
   // WallLuminance; brightens stacked surfaces under transparency.
   property real wallLuminance: 0

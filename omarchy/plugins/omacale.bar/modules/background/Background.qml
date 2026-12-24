@@ -98,7 +98,7 @@ Scope {
   readonly property var wCfg: root.cfg.widgets
   readonly property bool widgetsCorners: wCfg.enabled && (wCfg.layout || "corners") === "corners"
   readonly property bool widgetsStack: wCfg.enabled && wCfg.layout === "stack"
-  readonly property bool widgetsAny: !!(wCfg.enabled && (wCfg.weather || wCfg.vitals || wCfg.screenTime || wCfg.media))
+  readonly property bool widgetsAny: !!(wCfg.enabled && (wCfg.weather || wCfg.vitals || wCfg.screenTime || wCfg.media || wCfg.calendar))
   readonly property int widgetsPad: Math.round(14 * Math.max(0.6, Math.min(1.5, wCfg.scale)))
   readonly property int widgetsMargin: Math.max(18, Tk.padding.extraLargeIncreased)
 
@@ -152,7 +152,7 @@ Scope {
     }
   }
 
-  // Balanced-corners mode: distributes widgets evenly opposite the bottom-right clock
+  // Balanced-corners mode: one cohesive widget cluster in each of the four corners
   LazyLoader {
     id: widgetsTlLoader
     active: root.widgetsCorners && (root.wCfg.weather || root.wCfg.vitals)
@@ -183,6 +183,17 @@ Scope {
       pos: "bottom-left"
       section: "bl"
       layerNamespace: "omacale-widgets-bl"
+    }
+  }
+
+  LazyLoader {
+    id: widgetsBrLoader
+    active: root.widgetsCorners && root.wCfg.calendar
+
+    WidgetWindow {
+      pos: "bottom-right"
+      section: "br"
+      layerNamespace: "omacale-widgets-br"
     }
   }
 

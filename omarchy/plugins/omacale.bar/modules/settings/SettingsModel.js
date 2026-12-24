@@ -445,11 +445,12 @@ var subpages = {
       { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "section", text: "Desktop widgets" },
-      { type: "toggle", key: "background.widgets.enabled", label: "Desktop widgets", subtext: "Weather, vitals, screen time, and music cards on the wallpaper" },
+      { type: "toggle", key: "background.widgets.enabled", label: "Desktop widgets", subtext: "Weather, vitals, screen time, music, and calendar cards on the wallpaper" },
       { type: "toggle", key: "background.widgets.weather", when: { key: "background.widgets.enabled", value: true }, label: "Weather card", subtext: "Current temperature, metadata, and 3-day outlook" },
       { type: "toggle", key: "background.widgets.vitals", when: { key: "background.widgets.enabled", value: true }, label: "System vitals", subtext: "Compact CPU, memory, and battery/disk rings" },
       { type: "toggle", key: "background.widgets.screenTime", when: { key: "background.widgets.enabled", value: true }, label: "Screen time", subtext: "Today's focus total, 7-day trend, and top apps" },
       { type: "toggle", key: "background.widgets.media", when: { key: "background.widgets.enabled", value: true }, label: "Music", subtext: "Now-playing controls with a quiet idle state" },
+      { type: "toggle", key: "background.widgets.calendar", when: { key: "background.widgets.enabled", value: true }, label: "Calendar & clock", subtext: "Live time, date, and compact monthly calendar" },
       { type: "select", key: "background.widgets.style", when: { key: "background.widgets.enabled", value: true }, label: "Surface style", subtext: "Card appearance adapting live to your theme", options: [
         { value: "glass", label: "Glass", icon: "blur_on" },
         { value: "outline", label: "Outline", icon: "crop_square" },

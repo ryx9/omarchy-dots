@@ -42,12 +42,12 @@ Item {
     return Qt.rgba(base.r, base.g, base.b, a)
   }
 
-  // Keep glass alpha cleanly above HyprGlass's contour threshold (0.24) so every
-  // card gets its own sculpted liquid-glass lens without capturing drop shadows.
+  // Keep glass cards at 0.7 translucency on dark themes (paired with HyprGlass
+  // contour blur for legibility) and fully opaque 1.0 on all light themes.
   readonly property color fillColor: {
     if (isMinimal) return "transparent"
-    if (isOutline) return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, 0.14)
-    const a = Math.max(0.36, Math.min(1, plateOpacity))
+    if (isOutline) return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, Colours.light ? 1.0 : 0.16)
+    const a = Colours.light ? 1.0 : 0.7
     return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, a)
   }
 

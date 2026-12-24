@@ -10,7 +10,7 @@ local hg = hl.plugin.hyprglass
 
 -- ── Theme colours ────────────────────────────────────────────────────────────
 local function read_theme()
-	local colors, mode = {}, "dark"
+	local colors, mode = {}, nil
 	local f = io.open(os.getenv("HOME") .. "/.local/state/omarchy/current/theme/colors.toml", "r")
 	if f then
 		for line in f:lines() do
@@ -24,6 +24,14 @@ local function read_theme()
 			end
 		end
 		f:close()
+	end
+	if not mode then
+		local bg = colors.background or 0x11111b
+		local r = ((bg >> 16) & 0xff) / 255.0
+		local g = ((bg >> 8) & 0xff) / 255.0
+		local b = (bg & 0xff) / 255.0
+		local lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+		mode = lum > 0.5 and "light" or "dark"
 	end
 	return colors, mode
 end
@@ -46,6 +54,15 @@ local function rgba(c, alpha)
 end
 
 local colors, mode = read_theme()
+
+-- Override Omarchy's default 0.985/0.96 terminal fade so terminal configs
+-- control exact background opacity (0.7 on dark themes, 1.0 on light themes)
+-- while keeping terminal text sharp and light terminals genuinely 100% opaque.
+hl.window_rule({
+	match = { tag = "terminal" },
+	opacity = "1.0 override 1.0 override",
+})
+
 local accent = colors.accent or 0x8bb6c4
 local background = colors.background or 0x11111b
 
@@ -60,9 +77,9 @@ local focus_edge = mix(accent, 0xffffff, 0.58)
 hg.config({
 	default_theme = mode == "light" and "light" or "dark",
 	default_preset = "apple",
-	skip_opaque_windows = false,
+	skip_opaque_windows = true,
 	layers = {
-		enabled = true,
+		enabled = mode ~= "light",
 		manage_blur = true,
 		mask_mode = "contour",
 		mask_threshold = 0.24,
@@ -207,3 +224,4 @@ hg.layer("omacale-widgets", widget_layer_opts)
 hg.layer("omacale-widgets-tl", widget_layer_opts)
 hg.layer("omacale-widgets-tr", widget_layer_opts)
 hg.layer("omacale-widgets-bl", widget_layer_opts)
+hg.layer("omacale-widgets-br", widget_layer_opts)

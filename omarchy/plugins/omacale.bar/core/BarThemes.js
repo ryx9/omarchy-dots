@@ -223,6 +223,9 @@ function resolve(id, C, layoutOverride) {
   var white = Qt.rgba(1, 1, 1, 1)
   var black = Qt.rgba(0.02, 0.025, 0.035, 1)
 
+  // Theme-driven opacity: 0.7 on all dark themes, crisp opaque 1.0 on all light themes.
+  var barAlpha = C.light ? 1.0 : 0.7
+
   var res = {
     id: t.id,
     name: t.name,
@@ -247,12 +250,12 @@ function resolve(id, C, layoutOverride) {
     barBg: "transparent",
     barBottomBorder: "transparent",
 
-    islandFillTop: a(surfDim, 0.85),
-    islandFillBottom: a(mix(surf, black, 0.25), 0.90),
-    islandBorderTop: a(primary, 0.72),
-    islandBorderBottom: a(mix(onPrimary, secondary, 0.5), 0.45),
+    islandFillTop: a(surfDim, barAlpha),
+    islandFillBottom: a(mix(surf, black, C.light ? 0.0 : 0.22), barAlpha),
+    islandBorderTop: a(primary, C.light ? 0.55 : 0.72),
+    islandBorderBottom: a(mix(onPrimary, secondary, 0.5), C.light ? 0.35 : 0.45),
     islandSpecular: a(white, C.light ? 0.55 : 0.24),
-    islandShadow: a(black, 0.28),
+    islandShadow: a(black, C.light ? 0.16 : 0.28),
 
     moduleFill: "transparent",
     moduleBorder: "transparent",
@@ -289,10 +292,10 @@ function resolve(id, C, layoutOverride) {
   }
 
   if (t.family === "glass") {
-    res.islandFillTop = a(surf, 0.80)
-    res.islandFillBottom = a(mix(surfDim, black, C.light ? 0.0 : 0.28), 0.88)
-    res.islandBorderTop = a(primary, 0.75)
-    res.islandBorderBottom = a(onPrimary, 0.45)
+    res.islandFillTop = a(surf, barAlpha)
+    res.islandFillBottom = a(mix(surfDim, black, C.light ? 0.0 : 0.24), barAlpha)
+    res.islandBorderTop = a(primary, C.light ? 0.50 : 0.75)
+    res.islandBorderBottom = a(onPrimary, C.light ? 0.32 : 0.45)
     res.islandSpecular = a(white, C.light ? 0.6 : 0.28)
     res.moduleInk = onSurf
     res.appBadgeInk = primary
@@ -301,11 +304,11 @@ function resolve(id, C, layoutOverride) {
     res.wsActiveSpecular = a(white, 0.58)
     res.wsActiveInk = onSurf
   } else if (t.family === "transparent") {
-    res.islandFillTop = a(surf, 0.16)
-    res.islandFillBottom = a(surfDim, 0.24)
-    res.islandBorderTop = a(white, 0.48)
-    res.islandBorderBottom = a(white, 0.22)
-    res.islandSpecular = a(white, 0.62)
+    res.islandFillTop = a(surf, C.light ? 1.0 : 0.7)
+    res.islandFillBottom = a(surfDim, C.light ? 1.0 : 0.7)
+    res.islandBorderTop = a(white, C.light ? 0.45 : 0.48)
+    res.islandBorderBottom = a(white, C.light ? 0.25 : 0.22)
+    res.islandSpecular = a(white, C.light ? 0.62 : 0.55)
     res.moduleInk = C.light ? onSurf : white
     res.moduleSubInk = C.light ? onSurfVar : a(white, 0.78)
     res.appBadgeInk = C.light ? primary : white
@@ -318,11 +321,11 @@ function resolve(id, C, layoutOverride) {
   } else if (t.family === "modern") {
     var v = t.variant || "default"
     if (v === "default") {
-      res.moduleFill = a(surf, 0.92)
+      res.moduleFill = a(surf, barAlpha)
       res.moduleBorder = secondary
       res.moduleInk = onSurf
       res.moduleSubInk = onSurfVar
-      res.wsInactiveFill = a(surf, 0.92)
+      res.wsInactiveFill = a(surf, barAlpha)
       res.wsInactiveBorder = primary
       res.wsInactiveBorderWidth = 2
       res.wsInactiveInk = onSurfVar
@@ -332,13 +335,13 @@ function resolve(id, C, layoutOverride) {
       res.wsActiveBorderWidth = 2
       res.wsActiveInk = onPrimary
     } else if (v === "colored") {
-      res.moduleFill = a(secondary, 0.94)
+      res.moduleFill = a(secondary, barAlpha)
       res.moduleBorder = primary
       res.moduleInk = onSecondary
       res.moduleSubInk = a(onSecondary, 0.85)
       res.moduleAccent = onSecondary
       res.moduleAltAccent = onSecondary
-      res.wsInactiveFill = a(secondary, 0.85)
+      res.wsInactiveFill = a(secondary, barAlpha)
       res.wsInactiveBorder = primary
       res.wsInactiveBorderWidth = 2
       res.wsInactiveInk = a(onSecondary, 0.75)
@@ -348,11 +351,11 @@ function resolve(id, C, layoutOverride) {
       res.wsActiveBorderWidth = 2
       res.wsActiveInk = onPrimary
     } else if (v === "minimal") {
-      res.moduleFill = a(surfDim, 0.12)
+      res.moduleFill = a(surfDim, C.light ? 1.0 : 0.7)
       res.moduleBorder = secondary
       res.moduleInk = C.light ? onSurf : white
       res.moduleSubInk = C.light ? onSurfVar : a(white, 0.78)
-      res.wsInactiveFill = a(surfDim, 0.12)
+      res.wsInactiveFill = a(surfDim, C.light ? 1.0 : 0.7)
       res.wsInactiveBorder = primary
       res.wsInactiveBorderWidth = 2
       res.wsInactiveInk = a(white, 0.7)
@@ -362,12 +365,12 @@ function resolve(id, C, layoutOverride) {
       res.wsActiveBorderWidth = 2
       res.wsActiveInk = onPrimary
     } else if (v === "black") {
-      res.moduleFill = Qt.rgba(0.03, 0.035, 0.045, 0.94)
+      res.moduleFill = Qt.rgba(0.03, 0.035, 0.045, barAlpha)
       res.moduleBorder = a(white, 0.20)
       res.moduleInk = white
       res.moduleSubInk = Qt.rgba(0.72, 0.75, 0.80, 1)
       res.moduleAccent = primary
-      res.wsInactiveFill = Qt.rgba(0.03, 0.035, 0.045, 0.94)
+      res.wsInactiveFill = Qt.rgba(0.03, 0.035, 0.045, barAlpha)
       res.wsInactiveBorder = a(primary, 0.85)
       res.wsInactiveBorderWidth = 2
       res.wsInactiveInk = Qt.rgba(0.68, 0.72, 0.78, 1)
@@ -378,13 +381,13 @@ function resolve(id, C, layoutOverride) {
       res.wsActiveInk = onPrimary
     } else if (v === "white") {
       var lightInk = Qt.rgba(0.08, 0.10, 0.13, 1)
-      res.moduleFill = Qt.rgba(0.97, 0.98, 0.99, 0.95)
+      res.moduleFill = Qt.rgba(0.97, 0.98, 0.99, barAlpha)
       res.moduleBorder = Qt.rgba(0.84, 0.87, 0.91, 1)
       res.moduleInk = lightInk
       res.moduleSubInk = Qt.rgba(0.32, 0.36, 0.42, 1)
       res.moduleAccent = primary
       res.moduleAltAccent = primary
-      res.wsInactiveFill = Qt.rgba(0.97, 0.98, 0.99, 0.95)
+      res.wsInactiveFill = Qt.rgba(0.97, 0.98, 0.99, barAlpha)
       res.wsInactiveBorder = primary
       res.wsInactiveBorderWidth = 2
       res.wsInactiveInk = Qt.rgba(0.38, 0.42, 0.48, 1)
@@ -404,16 +407,16 @@ function resolve(id, C, layoutOverride) {
   } else if (t.family === "classic") {
     var darkPill = mix(surfDim, primary, 0.14)
     var lightPill = mix(surfHigh, white, C.light ? 0.4 : 0.08)
-    res.appBadgeFill = a(darkPill, 0.92)
+    res.appBadgeFill = a(darkPill, barAlpha)
     res.appBadgeInk = onSurf
-    res.clockBadgeFill = a(darkPill, 0.92)
+    res.clockBadgeFill = a(darkPill, barAlpha)
     res.clockBadgeInk = onSurf
-    res.moduleFill = a(lightPill, 0.88)
+    res.moduleFill = a(lightPill, barAlpha)
     res.moduleBorder = a(primary, 0.16)
     res.moduleBorderWidthEffective = 1
     res.moduleInk = onSurf
     res.moduleSubInk = onSurfVar
-    res.wsGroupFill = a(darkPill, 0.86)
+    res.wsGroupFill = a(darkPill, barAlpha)
     res.wsInactiveFill = a(lightPill, 0.18)
     res.wsInactiveInk = onSurfVar
     res.wsOccupiedInk = onSurf
@@ -421,7 +424,7 @@ function resolve(id, C, layoutOverride) {
     res.wsActiveInk = onPrimary
     res.trayBg = res.moduleFill
   } else if (t.family === "minimal") {
-    res.barBg = Qt.rgba(surfDim.r * 0.45, surfDim.g * 0.45, surfDim.b * 0.45, 0.62)
+    res.barBg = C.light ? surf : Qt.rgba(surfDim.r * 0.45, surfDim.g * 0.45, surfDim.b * 0.45, 0.7)
     res.barBottomBorder = a(white, 0.09)
     res.moduleInk = C.light ? onSurf : Qt.rgba(0.94, 0.96, 0.98, 1)
     res.moduleSubInk = a(res.moduleInk, 0.72)

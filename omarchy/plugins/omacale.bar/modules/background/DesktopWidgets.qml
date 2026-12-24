@@ -23,6 +23,7 @@ Item {
   readonly property bool wantVitals: !!cfg.vitals && (section === "all" || section === "tl")
   readonly property bool wantScreenTime: !!cfg.screenTime && (section === "all" || section === "tr")
   readonly property bool wantMedia: !!cfg.media && (section === "all" || section === "bl")
+  readonly property bool wantCalendar: !!cfg.calendar && (section === "all" || section === "br")
 
   // Contrast-safe ink roles tuned for both light parchment themes and dark themes.
   readonly property color ink: Colours.light
@@ -248,6 +249,54 @@ Item {
     running: root.showMediaCard && root.mediaPlaying
     repeat: true
     onTriggered: if (root.player) root.player.positionChanged()
+  }
+
+  // ------------------------------------------------------- Calendar & clock
+  property date nowDate: new Date()
+  property int calOffset: 0 // month offset relative to today
+  readonly property bool use24h: !!Config.o.general.clock24
+
+  Timer {
+    interval: 15000
+    running: root.wantCalendar
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: root.nowDate = new Date()
+  }
+
+  readonly property date viewMonthDate: new Date(nowDate.getFullYear(), nowDate.getMonth() + calOffset, 1)
+  readonly property string calMonthLabel: Qt.formatDate(viewMonthDate, "MMMM yyyy")
+  readonly property var calCells: {
+    const year = viewMonthDate.getFullYear()
+    const month = viewMonthDate.getMonth()
+    const first = new Date(year, month, 1)
+    // Monday-first offset: JS Sunday=0 -> 6, Monday=1 -> 0
+    const lead = (first.getDay() + 6) % 7
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const daysInPrev = new Date(year, month, 0).getDate()
+    const tY = nowDate.getFullYear()
+    const tM = nowDate.getMonth()
+    const tD = nowDate.getDate()
+
+    const total = Math.ceil((lead + daysInMonth) / 7) * 7
+    const out = []
+    for (let i = 0; i < total; i++) {
+      let dayNum = 0
+      let inMonth = true
+      let isToday = false
+      if (i < lead) {
+        dayNum = daysInPrev - lead + 1 + i
+        inMonth = false
+      } else if (i >= lead + daysInMonth) {
+        dayNum = i - lead - daysInMonth + 1
+        inMonth = false
+      } else {
+        dayNum = i - lead + 1
+        isToday = (year === tY && month === tM && dayNum === tD)
+      }
+      out.push({ day: dayNum, inMonth: inMonth, isToday: isToday })
+    }
+    return out
   }
 
   component VitalRing: RowLayout {
@@ -909,6 +958,195 @@ Item {
           radius: parent.radius
           color: root.accent
           Behavior on width { Anim { type: "standardSmall" } }
+        }
+      }
+    }
+
+    // ===================================================== 5. Calendar & Clock
+    WidgetCard {
+      visible: root.wantCalendar
+      Layout.preferredWidth: root.cardWidth
+      Layout.fillWidth: true
+      widgetStyle: root.cfg.style
+      plateOpacity: root.cfg.background.opacity
+      shadowEnabled: root.cfg.shadow.enabled
+      shadowOpacity: root.cfg.shadow.opacity
+      shadowBlur: root.cfg.shadow.blur
+      widgetScale: root.wScale
+      padY: Math.round(10 * root.wScale)
+      contentSpacing: Math.round(7 * root.wScale)
+
+      // Time & Date hero header
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(8 * root.wScale)
+
+        RowLayout {
+          spacing: Math.round(3 * root.wScale)
+          Layout.alignment: Qt.AlignVCenter
+
+          MText {
+            text: root.use24h
+              ? Qt.formatTime(root.nowDate, "HH:mm")
+              : Qt.formatTime(root.nowDate, "h:mm")
+            font.family: Tk.clock
+            font.pointSize: Math.max(10, Math.round(23 * root.wScale))
+            weight: Font.DemiBold
+            axes: ({})
+            color: root.ink
+            animate: true
+          }
+          MText {
+            visible: !root.use24h
+            text: Qt.formatTime(root.nowDate, "AP")
+            font.pointSize: Math.max(6, Math.round(8 * root.wScale))
+            font.letterSpacing: 0.8
+            weight: Font.DemiBold
+            color: root.accentAlt
+            Layout.alignment: Qt.AlignBottom
+            Layout.bottomMargin: Math.round(4 * root.wScale)
+          }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        ColumnLayout {
+          spacing: 0
+          Layout.alignment: Qt.AlignVCenter
+
+          MText {
+            Layout.alignment: Qt.AlignRight
+            text: Qt.formatDate(root.nowDate, "dddd").toUpperCase()
+            font.pointSize: Math.max(6, Math.round(8 * root.wScale))
+            font.letterSpacing: 1.5
+            weight: Font.DemiBold
+            color: root.accentAlt
+          }
+          MText {
+            Layout.alignment: Qt.AlignRight
+            text: Qt.formatDate(root.nowDate, "MMM d, yyyy")
+            font.pointSize: Math.max(6.5, Math.round(9.5 * root.wScale))
+            color: root.inkMuted
+          }
+        }
+      }
+
+      Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: root.hairline
+      }
+
+      // Month label + subtle prev/next controls
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(4 * root.wScale)
+
+        Item {
+          width: Math.round(20 * root.wScale); height: width
+          MIcon {
+            anchors.centerIn: parent
+            text: "chevron_left"
+            size: Math.round(14 * root.wScale)
+            color: prevMonthMa.containsMouse ? root.accent : root.inkMuted
+          }
+          MouseArea {
+            id: prevMonthMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.calOffset -= 1
+          }
+        }
+
+        MText {
+          Layout.fillWidth: true
+          horizontalAlignment: Text.AlignHCenter
+          text: root.calMonthLabel.toUpperCase()
+          font.pointSize: Math.max(6, Math.round(7.8 * root.wScale))
+          font.letterSpacing: 1.4
+          weight: Font.DemiBold
+          color: root.calOffset === 0 ? root.ink : root.accent
+
+          MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.calOffset = 0
+          }
+        }
+
+        Item {
+          width: Math.round(20 * root.wScale); height: width
+          MIcon {
+            anchors.centerIn: parent
+            text: "chevron_right"
+            size: Math.round(14 * root.wScale)
+            color: nextMonthMa.containsMouse ? root.accent : root.inkMuted
+          }
+          MouseArea {
+            id: nextMonthMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.calOffset += 1
+          }
+        }
+      }
+
+      // Weekday header (Mon..Sun)
+      GridLayout {
+        Layout.fillWidth: true
+        columns: 7
+        columnSpacing: 0
+        rowSpacing: Math.round(2 * root.wScale)
+
+        Repeater {
+          model: ["M", "T", "W", "T", "F", "S", "S"]
+          delegate: MText {
+            required property string modelData
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: modelData
+            font.pointSize: Math.max(5.5, Math.round(7 * root.wScale))
+            font.letterSpacing: 0.6
+            weight: Font.DemiBold
+            color: root.inkMuted
+            opacity: 0.72
+          }
+        }
+
+        Repeater {
+          model: root.calCells
+          delegate: Item {
+            id: dayCell
+            required property var modelData
+            Layout.fillWidth: true
+            implicitHeight: Math.round(20 * root.wScale)
+
+            Rectangle {
+              anchors.centerIn: parent
+              visible: dayCell.modelData.isToday
+              width: Math.round(20 * root.wScale)
+              height: width
+              radius: width / 2
+              color: root.accent
+            }
+
+            MText {
+              anchors.centerIn: parent
+              text: dayCell.modelData.day
+              font.family: Tk.clock
+              font.pointSize: Math.max(6, Math.round(8.2 * root.wScale))
+              weight: dayCell.modelData.isToday ? Font.DemiBold : Font.Normal
+              axes: ({})
+              color: dayCell.modelData.isToday
+                ? Colours.m3onPrimary
+                : root.ink
+              opacity: dayCell.modelData.isToday
+                ? 1.0
+                : (dayCell.modelData.inMonth ? 0.92 : 0.28)
+            }
+          }
         }
       }
     }

@@ -14,9 +14,9 @@
         "seed": "#a67800",
         "shadow": true,
         "transparency": {
-            "base": 0.95,
+            "base": 1,
             "enabled": false,
-            "layers": 0.6
+            "layers": 0.98
         },
         "variant": "content"
     },
@@ -27,7 +27,7 @@
                 "enabled": false,
                 "opacity": 0.7
             },
-            "enabled": true,
+            "enabled": false,
             "invertColors": false,
             "position": "bottom-right",
             "scale": 1,
@@ -43,6 +43,27 @@
             "enabled": false,
             "rounding": 1,
             "spacing": 1
+        },
+        "widgets": {
+            "background": {
+                "blur": true,
+                "opacity": 0.7
+            },
+            "enabled": true,
+            "layout": "corners",
+            "media": true,
+            "position": "top-right",
+            "scale": 1,
+            "screenTime": true,
+            "shadow": {
+                "blur": 0.35,
+                "enabled": true,
+                "opacity": 0.16
+            },
+            "style": "glass",
+            "vitals": true,
+            "weather": true,
+            "calendar": true
         }
     },
     "bar": {
@@ -72,8 +93,7 @@
         "plugins": {
             "compact": false,
             "enabled": true,
-            "unpinned": [
-            ]
+            "unpinned": []
         },
         "popouts": {
             "activeWindow": true,
@@ -106,8 +126,7 @@
             "background": false,
             "compact": false,
             "enabled": true,
-            "hiddenIcons": [
-            ],
+            "hiddenIcons": [],
             "recolour": false
         },
         "workspaces": {
@@ -159,10 +178,8 @@
         "dangerousActions": true,
         "dragThreshold": 50,
         "enabled": true,
-        "favouriteApps": [
-        ],
-        "hiddenApps": [
-        ],
+        "favouriteApps": [],
+        "hiddenApps": [],
         "maxShown": 7,
         "maxWallpapers": 9,
         "menuPrefix": ":",
