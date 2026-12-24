@@ -34,8 +34,8 @@ Item {
     ? Colours.mix(Colours.m3tertiary, Colours.m3onSurface, 0.35)
     : Colours.m3tertiary
   readonly property color hairline: Qt.rgba(
-    Colours.m3outlineVariant.r, Colours.m3outlineVariant.g, Colours.m3outlineVariant.b,
-    Colours.light ? 0.55 : 0.38
+    ink.r, ink.g, ink.b,
+    Colours.light ? 0.12 : 0.14
   )
   readonly property color trackColor: Qt.rgba(
     ink.r, ink.g, ink.b, Colours.light ? 0.12 : 0.14
@@ -114,7 +114,6 @@ Item {
     property string valueText: Math.round(Math.max(0, Math.min(1, value)) * 100) + "%"
     property string badge: ""
 
-    Layout.fillWidth: true
     spacing: Math.round(7 * root.wScale)
 
     Item {
@@ -357,12 +356,16 @@ Item {
           valueText: Sys.cpuTemp > 0 ? Math.round(Sys.cpuTemp) + "°" : Math.round(Sys.cpu * 100) + "%"
         }
 
+        Item { Layout.fillWidth: true }
+
         VitalRing {
           label: "MEM"
           value: Sys.mem
           ringColor: Sys.mem > 0.85 ? Colours.m3error : root.accentAlt
           valueText: Sys.memTotalGb > 0 ? Sys.memUsedGb.toFixed(1) + "G" : Math.round(Sys.mem * 100) + "%"
         }
+
+        Item { Layout.fillWidth: true }
 
         VitalRing {
           label: root.hasBattery ? "BAT" : "DSK"

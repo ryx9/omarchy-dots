@@ -30,15 +30,15 @@ Item {
   // Base surface color slightly lifted on light themes so frosted cards read
   // cleanly over parchment/bright wallpapers without feeling heavy.
   readonly property color baseSurface: Colours.light
-    ? Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainerHigh, 0.35)
+    ? Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainerHigh, 0.18)
     : Colours.palette.m3surfaceContainer
 
   readonly property color rimColor: {
     const base = Colours.light ? Colours.m3outlineVariant : Colours.m3outline
     if (isMinimal) return "transparent"
     const a = isOutline
-      ? (hovered ? 0.52 : 0.34)
-      : (Colours.light ? (hovered ? 0.52 : 0.36) : (hovered ? 0.38 : 0.22))
+      ? (hovered ? 0.50 : 0.30)
+      : (Colours.light ? (hovered ? 0.44 : 0.28) : (hovered ? 0.38 : 0.22))
     return Qt.rgba(base.r, base.g, base.b, a)
   }
 
@@ -59,9 +59,9 @@ Item {
     layer.effect: MultiEffect {
       shadowEnabled: true
       shadowColor: Colours.m3shadow
-      shadowOpacity: root.shadowOpacity
-      shadowBlur: root.shadowBlur
-      shadowVerticalOffset: Math.round(3 * root.widgetScale)
+      shadowOpacity: Colours.light ? root.shadowOpacity * 0.55 : root.shadowOpacity
+      shadowBlur: Math.min(1.0, root.shadowBlur + 0.12)
+      shadowVerticalOffset: Math.round(2 * root.widgetScale)
       shadowHorizontalOffset: 0
     }
 
