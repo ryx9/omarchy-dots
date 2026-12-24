@@ -122,13 +122,7 @@ if status is-interactive
         and test "$TERM" != dumb
         and not set -q FASTFETCH_SKIP
         and command -q fastfetch
-        set -l _ff_logos ~/.config/fastfetch/logos/*.txt
-        if test (count $_ff_logos) -gt 0
-            set -l _ff_idx (math (random) % (count $_ff_logos) + 1)
-            fastfetch --logo $_ff_logos[$_ff_idx]
-        else
-            fastfetch
-        end
+        fastfetch
     end
 
     ############################
