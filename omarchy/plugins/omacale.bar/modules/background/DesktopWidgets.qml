@@ -17,8 +17,20 @@ Item {
   property string section: "all" // all | weather | vitals | screenTime | media | calendar | tl | tr | bl | br
   property real scaleOverride: 0
   readonly property var cfg: Config.o.background.widgets
-  readonly property real wScale: Math.max(0.65, Math.min(1.5, scaleOverride > 0 ? scaleOverride : cfg.scale))
+  readonly property real wScale: Math.max(0.60, Math.min(1.55, scaleOverride > 0 ? scaleOverride : cfg.scale))
   readonly property int cardWidth: Math.round(264 * wScale)
+
+  // Invoked by Background.qml on a clean short click (< 4px drag) so full-card
+  // TapHandlers never steal pointer drags.
+  function handleTap() {
+    if (section === "weather") {
+      if (!Sys.weatherProbe.running) Sys.weatherProbe.running = true
+    } else if (section === "screenTime") {
+      screenTimeFile.reload()
+    } else if (section === "calendar" && calOffset !== 0) {
+      calOffset = 0
+    }
+  }
 
   readonly property bool wantWeather: !!cfg.weather && (section === "all" || section === "tl" || section === "weather")
   readonly property bool wantVitals: !!cfg.vitals && (section === "all" || section === "tl" || section === "vitals")
@@ -521,10 +533,6 @@ Item {
           }
         }
       }
-
-      TapHandler {
-        onTapped: if (!Sys.weatherProbe.running) Sys.weatherProbe.running = true
-      }
     }
 
     // ===================================================== 2. System vitals
@@ -788,10 +796,6 @@ Item {
         text: "No activity recorded yet today"
         font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
         color: root.inkMuted
-      }
-
-      TapHandler {
-        onTapped: screenTimeFile.reload()
       }
     }
 
@@ -1068,12 +1072,6 @@ Item {
           font.letterSpacing: 1.4
           weight: Font.DemiBold
           color: root.calOffset === 0 ? root.ink : root.accent
-
-          MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.calOffset = 0
-          }
         }
 
         Item {

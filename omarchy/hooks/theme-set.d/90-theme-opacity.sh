@@ -106,56 +106,56 @@ if mode == "light":
     vib = 0.30
 elif bg_lum >= 0.145 and bg_sat < 0.30:
     # Mid-dark muted/earthy (Everforest, Nord, Gruvbox, Ristretto)
-    widget_alpha = 0.44
-    term_opacity = 0.42
-    app_opacity = 0.70
-    widget_tint = 0x16
-    widget_brightness = 0.94
-    widget_dim = 0.10
-    win_tint = 0x0e
-    win_brightness = 1.00
-    win_dim = 0.05
-    sat = 1.54
-    vib = 0.74
+    widget_alpha = 0.60
+    term_opacity = 0.56
+    app_opacity = 0.78
+    widget_tint = 0x26
+    widget_brightness = 0.88
+    widget_dim = 0.20
+    win_tint = 0x1c
+    win_brightness = 0.92
+    win_dim = 0.15
+    sat = 1.34
+    vib = 0.52
 elif bg_lum < 0.06:
     # Ultra-dark / OLED (Vantablack, Void)
-    widget_alpha = 0.48
-    term_opacity = 0.46
-    app_opacity = 0.74
-    widget_tint = 0x1c
-    widget_brightness = 0.92
-    widget_dim = 0.12
-    win_tint = 0x12
-    win_brightness = 0.98
-    win_dim = 0.06
-    sat = 1.48
-    vib = 0.68
+    widget_alpha = 0.62
+    term_opacity = 0.58
+    app_opacity = 0.80
+    widget_tint = 0x28
+    widget_brightness = 0.88
+    widget_dim = 0.20
+    win_tint = 0x1e
+    win_brightness = 0.92
+    win_dim = 0.16
+    sat = 1.32
+    vib = 0.48
 else:
     # Classic rich dark (Tokyo Night, Catppuccin, Van Gogh, Dracula)
-    widget_alpha = 0.50
-    term_opacity = 0.46
-    app_opacity = 0.72
-    widget_tint = 0x1e
-    widget_brightness = 0.90
-    widget_dim = 0.14
-    win_tint = 0x12
-    win_brightness = 0.97
-    win_dim = 0.08
-    sat = 1.48
-    vib = 0.66
+    widget_alpha = 0.64
+    term_opacity = 0.58
+    app_opacity = 0.80
+    widget_tint = 0x2c
+    widget_brightness = 0.86
+    widget_dim = 0.22
+    win_tint = 0x1e
+    win_brightness = 0.90
+    win_dim = 0.16
+    sat = 1.32
+    vib = 0.48
 
 if mode == "dark" and wall_sat > 0.45:
     # Vivid/neon wallpaper readability guard (e.g. Tokyo Night sunset)
     boost = min(1.0, (wall_sat - 0.45) / 0.25)
-    widget_alpha = min(0.64, widget_alpha + 0.08 * boost)
-    term_opacity = min(0.62, term_opacity + 0.12 * boost)
-    app_opacity = min(0.80, app_opacity + 0.06 * boost)
-    widget_tint = min(0x30, widget_tint + int(round(0x0c * boost)))
-    win_tint = min(0x28, win_tint + int(round(0x0e * boost)))
-    widget_dim = min(0.26, widget_dim + 0.08 * boost)
-    win_dim = min(0.22, win_dim + 0.12 * boost)
-    sat = max(1.18, sat - 0.22 * boost)
-    vib = max(0.42, vib - 0.16 * boost)
+    widget_alpha = min(0.74, widget_alpha + 0.08 * boost)
+    term_opacity = min(0.72, term_opacity + 0.10 * boost)
+    app_opacity = min(0.86, app_opacity + 0.06 * boost)
+    widget_tint = min(0x3a, widget_tint + int(round(0x0c * boost)))
+    win_tint = min(0x30, win_tint + int(round(0x0e * boost)))
+    widget_dim = min(0.32, widget_dim + 0.10 * boost)
+    win_dim = min(0.28, win_dim + 0.12 * boost)
+    sat = max(1.16, sat - 0.16 * boost)
+    vib = max(0.36, vib - 0.12 * boost)
 
 # ── Pick two unmistakably distinct, harmonious shades for rotating borders ───
 cand_keys = [

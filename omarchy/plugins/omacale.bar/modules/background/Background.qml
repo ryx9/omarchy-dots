@@ -407,13 +407,16 @@ Scope {
             if (!node.dragging) return
             const fx = node.liveX
             const fy = node.liveY
+            const moved = Math.hypot(fx - node.dragStartX, fy - node.dragStartY)
             const fs = node.activeScale > 0 ? node.activeScale : root.wCfg.scale
             node.dragging = false
             canvasWin.activeDragId = ""
             canvasWin.snapGuideX = -1
             canvasWin.snapGuideY = -1
-            if (Math.abs(fx - node.dragStartX) >= 1 || Math.abs(fy - node.dragStartY) >= 1) {
+            if (moved >= 4) {
               root.setWidgetState(node.wid, fx, fy, fs)
+            } else {
+              card.handleTap()
             }
           }
           onCanceled: {
@@ -434,7 +437,7 @@ Scope {
         // Subtle focus outline while actively dragging or resizing
         Rectangle {
           anchors.fill: parent
-          radius: Math.round(18 * (node.activeScale > 0 ? node.activeScale : Math.max(0.65, Math.min(1.5, root.wCfg.scale))))
+          radius: Math.round(18 * (node.activeScale > 0 ? node.activeScale : Math.max(0.60, Math.min(1.55, root.wCfg.scale))))
           color: "transparent"
           border.width: (node.dragging || node.resizing) ? 1.5 : 0
           border.color: Qt.rgba(Colours.m3primary.r, Colours.m3primary.g, Colours.m3primary.b, 0.72)
@@ -490,7 +493,7 @@ Scope {
               const g = mapToItem(canvasWin.contentItem, mouse.x, mouse.y)
               node.resizeStartMouseX = g.x
               node.resizeStartMouseY = g.y
-              node.resizeStartScale = node.activeScale > 0 ? node.activeScale : Math.max(0.65, Math.min(1.5, root.wCfg.scale))
+              node.resizeStartScale = node.activeScale > 0 ? node.activeScale : Math.max(0.60, Math.min(1.55, root.wCfg.scale))
               node.liveScale = node.resizeStartScale
               node.resizing = true
               canvasWin.activeDragId = node.wid
