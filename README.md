@@ -7,8 +7,8 @@ A complete reliquary of configuration arcana for an Omarchy / Arch-Wayland works
   <img src=".github/assets/terminal-stack.png" alt="Floating Kitty running Tmux, Helix, and Fish with Oh My Posh over Hyprglass" width="49%">
 </p>
 <p align="center">
-  <img src=".github/assets/omacale-dashboard.png" alt="Omacale frosted Dashboard overlay with calendar, weather, and resource rings" width="49%">
-  <img src=".github/assets/desktop-clean.png" alt="Clean desktop with ML4W Glass Center bar and desktop clock" width="49%">
+  <img src=".github/assets/desktop-clean.png" alt="Dark theme desktop with balanced corner widgets, calendar & clock card, and 0.7 frosted glass opacity" width="49%">
+  <img src=".github/assets/desktop-light.png" alt="Light theme desktop with opaque 1.0 bar and corner widgets (Catppuccin Latte)" width="49%">
 </p>
 
 ---
@@ -17,9 +17,9 @@ A complete reliquary of configuration arcana for an Omarchy / Arch-Wayland works
 
 | Module | Path | Role & Highlights |
 | :--- | :--- | :--- |
-| **Shell & Top Bar** | [`omarchy/plugins/omacale.bar`](omarchy/plugins/omacale.bar), [`omacale/`](omacale) | Custom ML4W-style Quickshell top bar with 11 live-recolouring presets, `barThemes` popout, dashboard, overview & lock/notif hooks |
-| **Window Manager** | [`hypr/`](hypr) | Modular Hyprland Lua config, `hyprglass` Apple Liquid Glass preset, slingshot animations, scrolling ws 3, display switcher |
-| **Terminal** | [`kitty/`](kitty) | `CaskaydiaMono Nerd Font`, `0.8` opacity, slanted powerline tabs, CSI-u `Shift/Alt+Enter` forwarding |
+| **Shell & Top Bar** | [`omarchy/plugins/omacale.bar`](omarchy/plugins/omacale.bar), [`omacale/`](omacale) | Custom ML4W-style Quickshell top bar with 11 live-recolouring presets, corner widgets (weather, vitals, music, screen time, calendar & clock), auto `0.7` dark / `1.0` light opacity |
+| **Window Manager** | [`hypr/`](hypr) | Modular Hyprland Lua config, `hyprglass` Apple Liquid Glass preset (contour widgets on dark themes, disabled on light), slingshot animations, scrolling ws 3, display switcher |
+| **Terminal** | [`kitty/`](kitty) | `CaskaydiaMono Nerd Font`, theme-synced `0.7` dark / `1.0` light opacity, slanted powerline tabs, CSI-u `Shift/Alt+Enter` forwarding |
 | **Shell & Prompt** | [`fish/`](fish), [`omp/`](omp) | Fish functions (`ff`, `op`, `clip`, `gnew`), session-safe `poweroff`/`reboot`, `zoxide`, `thefuck`, Dracula Oh My Posh |
 | **Multiplexer** | [`tmux/`](tmux) | `C-Space` prefix, vi copy mode, `Alt+Enter`/`Alt+1..9` bindings, OSC 52, `tpm` + `resurrect` + `continuum` |
 | **Editor** | [`helix/`](helix) | Relative line numbers, `C-s`/`C-q` ergonomic binds, inline Yazi (`C-e`) & Lazygit (`C-g`), Python/TS/C++/Rust/JSON LSPs |
