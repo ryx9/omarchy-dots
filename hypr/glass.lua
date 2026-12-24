@@ -48,7 +48,7 @@ local function read_glass_cache(colors, mode)
 		c1 = c1,
 		c2 = c2,
 		inactive = colors.muted or colors.selection or 0x414868,
-		app_opacity = mode == "light" and 1.0 or 0.74,
+		app_opacity = mode == "light" and 1.0 or 0.78,
 		widget_tint = 0x20,
 		widget_brightness = 0.96,
 		widget_dim = 0.12,
@@ -95,7 +95,6 @@ local active_grad = {
 local inactive_rgba = string.format("rgba(%06x48)", inactive_col)
 hl.config({
 	general = {
-		border_size = 3,
 		col = {
 			active_border = active_grad,
 			inactive_border = inactive_rgba,
@@ -117,7 +116,7 @@ hl.window_rule({
 	opacity = "1.0 override 1.0 override",
 })
 
-local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.72)
+local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.78)
 local op_str = string.format("%.2f override %.2f override", app_op, app_op)
 local themed_apps = "^(com\\.t3tools\\.T3Code|org\\.gnome\\.Nautilus|folio|omawrite|com\\.github\\.th-ch\\.youtube-music|1[pP]assword|com\\.onepassword\\.OnePassword)$"
 hl.window_rule({

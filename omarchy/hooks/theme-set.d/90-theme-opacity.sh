@@ -94,9 +94,9 @@ if mode == "light":
     sat = 1.14
     vib = 0.30
 else:
-    widget_alpha = 0.64
-    term_opacity = 0.64
-    app_opacity = 0.74
+    widget_alpha = 0.68
+    term_opacity = 0.68
+    app_opacity = 0.78
     widget_tint = 0x20
     widget_brightness = 0.96
     widget_dim = 0.12
