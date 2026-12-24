@@ -114,8 +114,10 @@ if status is-interactive
     # No greeting
     set -g fish_greeting ""
 
-    # Clear screen properly
-    clear
+    # Clear screen properly (only on a real TTY so `fish -ic alias` stays clean for tools like thefuck)
+    if isatty stdout; and test "$TERM" != dumb
+        clear
+    end
 
     # System fetch
     if isatty stdout
@@ -372,5 +374,4 @@ function brightness --description "Set screen brightness percentage"
 end
 zoxide init fish | source
 
-thefuck --alias | source
 oh-my-posh init fish --config ~/.config/omp/dracula.omp.json | source
