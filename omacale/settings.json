@@ -49,6 +49,7 @@
                 "blur": true,
                 "opacity": 0.7
             },
+            "calendar": true,
             "enabled": true,
             "layout": "corners",
             "media": true,
@@ -62,8 +63,7 @@
             },
             "style": "glass",
             "vitals": true,
-            "weather": true,
-            "calendar": true
+            "weather": true
         }
     },
     "bar": {
@@ -87,13 +87,14 @@
             "showHardware": false,
             "showTools": true,
             "theme": "ml4w-glass-center",
-            "workspaceStyle": "shapes"
+            "workspaceStyle": "numbers"
         },
         "persistent": true,
         "plugins": {
             "compact": false,
             "enabled": true,
-            "unpinned": []
+            "unpinned": [
+            ]
         },
         "popouts": {
             "activeWindow": true,
@@ -126,7 +127,8 @@
             "background": false,
             "compact": false,
             "enabled": true,
-            "hiddenIcons": [],
+            "hiddenIcons": [
+            ],
             "recolour": false
         },
         "workspaces": {
@@ -178,8 +180,10 @@
         "dangerousActions": true,
         "dragThreshold": 50,
         "enabled": true,
-        "favouriteApps": [],
-        "hiddenApps": [],
+        "favouriteApps": [
+        ],
+        "hiddenApps": [
+        ],
         "maxShown": 7,
         "maxWallpapers": 9,
         "menuPrefix": ":",

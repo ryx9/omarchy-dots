@@ -3,7 +3,6 @@
 -- T3 and Zen always open on their assigned workspaces.
 o.window("^com\\.t3tools\\.T3Code$", {
 	workspace = "1",
-	-- opacity = "0.8 override 0.8 override",
 })
 o.window("^zen$", {
 	workspace = "2",
@@ -21,10 +20,13 @@ o.window("^com\\.github\\.th-ch\\.youtube-music$", {
 
 -- Yazi opens these GUI apps from a floating terminal. Keep them in the
 -- floating layer too, or Hyprland draws them behind the terminal.
-o.window("^(org\\.gnome\\.Papers|papers|ONLYOFFICE|onlyoffice-desktopeditors|org\\.kde\\.haruna|haruna|Haruna|mpv|omaview|libreoffice-writer)$", {
-	float = true,
-	focus_on_activate = true,
-})
+o.window(
+	"^(org\\.gnome\\.Papers|papers|ONLYOFFICE|onlyoffice-desktopeditors|org\\.kde\\.haruna|haruna|Haruna|mpv|omaview|libreoffice-writer)$",
+	{
+		float = true,
+		focus_on_activate = true,
+	}
+)
 
 -- GTK file chooser (browser upload/download portal): replace Omarchy's fixed
 -- 875x600 floating-window tag with proportional sizing for scaled displays.

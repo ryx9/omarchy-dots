@@ -1042,12 +1042,12 @@ Item {
     }
   }
 
-  // ------------------------------------------------------ ml4w bar themes
+  // ------------------------------------------------------ bar layout (glass-only)
   Component {
     id: barThemes
     ColumnLayout {
       id: btCol
-      implicitWidth: Tk.px(370)
+      implicitWidth: Tk.px(320)
       spacing: Tk.spacing.small
 
       readonly property var ml4w: Config.o.bar.ml4w
@@ -1058,146 +1058,49 @@ Item {
         ColumnLayout {
           Layout.fillWidth: true
           spacing: 0
-          Heading { Layout.topMargin: 0; text: "ML4W Bar Themes" }
+          Heading { Layout.topMargin: 0; text: "Bar Layout" }
           MText {
-            text: "Dynamic colours from your Omarchy theme"
+            text: "Style locked to Glass · synced with desktop widgets"
             font.pointSize: Tk.label.small
             color: Colours.m3onSurfaceVariant
           }
         }
-        RoundAction {
-          icon: "skip_next"
-          onClicked: ml4w.theme = BarThemes.nextId(ml4w.theme)
-        }
-      }
-
-      Flickable {
-        id: themeFlick
-        Layout.fillWidth: true
-        Layout.topMargin: Tk.spacing.extraSmall
-        implicitHeight: Math.min(themeListCol.implicitHeight, Tk.px(370))
-        ScrollBar.vertical: MScrollBar { flickable: themeFlick }
-        contentWidth: width
-        contentHeight: themeListCol.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        ColumnLayout {
-          id: themeListCol
-          width: themeFlick.width
-          spacing: Tk.px(4)
-
-          Repeater {
-            model: BarThemes.themes
-            delegate: Rectangle {
-              id: themeCard
-              required property var modelData
-              readonly property bool selected: btCol.ml4w.theme === modelData.id
-              readonly property var resolved: BarThemes.resolve(modelData.id, Colours, btCol.ml4w.layout)
-              Layout.fillWidth: true
-              implicitHeight: Math.max(Tk.px(46), cardRow.implicitHeight + Tk.px(12))
-              radius: Tk.rounding.medium
-              color: selected ? Qt.alpha(Colours.m3primary, 0.14) : (cardState.hovered ? Qt.alpha(Colours.m3onSurface, 0.06) : Qt.alpha(Colours.m3surfaceContainerHigh, 0.45))
-              border.width: selected ? 1.5 : 1
-              border.color: selected ? Colours.m3primary : Qt.alpha(Colours.m3outlineVariant, 0.45)
-
-              StateLayer {
-                id: cardState
-                radius: themeCard.radius
-                onClicked: btCol.ml4w.theme = themeCard.modelData.id
-              }
-
-              RowLayout {
-                id: cardRow
-                anchors { fill: parent; leftMargin: Tk.px(10); rightMargin: Tk.px(10); topMargin: Tk.px(6); bottomMargin: Tk.px(6) }
-                spacing: Tk.spacing.small
-
-                // Live miniature theme swatch
-                Rectangle {
-                  id: swatch
-                  Layout.alignment: Qt.AlignVCenter
-                  implicitWidth: Tk.px(56)
-                  implicitHeight: Tk.px(26)
-                  radius: Math.min(Tk.px(9), Math.max(Tk.px(3), Math.round(themeCard.resolved.islandRadius * 0.65)))
-                  color: themeCard.resolved.useFullStrip
-                    ? themeCard.resolved.barBg
-                    : (themeCard.resolved.useIslands ? themeCard.resolved.islandFillTop : themeCard.resolved.moduleFill)
-                  border.width: themeCard.resolved.useIslands ? Math.max(1, themeCard.resolved.islandBorderWidth) : (themeCard.resolved.moduleBorderWidthEffective > 0 ? 1.5 : 0)
-                  border.color: themeCard.resolved.useIslands ? themeCard.resolved.islandBorderTop : themeCard.resolved.moduleBorder
-
-                  Row {
-                    anchors.centerIn: parent
-                    spacing: Tk.px(4)
-                    Rectangle {
-                      width: Tk.px(16); height: Tk.px(9); radius: Tk.px(4.5)
-                      anchors.verticalCenter: parent.verticalCenter
-                      color: themeCard.resolved.wsActiveFill
-                      border.width: themeCard.resolved.wsActiveBorderWidth > 0 ? 1 : 0
-                      border.color: themeCard.resolved.wsActiveBorder
-                    }
-                    Rectangle {
-                      width: Tk.px(10); height: Tk.px(9); radius: Tk.px(4.5)
-                      anchors.verticalCenter: parent.verticalCenter
-                      color: themeCard.resolved.clockBadgeFill !== "transparent" ? themeCard.resolved.clockBadgeFill : themeCard.resolved.moduleAccent
-                    }
-                    Rectangle {
-                      width: Tk.px(6); height: Tk.px(6); radius: Tk.px(3)
-                      anchors.verticalCenter: parent.verticalCenter
-                      color: themeCard.resolved.urgentColor
-                    }
-                  }
-                }
-
-                ColumnLayout {
-                  Layout.fillWidth: true
-                  spacing: 0
-                  MText {
-                    Layout.fillWidth: true
-                    text: themeCard.modelData.name
-                    font.pointSize: Tk.body.small
-                    weight: themeCard.selected ? Font.DemiBold : Font.Medium
-                    elide: Text.ElideRight
-                  }
-                  MText {
-                    Layout.fillWidth: true
-                    text: themeCard.modelData.shortDesc
-                    font.pointSize: Tk.label.small
-                    color: Colours.m3onSurfaceVariant
-                    elide: Text.ElideRight
-                  }
-                }
-
-                MIcon {
-                  Layout.alignment: Qt.AlignVCenter
-                  visible: themeCard.selected
-                  text: "check_circle"
-                  size: Tk.iconSize.medium
-                  color: Colours.m3primary
-                  fill: 1
-                }
-              }
-            }
+        Rectangle {
+          implicitHeight: Tk.px(22)
+          implicitWidth: glassLabel.implicitWidth + Tk.px(14)
+          radius: height / 2
+          color: Qt.alpha(Colours.m3primary, 0.14)
+          border.width: 1
+          border.color: Qt.alpha(Colours.m3primary, 0.35)
+          MText {
+            id: glassLabel
+            anchors.centerIn: parent
+            text: "Glass"
+            font.pointSize: Tk.label.small
+            weight: Font.DemiBold
+            color: Colours.m3primary
           }
         }
       }
 
-      // Quick layout & style toggles
+      // Workspace & clock position options
       RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Tk.spacing.extraSmall
         spacing: Tk.px(4)
         Repeater {
           model: [
-            { id: "auto", label: "Auto" },
-            { id: "left-ws", label: "Left WS" },
-            { id: "center-ws", label: "Center WS" },
+            { id: "left-ws", label: "Left" },
+            { id: "center-ws", label: "Center" },
+            { id: "right-ws", label: "Right" },
             { id: "modern", label: "Modern" }
           ]
           delegate: Rectangle {
             required property var modelData
             readonly property bool on: btCol.ml4w.layout === modelData.id
+              || (btCol.ml4w.layout === "auto" && BarThemes.byId(btCol.ml4w.theme).layout === modelData.id)
             Layout.fillWidth: true
-            implicitHeight: Tk.px(26)
+            implicitHeight: Tk.px(30)
             radius: Tk.rounding.small
             color: on ? Colours.m3primaryContainer : Qt.alpha(Colours.m3surfaceContainerHigh, 0.7)
             border.width: 1

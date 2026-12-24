@@ -3,12 +3,12 @@
 A complete reliquary of configuration arcana for an Omarchy / Arch-Wayland workstation: custom Quickshell ML4W-style top bar (`omacale.bar`), modular Hyprland Lua configs with Apple Liquid Glass (`hyprglass`), Kitty + Fish + Oh My Posh + Tmux, Helix + Yazi, a fully customized Zen Browser setup, and WirePlumber/systemd HDMI audio helpers.
 
 <p align="center">
-  <img src=".github/assets/desktop-workspace.png" alt="Omarchy desktop with Yazi, Neovim in Kitty, and ML4W Glass Center bar" width="49%">
-  <img src=".github/assets/terminal-stack.png" alt="Floating Kitty running Tmux, Helix, and Fish with Oh My Posh over Hyprglass" width="49%">
+  <img src=".github/assets/desktop-clean.png" alt="Dark theme desktop with unified Glass bar, 5 draggable/resizable widgets, and 0.7 frosted blur" width="49%">
+  <img src=".github/assets/desktop-glass-apps.png" alt="T3Code and Kitty with matching widget-strength frosted blur and dynamic two-shade animated border" width="49%">
 </p>
 <p align="center">
-  <img src=".github/assets/desktop-clean.png" alt="Dark theme desktop with balanced corner widgets, calendar & clock card, and 0.7 frosted glass opacity" width="49%">
   <img src=".github/assets/desktop-light.png" alt="Light theme desktop with opaque 1.0 bar and corner widgets (Catppuccin Latte)" width="49%">
+  <img src=".github/assets/desktop-workspace.png" alt="Omarchy desktop workspace layout" width="49%">
 </p>
 
 ---

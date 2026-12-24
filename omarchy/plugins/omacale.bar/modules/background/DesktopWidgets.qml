@@ -14,16 +14,17 @@ import "../.."
 Item {
   id: root
 
-  property string section: "all" // all | tl | tr | bl
+  property string section: "all" // all | weather | vitals | screenTime | media | calendar | tl | tr | bl | br
+  property real scaleOverride: 0
   readonly property var cfg: Config.o.background.widgets
-  readonly property real wScale: Math.max(0.6, Math.min(1.5, cfg.scale))
-  readonly property int cardWidth: Math.round(272 * wScale)
+  readonly property real wScale: Math.max(0.65, Math.min(1.5, scaleOverride > 0 ? scaleOverride : cfg.scale))
+  readonly property int cardWidth: Math.round(264 * wScale)
 
-  readonly property bool wantWeather: !!cfg.weather && (section === "all" || section === "tl")
-  readonly property bool wantVitals: !!cfg.vitals && (section === "all" || section === "tl")
-  readonly property bool wantScreenTime: !!cfg.screenTime && (section === "all" || section === "tr")
-  readonly property bool wantMedia: !!cfg.media && (section === "all" || section === "bl")
-  readonly property bool wantCalendar: !!cfg.calendar && (section === "all" || section === "br")
+  readonly property bool wantWeather: !!cfg.weather && (section === "all" || section === "tl" || section === "weather")
+  readonly property bool wantVitals: !!cfg.vitals && (section === "all" || section === "tl" || section === "vitals")
+  readonly property bool wantScreenTime: !!cfg.screenTime && (section === "all" || section === "tr" || section === "screenTime")
+  readonly property bool wantMedia: !!cfg.media && (section === "all" || section === "bl" || section === "media")
+  readonly property bool wantCalendar: !!cfg.calendar && (section === "all" || section === "br" || section === "calendar")
 
   // Contrast-safe ink roles tuned for both light parchment themes and dark themes.
   readonly property color ink: Colours.light

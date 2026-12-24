@@ -194,35 +194,22 @@ var subpages = {
   taskbar: {
     title: "Taskbar",
     rows: [
-      { type: "section", text: "ML4W Top Bar" },
-      { type: "toggle", key: "bar.ml4w.enabled", label: "ML4W styling", subtext: "Waybar-inspired horizontal bar with floating islands, capsules and switchable themes" },
-      { type: "select", key: "bar.ml4w.theme", when: { key: "bar.ml4w.enabled", value: true }, label: "ML4W theme", subtext: "Choose an ML4W Waybar-inspired visual theme", options: [
-        { value: "ml4w-glass", label: "ML4W Glass", icon: "blur_on" },
-        { value: "ml4w-glass-center", label: "ML4W Glass Center", icon: "blur_on" },
-        { value: "ml4w-transparent", label: "ML4W Transparent", icon: "water_drop" },
-        { value: "ml4w-transparent-center", label: "ML4W Transparent Center", icon: "water_drop" },
-        { value: "ml4w-modern", label: "ML4W Modern", icon: "crop_16_9" },
-        { value: "ml4w-modern-colored", label: "ML4W Modern Colored", icon: "palette" },
-        { value: "ml4w-modern-minimal", label: "ML4W Modern Minimal", icon: "check_box_outline_blank" },
-        { value: "ml4w-modern-black", label: "ML4W Modern Black", icon: "dark_mode" },
-        { value: "ml4w-modern-white", label: "ML4W Modern White", icon: "light_mode" },
-        { value: "ml4w-classic", label: "ML4W Classic", icon: "view_day" },
-        { value: "ml4w-minimal", label: "ML4W Minimal", icon: "horizontal_rule" }
-      ] },
-      { type: "select", key: "bar.ml4w.layout", when: { key: "bar.ml4w.enabled", value: true }, label: "Layout", subtext: "Module arrangement along the top bar", options: [
-        { value: "auto", label: "Follow theme", icon: "auto_awesome" },
-        { value: "left-ws", label: "Left workspaces · Center clock", icon: "view_agenda" },
-        { value: "center-ws", label: "Center workspaces · Left clock", icon: "view_week" },
+      { type: "section", text: "Top Bar (Glass)" },
+      { type: "toggle", key: "bar.ml4w.enabled", label: "Floating glass bar", subtext: "Uses the same frosted liquid-glass surface and blur as your desktop widgets" },
+      { type: "select", key: "bar.ml4w.layout", when: { key: "bar.ml4w.enabled", value: true }, label: "Layout", subtext: "Workspace & clock arrangement along the top bar", options: [
+        { value: "left-ws", label: "Left workspaces · Center clock", icon: "align_horizontal_left" },
+        { value: "center-ws", label: "Center workspaces · Left clock", icon: "align_horizontal_center" },
+        { value: "right-ws", label: "Right workspaces · Left clock", icon: "align_horizontal_right" },
         { value: "modern", label: "Modern · Center window title", icon: "web_asset" }
       ] },
       { type: "toggle", key: "bar.ml4w.frameless", when: { key: "bar.ml4w.enabled", value: true }, label: "Frameless top bar", subtext: "Hide left, right and bottom screen borders so the bar sits cleanly at the top" },
-      { type: "select", key: "bar.ml4w.workspaceStyle", when: { key: "bar.ml4w.enabled", value: true }, label: "Workspace indicator", subtext: "ML4W numbers or Omacale shapes", options: [
+      { type: "select", key: "bar.ml4w.workspaceStyle", when: { key: "bar.ml4w.enabled", value: true }, label: "Workspace indicator", subtext: "Numbers or Omacale shapes", options: [
         { value: "numbers", label: "Numbers", icon: "pin" },
         { value: "shapes", label: "Shapes", icon: "category" }
       ] },
       { type: "toggle", key: "bar.ml4w.showHardware", when: { key: "bar.ml4w.enabled", value: true }, label: "Hardware stats", subtext: "Show CPU and memory usage capsule on the bar" },
       { type: "toggle", key: "bar.ml4w.showAppsLabel", when: { key: "bar.ml4w.enabled", value: true }, label: "Apps label", subtext: "Show 'Apps' label beside the launcher icon" },
-      { type: "toggle", key: "bar.ml4w.showTools", when: { key: "bar.ml4w.enabled", value: true }, label: "Theme picker icon", subtext: "Show the quick ML4W theme switcher icon on the bar" },
+      { type: "toggle", key: "bar.ml4w.showTools", when: { key: "bar.ml4w.enabled", value: true }, label: "Layout button", subtext: "Show the quick bar layout switcher icon on the bar" },
       { type: "section", text: "Behaviour" },
       { type: "select", key: "bar.position", label: "Position", subtext: "Which edge of the screen the bar sits on. Omarchy follows Style \u203a Bar \u203a Position", options: [
         { value: "left", label: "Left", icon: "align_horizontal_left" },

@@ -354,11 +354,11 @@ Item {
           }
         }
 
-        // Dynamic secondary slot on Left (holds Workspaces in left-ws/modern, Clock in center-ws)
+        // Dynamic secondary slot on Left (holds Workspaces in left-ws/modern, Clock in center-ws/right-ws)
         Item {
           id: leftSecondarySlot
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: root.layoutMode === "center-ws" ? clockChip.implicitWidth : workspaces.implicitWidth
+          implicitWidth: (root.layoutMode === "center-ws" || root.layoutMode === "right-ws") ? clockChip.implicitWidth : workspaces.implicitWidth
           implicitHeight: root.barH
           visible: implicitWidth > 0
         }
@@ -922,16 +922,17 @@ Item {
           }
         }
 
-        // Clock slot on Right (used when layout === "modern")
+        // Secondary slot on Right (holds Clock in modern, Workspaces in right-ws)
         Item {
           id: rightClockSlot
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: root.layoutMode === "modern" ? clockChip.implicitWidth : 0
+          implicitWidth: root.layoutMode === "modern" ? clockChip.implicitWidth
+            : root.layoutMode === "right-ws" ? workspaces.implicitWidth : 0
           implicitHeight: root.barH
           visible: implicitWidth > 0
         }
 
-        // ML4W Bar Theme Switcher Button (matches ML4W custom/waybarthemes)
+        // Bar Layout Switcher Button (Glass-only style synced with desktop widgets)
         Ml4wSurface {
           id: themeChip
           visible: !!root.ml4wCfg.showTools
@@ -946,7 +947,7 @@ Item {
           MIcon {
             id: themeIcon
             anchors.centerIn: parent
-            text: "palette"
+            text: "dashboard_customize"
             size: Tk.iconSize.medium
             color: root.scope.popout === "barThemes" ? root.theme.moduleAccent : root.theme.moduleInk
             fill: root.scope.popout === "barThemes" ? 1 : 0
@@ -957,12 +958,14 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onEntered: root.host.showTooltip(themeChip, "Theme: " + root.theme.name + "\nLeft: Pick · Right: Next")
+            onEntered: root.host.showTooltip(themeChip, "Bar layout: " + root.layoutMode + "\nLeft: Layout · Right: Cycle · Middle: Settings")
             onExited: root.host.hideTooltip(themeChip)
             onClicked: e => {
               root.host.hideTooltip(themeChip)
               if (e.button === Qt.RightButton) {
-                Config.o.bar.ml4w.theme = BarThemes.nextId(Config.o.bar.ml4w.theme)
+                const order = ["left-ws", "center-ws", "right-ws", "modern"]
+                const idx = order.indexOf(root.layoutMode)
+                Config.o.bar.ml4w.layout = order[(idx + 1) % order.length]
               } else if (e.button === Qt.MiddleButton) {
                 root.host.toggle("settings", "taskbar")
               } else {
@@ -1012,7 +1015,9 @@ Item {
 
   Ml4wWorkspaces {
     id: workspaces
-    parent: root.layoutMode === "center-ws" ? centerSlot : leftSecondarySlot
+    parent: root.layoutMode === "center-ws" ? centerSlot
+      : root.layoutMode === "right-ws" ? rightClockSlot
+      : leftSecondarySlot
     anchors.verticalCenter: parent.verticalCenter
     screen: root.screen
     theme: root.theme
@@ -1021,7 +1026,9 @@ Item {
 
   Ml4wSurface {
     id: clockChip
-    parent: root.layoutMode === "left-ws" ? centerSlot : root.layoutMode === "center-ws" ? leftSecondarySlot : rightClockSlot
+    parent: root.layoutMode === "left-ws" ? centerSlot
+      : (root.layoutMode === "center-ws" || root.layoutMode === "right-ws") ? leftSecondarySlot
+      : rightClockSlot
     anchors.verticalCenter: parent.verticalCenter
     role: "badge"
     badgeKind: "clock"

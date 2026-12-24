@@ -30,18 +30,8 @@ hl.config({
 	},
 })
 
-hl.window_rule({
-	match = {
-		class = "folio",
-	},
-	opacity = "0.7 override 0.7 override",
-})
-hl.window_rule({
-	match = {
-		class = "^org\\.gnome\\.Nautilus$",
-	},
-	opacity = "0.6 override 0.6 override",
-})
+-- Themed app opacity (T3Code, Nautilus, folio, etc.) is managed dynamically
+-- by hypr/glass.lua so dark themes are translucent glass and light themes opaque.
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#animations
 -- Hyper Horizontal Slingshot ("crazy left/right elastic overshoot")
@@ -87,5 +77,5 @@ hl.animation({ leaf = "fadeSwitch", enabled = true, speed = prod(5), bezier = "d
 hl.animation({ leaf = "fadeShadow", enabled = true, speed = prod(5), bezier = "default" })
 hl.animation({ leaf = "fadeDim", enabled = true, speed = prod(5), bezier = "default" })
 
-hl.animation({ leaf = "border", enabled = true, speed = prod(2), bezier = "liner" })
-hl.animation({ leaf = "borderangle", enabled = true, speed = prod(18), bezier = "liner", style = "loop" })
+hl.animation({ leaf = "border", enabled = true, speed = 4, bezier = "liner" })
+hl.animation({ leaf = "borderangle", enabled = true, speed = 45, bezier = "liner", style = "loop" })
