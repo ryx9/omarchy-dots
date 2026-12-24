@@ -95,7 +95,7 @@ local active_grad = {
 local inactive_rgba = string.format("rgba(%06x48)", inactive_col)
 hl.config({
 	general = {
-		border_size = 2,
+		border_size = 3,
 		col = {
 			active_border = active_grad,
 			inactive_border = inactive_rgba,
