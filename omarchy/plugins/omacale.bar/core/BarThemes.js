@@ -96,8 +96,8 @@ function resolve(id, C, layoutOverride) {
   var err = C.m3error
   var white = Qt.rgba(1, 1, 1, 1)
 
-  // Identical base surface & opacity formula as WidgetCard.qml
-  var barAlpha = C.light ? 1.0 : 0.7
+  // Identical base surface & live per-theme opacity formula as WidgetCard.qml
+  var barAlpha = C.light ? 1.0 : C.widgetAlpha
   var baseSurface = C.light
     ? mix(surfLowest, surfHigh, 0.16)
     : mix(surfLowest, surfCont, 0.72)

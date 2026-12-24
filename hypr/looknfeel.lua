@@ -78,4 +78,4 @@ hl.animation({ leaf = "fadeShadow", enabled = true, speed = prod(5), bezier = "d
 hl.animation({ leaf = "fadeDim", enabled = true, speed = prod(5), bezier = "default" })
 
 hl.animation({ leaf = "border", enabled = true, speed = 4, bezier = "liner" })
-hl.animation({ leaf = "borderangle", enabled = true, speed = 45, bezier = "liner", style = "loop" })
+hl.animation({ leaf = "borderangle", enabled = true, speed = 24, bezier = "liner", style = "loop" })

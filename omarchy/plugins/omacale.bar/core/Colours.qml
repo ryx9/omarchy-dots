@@ -27,13 +27,28 @@ QtObject {
   readonly property bool light: omarchy ? themeLight : mode === "light" || (mode !== "dark" && themeLight)
   readonly property string variant: Config.o.appearance.variant
 
-  // Theme-driven opacity: 0.7 translucent chrome on all dark themes,
-  // crisp opaque 1.0 surfaces on all light themes.
+  // Per-theme dynamic opacity: tuned automatically for each dark theme's
+  // luminance & saturation (via 90-theme-opacity.sh), always 1.0 on light.
+  property real darkWidgetAlpha: 0.50
+  readonly property real widgetAlpha: light ? 1.0 : darkWidgetAlpha
   readonly property bool transparent: !light
-  readonly property real trBase: light ? 1.0 : 0.7
-  readonly property real trLayers: light ? 1.0 : 0.7
-  readonly property real baseAlpha: light ? 1.0 : 0.7
-  readonly property real layerAlpha: light ? 1.0 : 0.7
+  readonly property real trBase: widgetAlpha
+  readonly property real trLayers: widgetAlpha
+  readonly property real baseAlpha: widgetAlpha
+  readonly property real layerAlpha: widgetAlpha
+  readonly property FileView themeGlassFile: FileView {
+    path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme-glass.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try {
+        const d = JSON.parse(text() || "{}")
+        if (typeof d.widgetAlpha === "number" && d.widgetAlpha >= 0.15 && d.widgetAlpha <= 1.0)
+          root.darkWidgetAlpha = d.widgetAlpha
+      } catch (e) {}
+    }
+  }
   // Mean luminance of the wallpaper (Caelestia's ImageAnalyser), set by
   // WallLuminance; brightens stacked surfaces under transparency.
   property real wallLuminance: 0
@@ -60,7 +75,10 @@ QtObject {
     blockAllReads: true
     printErrors: false
     onFileChanged: reload()
-    onLoaded: root.themeColors.reload()
+    onLoaded: {
+      root.themeColors.reload()
+      root.themeGlassFile.reload()
+    }
   }
   readonly property FileView themeColors: FileView {
     path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme/colors.toml"

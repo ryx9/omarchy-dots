@@ -42,12 +42,12 @@ Item {
     return Qt.rgba(base.r, base.g, base.b, a)
   }
 
-  // Keep glass cards at 0.7 translucency on dark themes (paired with HyprGlass
-  // contour blur for legibility) and fully opaque 1.0 on all light themes.
+  // Keep glass cards at live per-theme translucency on dark themes (paired
+  // with HyprGlass contour blur) and fully opaque 1.0 on all light themes.
   readonly property color fillColor: {
     if (isMinimal) return "transparent"
     if (isOutline) return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, Colours.light ? 1.0 : 0.16)
-    const a = Colours.light ? 1.0 : 0.7
+    const a = Colours.light ? 1.0 : Colours.widgetAlpha
     return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, a)
   }
 
