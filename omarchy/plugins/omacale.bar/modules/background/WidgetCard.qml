@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Layouts
 import "../.."
 
 // Reusable surface container for Omacale desktop widgets.
@@ -19,6 +20,8 @@ Item {
   property int padX: Math.round(16 * widgetScale)
   property int padY: Math.round(13 * widgetScale)
   property real cornerRadius: Math.round(18 * widgetScale)
+  property int contentSpacing: 0
+  property alias hovered: hoverHandler.hovered
 
   readonly property bool isGlass: widgetStyle === "glass"
   readonly property bool isOutline: widgetStyle === "outline"
@@ -44,8 +47,6 @@ Item {
     const a = isOutline ? 0.10 : Math.max(0.08, Math.min(1, plateOpacity))
     return Qt.rgba(baseSurface.r, baseSurface.g, baseSurface.b, a)
   }
-
-  property bool hovered: hoverHandler.hovered
 
   implicitWidth: inner.implicitWidth + padX * 2
   implicitHeight: inner.implicitHeight + padY * 2
@@ -76,12 +77,16 @@ Item {
     }
   }
 
-  Item {
+  ColumnLayout {
     id: inner
-    anchors.fill: parent
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
     anchors.leftMargin: root.padX
     anchors.rightMargin: root.padX
     anchors.topMargin: root.padY
     anchors.bottomMargin: root.padY
+    spacing: root.contentSpacing
   }
 }

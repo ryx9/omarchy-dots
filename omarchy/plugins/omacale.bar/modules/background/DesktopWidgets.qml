@@ -94,13 +94,6 @@ Item {
     return Qt.formatDate(d, "ddd").toUpperCase()
   }
 
-  function fmtPos(sec) {
-    const s = Math.max(0, Math.floor(sec || 0))
-    const m = Math.floor(s / 60)
-    const r = s % 60
-    return m + ":" + (r < 10 ? "0" : "") + r
-  }
-
   // Active MPRIS player (media card auto-hides when nothing is playing/queued).
   readonly property var player: Sys.player
   readonly property bool showMediaCard: cfg.media && !!player
@@ -111,6 +104,65 @@ Item {
     running: root.showMediaCard && root.mediaPlaying
     repeat: true
     onTriggered: if (root.player) root.player.positionChanged()
+  }
+
+  component VitalRing: RowLayout {
+    id: ring
+    property string label: ""
+    property real value: 0
+    property color ringColor: root.accent
+    property string valueText: Math.round(Math.max(0, Math.min(1, value)) * 100) + "%"
+    property string badge: ""
+
+    Layout.fillWidth: true
+    spacing: Math.round(7 * root.wScale)
+
+    Item {
+      width: Math.round(34 * root.wScale)
+      height: width
+      Layout.preferredWidth: width
+      Layout.preferredHeight: height
+
+      CircularProgress {
+        anchors.fill: parent
+        implicitSize: parent.width
+        value: Math.max(0, Math.min(1, ring.value))
+        strokeWidth: Math.max(2, Math.round(3 * root.wScale))
+        spacing: 0
+        hasEndIndicator: false
+        fgColour: ring.ringColor
+        bgColour: root.trackColor
+      }
+
+      MText {
+        anchors.centerIn: parent
+        text: ring.badge !== ""
+          ? ring.badge
+          : Math.round(Math.max(0, Math.min(1, ring.value)) * 100)
+        font.family: Tk.clock
+        font.pointSize: Math.max(6, Math.round(8 * root.wScale))
+        weight: Font.DemiBold
+        axes: ({})
+        color: root.ink
+      }
+    }
+
+    ColumnLayout {
+      spacing: 0
+      MText {
+        text: ring.label
+        font.pointSize: Math.max(6, Math.round(7.5 * root.wScale))
+        font.letterSpacing: 1.2
+        weight: Font.DemiBold
+        color: root.inkMuted
+      }
+      MText {
+        text: ring.valueText
+        font.pointSize: Math.max(6, Math.round(9.5 * root.wScale))
+        weight: Font.Medium
+        color: root.ink
+      }
+    }
   }
 
   implicitWidth: stack.implicitWidth
@@ -132,159 +184,152 @@ Item {
       shadowOpacity: root.cfg.shadow.opacity
       shadowBlur: root.cfg.shadow.blur
       widgetScale: root.wScale
+      contentSpacing: Math.round(10 * root.wScale)
 
-      ColumnLayout {
-        anchors.fill: parent
+      // Hero row: icon + temperature | city + condition
+      RowLayout {
+        Layout.fillWidth: true
         spacing: Math.round(10 * root.wScale)
 
-        // Hero row: icon + temperature | city + condition
-        RowLayout {
-          Layout.fillWidth: true
-          spacing: Math.round(10 * root.wScale)
+        MIcon {
+          text: Sys.weatherIcon || "cloud"
+          fill: 1
+          size: Math.round(30 * root.wScale)
+          color: root.accent
+          Layout.alignment: Qt.AlignVCenter
+        }
 
-          MIcon {
-            text: Sys.weatherIcon || "cloud"
-            fill: 1
-            size: Math.round(30 * root.wScale)
-            color: root.accent
-            Layout.alignment: Qt.AlignVCenter
-          }
+        MText {
+          text: Sys.temp
+          font.family: Tk.clock
+          font.pointSize: Math.max(10, Math.round(24 * root.wScale))
+          weight: Font.DemiBold
+          axes: ({})
+          color: root.ink
+          Layout.alignment: Qt.AlignVCenter
+          animate: true
+        }
+
+        Item { Layout.fillWidth: true }
+
+        ColumnLayout {
+          spacing: Math.round(1 * root.wScale)
+          Layout.alignment: Qt.AlignVCenter
 
           MText {
-            text: Sys.temp
-            font.family: Tk.clock
-            font.pointSize: Math.max(10, Math.round(24 * root.wScale))
+            Layout.alignment: Qt.AlignRight
+            text: (Sys.city || "LOCAL").toUpperCase()
+            font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
+            font.letterSpacing: 1.8
             weight: Font.DemiBold
-            axes: ({})
-            color: root.ink
-            Layout.alignment: Qt.AlignVCenter
-            animate: true
+            color: root.accentAlt
           }
-
-          Item { Layout.fillWidth: true }
-
-          ColumnLayout {
-            spacing: Math.round(1 * root.wScale)
-            Layout.alignment: Qt.AlignVCenter
-
-            MText {
-              Layout.alignment: Qt.AlignRight
-              text: (Sys.city || "LOCAL").toUpperCase()
-              font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
-              font.letterSpacing: 1.8
-              weight: Font.DemiBold
-              color: root.accentAlt
-            }
-            MText {
-              Layout.alignment: Qt.AlignRight
-              text: Sys.weatherDesc || "Weather"
-              font.pointSize: Math.max(7, Math.round(10.5 * root.wScale))
-              color: root.inkMuted
-              elide: Text.ElideRight
-            }
+          MText {
+            Layout.alignment: Qt.AlignRight
+            text: Sys.weatherDesc || "Weather"
+            font.pointSize: Math.max(7, Math.round(10.5 * root.wScale))
+            color: root.inkMuted
+            elide: Text.ElideRight
           }
         }
+      }
 
-        // Subtle divider
-        Rectangle {
-          Layout.fillWidth: true
-          height: 1
-          color: root.hairline
-        }
+      // Subtle divider
+      Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: root.hairline
+      }
 
-        // Quiet metadata row: feels like · humidity · sunset
+      // Quiet metadata row: feels like · humidity · sunset
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(8 * root.wScale)
+
         RowLayout {
-          Layout.fillWidth: true
-          spacing: Math.round(8 * root.wScale)
-
-          RowLayout {
-            spacing: Math.round(3 * root.wScale)
-            MIcon { text: "thermostat"; size: Math.round(12 * root.wScale); color: root.inkMuted; opacity: 0.8 }
-            MText {
-              text: "Feels " + Sys.feelsLike
-              font.pointSize: Math.max(6, Math.round(9 * root.wScale))
-              color: root.inkMuted
-            }
-          }
-
-          Item { Layout.fillWidth: true }
-
-          RowLayout {
-            spacing: Math.round(3 * root.wScale)
-            visible: Sys.humidity > 0
-            MIcon { text: "water_drop"; size: Math.round(12 * root.wScale); color: root.inkMuted; opacity: 0.8 }
-            MText {
-              text: Sys.humidity + "%"
-              font.pointSize: Math.max(6, Math.round(9 * root.wScale))
-              color: root.inkMuted
-            }
-          }
-
-          Item { Layout.fillWidth: true; visible: !!Sys.sunsetIso }
-
-          RowLayout {
-            spacing: Math.round(3 * root.wScale)
-            visible: !!Sys.sunsetIso
-            MIcon { text: "wb_twilight"; size: Math.round(12 * root.wScale); color: root.accentWarm; opacity: 0.85 }
-            MText {
-              text: Sys.sunset
-              font.pointSize: Math.max(6, Math.round(9 * root.wScale))
-              color: root.inkMuted
-            }
+          spacing: Math.round(3 * root.wScale)
+          MIcon { text: "thermostat"; size: Math.round(12 * root.wScale); color: root.inkMuted; opacity: 0.8 }
+          MText {
+            text: "Feels " + Sys.feelsLike
+            font.pointSize: Math.max(6, Math.round(9 * root.wScale))
+            color: root.inkMuted
           }
         }
 
-        // Compact 3-day outlook (only shown once forecast arrives)
+        Item { Layout.fillWidth: true }
+
         RowLayout {
-          Layout.fillWidth: true
-          spacing: Math.round(6 * root.wScale)
-          visible: Sys.forecast && Sys.forecast.length >= 4
+          spacing: Math.round(3 * root.wScale)
+          visible: Sys.humidity > 0
+          MIcon { text: "water_drop"; size: Math.round(12 * root.wScale); color: root.inkMuted; opacity: 0.8 }
+          MText {
+            text: Sys.humidity + "%"
+            font.pointSize: Math.max(6, Math.round(9 * root.wScale))
+            color: root.inkMuted
+          }
+        }
 
-          Repeater {
-            model: Sys.forecast && Sys.forecast.length >= 4 ? Sys.forecast.slice(1, 4) : []
-            delegate: Rectangle {
-              required property var modelData
-              Layout.fillWidth: true
-              implicitHeight: dayRow.implicitHeight + Math.round(8 * root.wScale)
-              radius: Math.round(10 * root.wScale)
-              color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, Colours.light ? 0.045 : 0.06)
+        Item { Layout.fillWidth: true; visible: !!Sys.sunsetIso }
 
-              RowLayout {
-                id: dayRow
-                anchors.centerIn: parent
-                spacing: Math.round(4 * root.wScale)
+        RowLayout {
+          spacing: Math.round(3 * root.wScale)
+          visible: !!Sys.sunsetIso
+          MIcon { text: "wb_twilight"; size: Math.round(12 * root.wScale); color: root.accentWarm; opacity: 0.85 }
+          MText {
+            text: Sys.sunset
+            font.pointSize: Math.max(6, Math.round(9 * root.wScale))
+            color: root.inkMuted
+          }
+        }
+      }
 
-                MText {
-                  text: root.dayAbbrev(modelData.date)
-                  font.pointSize: Math.max(6, Math.round(8 * root.wScale))
-                  font.letterSpacing: 0.8
-                  weight: Font.Medium
-                  color: root.inkMuted
-                }
-                MIcon {
-                  text: Sys.weatherIconFor(modelData.code, 1)
-                  size: Math.round(13 * root.wScale)
-                  color: root.accent
-                }
-                MText {
-                  text: Math.round(modelData.max) + "°"
-                  font.family: Tk.clock
-                  font.pointSize: Math.max(6, Math.round(9 * root.wScale))
-                  weight: Font.Medium
-                  axes: ({})
-                  color: root.ink
-                }
+      // Compact 3-day outlook (only shown once forecast arrives)
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(6 * root.wScale)
+        visible: Sys.forecast && Sys.forecast.length >= 4
+
+        Repeater {
+          model: Sys.forecast && Sys.forecast.length >= 4 ? Sys.forecast.slice(1, 4) : []
+          delegate: Rectangle {
+            required property var modelData
+            Layout.fillWidth: true
+            implicitHeight: dayRow.implicitHeight + Math.round(8 * root.wScale)
+            radius: Math.round(10 * root.wScale)
+            color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, Colours.light ? 0.045 : 0.06)
+
+            RowLayout {
+              id: dayRow
+              anchors.centerIn: parent
+              spacing: Math.round(4 * root.wScale)
+
+              MText {
+                text: root.dayAbbrev(modelData.date)
+                font.pointSize: Math.max(6, Math.round(8 * root.wScale))
+                font.letterSpacing: 0.8
+                weight: Font.Medium
+                color: root.inkMuted
+              }
+              MIcon {
+                text: Sys.weatherIconFor(modelData.code, 1)
+                size: Math.round(13 * root.wScale)
+                color: root.accent
+              }
+              MText {
+                text: Math.round(modelData.max) + "°"
+                font.family: Tk.clock
+                font.pointSize: Math.max(6, Math.round(9 * root.wScale))
+                weight: Font.Medium
+                axes: ({})
+                color: root.ink
               }
             }
           }
         }
       }
 
-      // Click weather card to refresh forecast manually.
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: if (!Sys.weatherProbe.running) Sys.weatherProbe.running = true
+      TapHandler {
+        onTapped: if (!Sys.weatherProbe.running) Sys.weatherProbe.running = true
       }
     }
 
@@ -299,133 +344,75 @@ Item {
       shadowOpacity: root.cfg.shadow.opacity
       shadowBlur: root.cfg.shadow.blur
       widgetScale: root.wScale
+      contentSpacing: Math.round(10 * root.wScale)
 
-      component VitalRing: RowLayout {
-        property string label: ""
-        property real value: 0
-        property color ringColor: root.accent
-        property string valueText: Math.round(Math.max(0, Math.min(1, value)) * 100) + "%"
-        property string badge: ""
-
+      RowLayout {
         Layout.fillWidth: true
-        spacing: Math.round(7 * root.wScale)
+        spacing: Math.round(6 * root.wScale)
 
-        Item {
-          width: Math.round(34 * root.wScale)
-          height: width
-
-          CircularProgress {
-            anchors.fill: parent
-            implicitSize: parent.width
-            value: Math.max(0, Math.min(1, parent.parent.value))
-            strokeWidth: Math.max(2, Math.round(3 * root.wScale))
-            spacing: 0
-            hasEndIndicator: false
-            fgColour: parent.parent.ringColor
-            bgColour: root.trackColor
-          }
-
-          MText {
-            anchors.centerIn: parent
-            text: parent.parent.badge !== ""
-              ? parent.parent.badge
-              : Math.round(Math.max(0, Math.min(1, parent.parent.value)) * 100)
-            font.family: Tk.clock
-            font.pointSize: Math.max(6, Math.round(8 * root.wScale))
-            weight: Font.DemiBold
-            axes: ({})
-            color: root.ink
-          }
+        VitalRing {
+          label: "CPU"
+          value: Sys.cpu
+          ringColor: Sys.cpu > 0.85 ? Colours.m3error : root.accent
+          valueText: Sys.cpuTemp > 0 ? Math.round(Sys.cpuTemp) + "°" : Math.round(Sys.cpu * 100) + "%"
         }
 
-        ColumnLayout {
-          spacing: 0
-          MText {
-            text: parent.label
-            font.pointSize: Math.max(6, Math.round(7.5 * root.wScale))
-            font.letterSpacing: 1.2
-            weight: Font.DemiBold
-            color: root.inkMuted
+        VitalRing {
+          label: "MEM"
+          value: Sys.mem
+          ringColor: Sys.mem > 0.85 ? Colours.m3error : root.accentAlt
+          valueText: Sys.memTotalGb > 0 ? Sys.memUsedGb.toFixed(1) + "G" : Math.round(Sys.mem * 100) + "%"
+        }
+
+        VitalRing {
+          label: root.hasBattery ? "BAT" : "DSK"
+          value: root.hasBattery ? root.batDev.percentage : Sys.disk
+          ringColor: {
+            if (root.hasBattery) {
+              if (root.batCharging) return root.accent
+              return root.batDev.percentage < 0.2 ? Colours.m3error : root.accentWarm
+            }
+            return Sys.disk > 0.88 ? Colours.m3error : root.accentWarm
           }
-          MText {
-            text: parent.valueText
-            font.pointSize: Math.max(6, Math.round(9.5 * root.wScale))
-            weight: Font.Medium
-            color: root.ink
-          }
+          valueText: root.hasBattery
+            ? (root.batCharging ? "Chg" : "Bat")
+            : Math.round(Sys.disk * 100) + "%"
         }
       }
 
-      ColumnLayout {
-        anchors.fill: parent
-        spacing: Math.round(10 * root.wScale)
+      Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: root.hairline
+      }
 
-        RowLayout {
-          Layout.fillWidth: true
-          spacing: Math.round(6 * root.wScale)
-
-          VitalRing {
-            label: "CPU"
-            value: Sys.cpu
-            ringColor: Sys.cpu > 0.85 ? Colours.m3error : root.accent
-            valueText: Sys.cpuTemp > 0 ? Math.round(Sys.cpuTemp) + "°" : Math.round(Sys.cpu * 100) + "%"
-          }
-
-          VitalRing {
-            label: "MEM"
-            value: Sys.mem
-            ringColor: Sys.mem > 0.85 ? Colours.m3error : root.accentAlt
-            valueText: Sys.memTotalGb > 0 ? Sys.memUsedGb.toFixed(1) + "G" : Math.round(Sys.mem * 100) + "%"
-          }
-
-          VitalRing {
-            label: root.hasBattery ? "BAT" : "DSK"
-            value: root.hasBattery ? root.batDev.percentage : Sys.disk
-            ringColor: {
-              if (root.hasBattery) {
-                if (root.batCharging) return root.accent
-                return root.batDev.percentage < 0.2 ? Colours.m3error : root.accentWarm
-              }
-              return Sys.disk > 0.88 ? Colours.m3error : root.accentWarm
-            }
-            valueText: root.hasBattery
-              ? (root.batCharging ? "Chg" : "Bat")
-              : Math.round(Sys.disk * 100) + "%"
-          }
-        }
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(6 * root.wScale)
 
         Rectangle {
-          Layout.fillWidth: true
-          height: 1
-          color: root.hairline
+          width: Math.round(5 * root.wScale)
+          height: width
+          radius: width / 2
+          color: root.accent
+          opacity: 0.85
         }
 
-        RowLayout {
-          Layout.fillWidth: true
-          spacing: Math.round(6 * root.wScale)
+        MText {
+          text: "up " + root.shortUptime
+          font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
+          color: root.inkMuted
+        }
 
-          Rectangle {
-            width: Math.round(5 * root.wScale)
-            height: width
-            radius: width / 2
-            color: root.accent
-            opacity: 0.85
-          }
+        Item { Layout.fillWidth: true }
 
-          MText {
-            text: "up " + root.shortUptime
-            font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
-            color: root.inkMuted
-          }
-
-          Item { Layout.fillWidth: true }
-
-          MText {
-            text: (Sys.downSpeed > 1024 ? "↓ " + Sys.fmtBytes(Sys.downSpeed, true) : (Sys.wifi && Sys.ssid ? Sys.ssid : (Sys.ethernet ? "Ethernet" : "Offline")))
-            font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
-            color: root.inkMuted
-            elide: Text.ElideRight
-          }
+        MText {
+          text: Sys.downSpeed > 1024
+            ? "↓ " + Sys.fmtBytes(Sys.downSpeed, true)
+            : (Sys.wifi && Sys.ssid ? Sys.ssid : (Sys.ethernet ? "Ethernet" : "Offline"))
+          font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
+          color: root.inkMuted
+          elide: Text.ElideRight
         }
       }
     }
@@ -442,127 +429,123 @@ Item {
       shadowBlur: root.cfg.shadow.blur
       widgetScale: root.wScale
       padY: Math.round(11 * root.wScale)
+      contentSpacing: Math.round(9 * root.wScale)
 
-      ColumnLayout {
-        anchors.fill: parent
-        spacing: Math.round(9 * root.wScale)
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(10 * root.wScale)
 
-        RowLayout {
+        CoverArt {
+          width: Math.round(40 * root.wScale)
+          height: width
+          Layout.preferredWidth: width
+          Layout.preferredHeight: height
+          source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+          playing: root.mediaPlaying
+          shapeName: "cookie12"
+        }
+
+        ColumnLayout {
           Layout.fillWidth: true
-          spacing: Math.round(10 * root.wScale)
+          spacing: Math.round(1 * root.wScale)
 
-          CoverArt {
-            width: Math.round(40 * root.wScale)
-            height: width
-            Layout.preferredWidth: width
-            Layout.preferredHeight: height
-            source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
-            playing: root.mediaPlaying
-            shapeName: "cookie12"
-          }
-
-          ColumnLayout {
+          MText {
             Layout.fillWidth: true
-            spacing: Math.round(1 * root.wScale)
-
-            MText {
-              Layout.fillWidth: true
-              text: root.player && root.player.trackTitle ? root.player.trackTitle : Sys.playerName(root.player)
-              font.pointSize: Math.max(7, Math.round(10.5 * root.wScale))
-              weight: Font.DemiBold
-              color: root.ink
-              elide: Text.ElideRight
-              animate: true
-            }
-            MText {
-              Layout.fillWidth: true
-              text: root.player && root.player.trackArtist ? root.player.trackArtist : Sys.playerName(root.player)
-              font.pointSize: Math.max(6, Math.round(9 * root.wScale))
-              color: root.inkMuted
-              elide: Text.ElideRight
-              animate: true
-            }
+            text: root.player && root.player.trackTitle ? root.player.trackTitle : Sys.playerName(root.player)
+            font.pointSize: Math.max(7, Math.round(10.5 * root.wScale))
+            weight: Font.DemiBold
+            color: root.ink
+            elide: Text.ElideRight
+            animate: true
           }
-
-          // Compact inline transport controls
-          RowLayout {
-            spacing: Math.round(2 * root.wScale)
-
-            Item {
-              width: Math.round(22 * root.wScale); height: width
-              MIcon {
-                anchors.centerIn: parent
-                text: "skip_previous"
-                size: Math.round(16 * root.wScale)
-                color: prevMa.containsMouse ? root.accent : root.inkMuted
-              }
-              MouseArea {
-                id: prevMa
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
-              }
-            }
-
-            Rectangle {
-              width: Math.round(26 * root.wScale); height: width
-              radius: width / 2
-              color: playMa.containsMouse ? root.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.16 : 0.22)
-              Behavior on color { CAnim {} }
-
-              MIcon {
-                anchors.centerIn: parent
-                text: root.mediaPlaying ? "pause" : "play_arrow"
-                fill: 1
-                size: Math.round(16 * root.wScale)
-                color: playMa.containsMouse ? Colours.m3onPrimary : root.accent
-              }
-              MouseArea {
-                id: playMa
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
-              }
-            }
-
-            Item {
-              width: Math.round(22 * root.wScale); height: width
-              MIcon {
-                anchors.centerIn: parent
-                text: "skip_next"
-                size: Math.round(16 * root.wScale)
-                color: nextMa.containsMouse ? root.accent : root.inkMuted
-              }
-              MouseArea {
-                id: nextMa
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: if (root.player && root.player.canGoNext) root.player.next()
-              }
-            }
+          MText {
+            Layout.fillWidth: true
+            text: root.player && root.player.trackArtist ? root.player.trackArtist : Sys.playerName(root.player)
+            font.pointSize: Math.max(6, Math.round(9 * root.wScale))
+            color: root.inkMuted
+            elide: Text.ElideRight
+            animate: true
           }
         }
 
-        // Hairline seek progress
-        Rectangle {
-          readonly property real len: root.player ? root.player.length : 0
-          readonly property real ratio: len > 0 ? Math.max(0, Math.min(1, root.player.position / len)) : 0
-          visible: len > 0
-          Layout.fillWidth: true
-          height: Math.max(2, Math.round(2.5 * root.wScale))
-          radius: height / 2
-          color: root.trackColor
+        // Compact inline transport controls
+        RowLayout {
+          spacing: Math.round(2 * root.wScale)
+
+          Item {
+            width: Math.round(22 * root.wScale); height: width
+            MIcon {
+              anchors.centerIn: parent
+              text: "skip_previous"
+              size: Math.round(16 * root.wScale)
+              color: prevMa.containsMouse ? root.accent : root.inkMuted
+            }
+            MouseArea {
+              id: prevMa
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
+            }
+          }
 
           Rectangle {
-            width: parent.width * parent.ratio
-            height: parent.height
-            radius: parent.radius
-            color: root.accent
-            Behavior on width { Anim { type: "standardSmall" } }
+            width: Math.round(26 * root.wScale); height: width
+            radius: width / 2
+            color: playMa.containsMouse ? root.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.16 : 0.22)
+            Behavior on color { CAnim {} }
+
+            MIcon {
+              anchors.centerIn: parent
+              text: root.mediaPlaying ? "pause" : "play_arrow"
+              fill: 1
+              size: Math.round(16 * root.wScale)
+              color: playMa.containsMouse ? Colours.m3onPrimary : root.accent
+            }
+            MouseArea {
+              id: playMa
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
+            }
           }
+
+          Item {
+            width: Math.round(22 * root.wScale); height: width
+            MIcon {
+              anchors.centerIn: parent
+              text: "skip_next"
+              size: Math.round(16 * root.wScale)
+              color: nextMa.containsMouse ? root.accent : root.inkMuted
+            }
+            MouseArea {
+              id: nextMa
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: if (root.player && root.player.canGoNext) root.player.next()
+            }
+          }
+        }
+      }
+
+      // Hairline seek progress
+      Rectangle {
+        readonly property real len: root.player ? root.player.length : 0
+        readonly property real ratio: len > 0 ? Math.max(0, Math.min(1, root.player.position / len)) : 0
+        visible: len > 0
+        Layout.fillWidth: true
+        height: Math.max(2, Math.round(2.5 * root.wScale))
+        radius: height / 2
+        color: root.trackColor
+
+        Rectangle {
+          width: parent.width * parent.ratio
+          height: parent.height
+          radius: parent.radius
+          color: root.accent
+          Behavior on width { Anim { type: "standardSmall" } }
         }
       }
     }
