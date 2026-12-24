@@ -94,6 +94,51 @@ Scope {
     }
   }
 
+  // ------------------------------------------------------------ widgets
+  readonly property bool widgetsAny: !!(root.cfg.widgets.enabled && (root.cfg.widgets.weather || root.cfg.widgets.vitals || root.cfg.widgets.media))
+  readonly property int widgetsPad: Math.round(14 * Math.max(0.6, Math.min(1.5, root.cfg.widgets.scale)))
+  readonly property int widgetsMargin: Math.max(18, Math.round(Tk.padding.extraLargeIncreased * 0.9))
+
+  LazyLoader {
+    id: widgetsLoader
+    active: root.widgetsAny
+
+    PanelWindow {
+      id: widgetsWin
+
+      readonly property string pos: root.cfg.widgets.position
+      readonly property bool atTop: pos.indexOf("top") === 0
+      readonly property bool atBottom: pos.indexOf("bottom") === 0
+      readonly property bool atLeft: pos.endsWith("left")
+      readonly property bool atRight: pos.endsWith("right")
+
+      screen: root.screen
+      color: "transparent"
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.namespace: "omacale-widgets"
+      WlrLayershell.layer: WlrLayer.Bottom
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      mask: Region { item: widgetsItem }
+
+      anchors { top: widgetsWin.atTop; bottom: widgetsWin.atBottom; left: widgetsWin.atLeft; right: widgetsWin.atRight }
+      margins {
+        top: root.widgetsMargin - root.widgetsPad + (root.barPos === "top" ? root.barExtra : 0)
+        bottom: root.widgetsMargin - root.widgetsPad + (root.barPos === "bottom" ? root.barExtra : 0)
+        left: root.widgetsMargin - root.widgetsPad + (root.barPos === "left" ? root.barExtra : 0)
+        right: root.widgetsMargin - root.widgetsPad + (root.barPos === "right" ? root.barExtra : 0)
+      }
+
+      implicitWidth: Math.ceil(widgetsItem.implicitWidth) + root.widgetsPad * 2
+      implicitHeight: Math.ceil(widgetsItem.implicitHeight) + root.widgetsPad * 2
+
+      DesktopWidgets {
+        id: widgetsItem
+        anchors.fill: parent
+        anchors.margins: root.widgetsPad
+      }
+    }
+  }
+
   // ------------------------------------------------------- visualiser
   // Caelestia Visualiser.shouldBeActive: with auto-hide, only while every
   // window on the monitor's workspace floats (an empty one included).

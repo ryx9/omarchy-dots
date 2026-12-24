@@ -526,29 +526,36 @@ Item {
   readonly property var clockCfg: Config.o.background.desktopClock
   readonly property bool clockBlur: clockCfg.background.enabled && clockCfg.background.blur
   readonly property real clockIgnoreAlpha: Math.max(0, clockCfg.background.opacity - 0.05)
+  readonly property var widgetsCfg: Config.o.background.widgets
+  readonly property bool widgetsBlur: widgetsCfg.enabled && widgetsCfg.style === "glass" && widgetsCfg.background.blur
+  readonly property real widgetsIgnoreAlpha: Math.max(0, Math.min(0.9, widgetsCfg.background.opacity - 0.08))
   readonly property bool visBlur: Config.o.background.visualiser.blur
   function applyDesktopBlur() {
     Quickshell.execDetached(["hyprctl", "eval",
       'hl.layer_rule({ match = { namespace = "^omacale-clock$" }, blur = ' + (clockBlur ? "true" : "false") +
       ', ignore_alpha = ' + clockIgnoreAlpha.toFixed(2) + ' }); ' +
+      'hl.layer_rule({ match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetsBlur ? "true" : "false") +
+      ', ignore_alpha = ' + widgetsIgnoreAlpha.toFixed(2) + ' }); ' +
       'hl.layer_rule({ match = { namespace = "^omacale-visualiser$" }, blur = ' + (visBlur ? "true" : "false") +
       ', ignore_alpha = 0.5 })'])
   }
   onClockBlurChanged: applyDesktopBlur()
   onClockIgnoreAlphaChanged: if (clockBlur) applyDesktopBlur()
+  onWidgetsBlurChanged: applyDesktopBlur()
+  onWidgetsIgnoreAlphaChanged: if (widgetsBlur) applyDesktopBlur()
   onVisBlurChanged: applyDesktopBlur()
 
   Component.onCompleted: {
     thirdPartyPlugins = collectedPlugins
     if (blur) applyBlur()
-    if (clockBlur || visBlur) applyDesktopBlur()
+    if (clockBlur || widgetsBlur || visBlur) applyDesktopBlur()
   }
   Connections {
     target: Hyprland
     function onRawEvent(e) {
       if (e.name !== "configreloaded") return
       if (root.blur) root.applyBlur()
-      if (root.clockBlur || root.visBlur) root.applyDesktopBlur()
+      if (root.clockBlur || root.widgetsBlur || root.visBlur) root.applyDesktopBlur()
     }
   }
 

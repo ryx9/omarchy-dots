@@ -80,6 +80,12 @@ var values = {
       background: { enabled: false, opacity: 0.7, blur: true },
       shadow: { enabled: true, opacity: 0.7, blur: 0.4 }
     },
+    widgets: {
+      enabled: true, position: "top-right", scale: 1.0, style: "glass",
+      weather: true, vitals: true, media: true,
+      background: { opacity: 0.52, blur: true },
+      shadow: { enabled: true, opacity: 0.16, blur: 0.35 }
+    },
     visualiser: { enabled: false, autoHide: true, blur: false, rounding: 1, spacing: 1 }
   },
   general: { clock24: true, weatherLocation: "", units: "metric" },

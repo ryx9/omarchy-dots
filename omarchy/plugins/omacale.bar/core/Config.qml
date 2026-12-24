@@ -286,6 +286,24 @@ QtObject {
             property real blur: 0.4
           }
         }
+        property JsonObject widgets: JsonObject {
+          property bool enabled: true
+          property string position: "top-right"
+          property real scale: 1.0
+          property string style: "glass"
+          property bool weather: true
+          property bool vitals: true
+          property bool media: true
+          property JsonObject background: JsonObject {
+            property real opacity: 0.52
+            property bool blur: true
+          }
+          property JsonObject shadow: JsonObject {
+            property bool enabled: true
+            property real opacity: 0.16
+            property real blur: 0.35
+          }
+        }
         property JsonObject visualiser: JsonObject {
           property bool enabled: false
           property bool autoHide: true

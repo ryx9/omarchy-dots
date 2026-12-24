@@ -444,6 +444,26 @@ var subpages = {
       { type: "toggle", key: "background.desktopClock.shadow.enabled", when: { key: "background.desktopClock.enabled", value: true }, label: "Shadow", subtext: "A soft drop shadow under the clock" },
       { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "section", text: "Desktop widgets" },
+      { type: "toggle", key: "background.widgets.enabled", label: "Desktop widgets", subtext: "Weather, system vitals, and now-playing cards on the wallpaper" },
+      { type: "toggle", key: "background.widgets.weather", when: { key: "background.widgets.enabled", value: true }, label: "Weather card", subtext: "Current temperature, metadata, and 3-day outlook" },
+      { type: "toggle", key: "background.widgets.vitals", when: { key: "background.widgets.enabled", value: true }, label: "System vitals", subtext: "Compact CPU, memory, and battery/disk rings" },
+      { type: "toggle", key: "background.widgets.media", when: { key: "background.widgets.enabled", value: true }, label: "Now playing", subtext: "Interactive media card (auto-hides when idle)" },
+      { type: "select", key: "background.widgets.style", when: { key: "background.widgets.enabled", value: true }, label: "Surface style", subtext: "Card appearance adapting live to your theme", options: [
+        { value: "glass", label: "Glass", icon: "blur_on" },
+        { value: "outline", label: "Outline", icon: "crop_square" },
+        { value: "minimal", label: "Minimal", icon: "text_fields" }
+      ] },
+      { type: "select", key: "background.widgets.position", when: { key: "background.widgets.enabled", value: true }, label: "Position", subtext: "Corner where the widget stack sits", options: [
+        { value: "top-right", label: "Top right", icon: "north_east" },
+        { value: "top-left", label: "Top left", icon: "north_west" },
+        { value: "bottom-right", label: "Bottom right", icon: "south_east" },
+        { value: "bottom-left", label: "Bottom left", icon: "south_west" }
+      ] },
+      { type: "slider", key: "background.widgets.scale", when: { key: "background.widgets.enabled", value: true }, label: "Scale", icon: "aspect_ratio", from: 0.6, to: 1.5, step: 0.05, unit: "x" },
+      { type: "slider", key: "background.widgets.background.opacity", when: { key: "background.widgets.enabled", value: true }, label: "Glass opacity", icon: "opacity", from: 0.1, to: 1, step: 0.02, unit: "%" },
+      { type: "toggle", key: "background.widgets.background.blur", when: { key: "background.widgets.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind glass cards" },
+      { type: "toggle", key: "background.widgets.shadow.enabled", when: { key: "background.widgets.enabled", value: true }, label: "Shadow", subtext: "Soft elevation shadow under widget cards" },
       { type: "section", text: "Audio visualiser" },
       { type: "toggle", key: "background.visualiser.enabled", label: "Audio visualiser", subtext: "Bars rising from the bottom of the wallpaper (needs cava)" },
       { type: "toggle", key: "background.visualiser.autoHide", when: { key: "background.visualiser.enabled", value: true }, label: "Auto-hide", subtext: "Only show it while no tiled window covers the desktop" },
