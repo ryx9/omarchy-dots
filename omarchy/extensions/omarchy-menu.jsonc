@@ -1,0 +1,12 @@
+{
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // IDs are object keys. The parent is inferred from the dotted id, so
+  // "personal.notes" appears under "personal", and "personal" appears on the
+  // root menu. Reuse an existing id to override/extend it.
+  "system.session-save": {"icon":"󰆓","label":"Save Session","description":"Save open windows and tmux state for next boot","action":"$HOME/.local/bin/omarchy-session-save --quiet && omarchy-notification-send 'Session saved' 'Your windows will be restored on next boot'"},
+  "system.reboot": {"icon":"󰜉","label":"Reboot","alt":"system.firmware","action":"$HOME/.local/bin/omarchy-smart-poweroff reboot"},
+  "system.firmware": {"icon":"󰘚","label":"Reboot to BIOS","description":"Restart into the UEFI firmware setup","when":"[[ -d /sys/firmware/efi ]]","action":"$HOME/.local/bin/omarchy-smart-poweroff firmware"},
+  "system.shutdown": {"icon":"󰐥","label":"Shutdown","description":"Smart hibernate with safety-net session save (Alt: cold shutdown)","alt":"system.poweroff","action":"$HOME/.local/bin/omarchy-smart-poweroff hibernate"},
+  "system.poweroff": {"icon":"󰐥","label":"Power Off (Cold)","description":"Save open windows and power off without hibernating","action":"$HOME/.local/bin/omarchy-smart-poweroff cold"}
+}
