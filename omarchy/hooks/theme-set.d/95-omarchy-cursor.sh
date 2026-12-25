@@ -5,4 +5,4 @@
 BUILDER="$HOME/.config/omarchy/bin/omarchy-build-cursor"
 [[ -x "$BUILDER" ]] || exit 0
 
-exec "$BUILDER" --apply --size 28
+exec "$BUILDER" --apply --size 32

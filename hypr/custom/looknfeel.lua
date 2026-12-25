@@ -2,9 +2,9 @@
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#general
 hl.env("XCURSOR_THEME", "Omarchy-Sculpt")
-hl.env("XCURSOR_SIZE", "28")
+hl.env("XCURSOR_SIZE", "32")
 hl.env("HYPRCURSOR_THEME", "Omarchy-Sculpt")
-hl.env("HYPRCURSOR_SIZE", "28")
+hl.env("HYPRCURSOR_SIZE", "32")
 hl.config({
 	general = {
 		gaps_in = 5,

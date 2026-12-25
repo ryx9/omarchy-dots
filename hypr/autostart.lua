@@ -14,7 +14,7 @@ local function launch_delayed(delay_sec, check_cmd, launch_cmd, nice_level)
 end
 
 -- Immediate (t=0): cursor, liquid-glass & dynamic-cursor plugins, and Kotodama watcher.
-o.launch_on_start("hyprctl setcursor Omarchy-Sculpt 28")
+o.launch_on_start("hyprctl setcursor Omarchy-Sculpt 32")
 o.exec_on_start(
 	"sh -c '[ -f \"$HOME/.local/share/hyprglass/hyprglass.so\" ] && ! hyprctl plugin list 2>/dev/null | grep -q hyprglass && hyprctl plugin load \"$HOME/.local/share/hyprglass/hyprglass.so\"'"
 )

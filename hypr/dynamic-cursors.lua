@@ -14,23 +14,23 @@ hl.config({
 			mode = "tilt",
 			threshold = 2,
 
-			-- Refined, subtle velocity lean (not exaggerated)
+			-- Responsive, refined velocity lean
 			tilt = {
-				limit = 4200,
+				limit = 3400,
 				activation = "negative_quadratic",
-				window = 95,
+				window = 75,
 				full = 28,
 			},
 
-			-- Shake mouse to enlarge cursor smoothly (vector-rendered via hyprcursor)
+			-- Trigger shake-to-find earlier with a light flick, crisp ramp, quick settle
 			shake = {
 				enabled = true,
-				threshold = 5.5,
-				base = 3.2,
-				speed = 3.0,
-				influence = 0.0,
+				threshold = 3.8,
+				base = 3.0,
+				speed = 4.5,
+				influence = 0.25,
 				limit = 4.5,
-				timeout = 1100,
+				timeout = 850,
 				effects = false,
 				ipc = false,
 			},
