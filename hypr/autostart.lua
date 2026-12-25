@@ -13,10 +13,13 @@ local function launch_delayed(delay_sec, check_cmd, launch_cmd, nice_level)
 	))
 end
 
--- Immediate (t=0): cursor, liquid-glass plugin, and Kotodama clipboard watcher.
-o.launch_on_start("hyprctl setcursor Bibata-Modern-Classic 24")
+-- Immediate (t=0): cursor, liquid-glass & dynamic-cursor plugins, and Kotodama watcher.
+o.launch_on_start("hyprctl setcursor Omarchy-Sculpt 28")
 o.exec_on_start(
 	"sh -c '[ -f \"$HOME/.local/share/hyprglass/hyprglass.so\" ] && ! hyprctl plugin list 2>/dev/null | grep -q hyprglass && hyprctl plugin load \"$HOME/.local/share/hyprglass/hyprglass.so\"'"
+)
+o.exec_on_start(
+	"sh -c '[ -f \"$HOME/.local/share/hypr-dynamic-cursors/dynamic-cursors.so\" ] && ! hyprctl plugin list 2>/dev/null | grep -q dynamic-cursors && hyprctl plugin load \"$HOME/.local/share/hypr-dynamic-cursors/dynamic-cursors.so\"'"
 )
 
 -- BEGIN KOTODAMA CLIPHIST WATCHER

@@ -35,3 +35,6 @@ require("hypr.custom.windowrules")
 
 -- Liquid-glass blur plugin (no-op if the plugin binary isn't installed).
 pcall(require, "hypr.glass")
+
+-- Dynamic cursor tilt & shake-to-find plugin (no-op if not loaded).
+pcall(require, "hypr.dynamic-cursors")

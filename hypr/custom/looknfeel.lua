@@ -1,8 +1,10 @@
 -- Personal Hyprland look'n'feel overrides (loaded from hypr/looknfeel.lua).
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#general
-hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
-hl.env("XCURSOR_SIZE", "24")
+hl.env("XCURSOR_THEME", "Omarchy-Sculpt")
+hl.env("XCURSOR_SIZE", "28")
+hl.env("HYPRCURSOR_THEME", "Omarchy-Sculpt")
+hl.env("HYPRCURSOR_SIZE", "28")
 hl.config({
 	general = {
 		gaps_in = 5,
