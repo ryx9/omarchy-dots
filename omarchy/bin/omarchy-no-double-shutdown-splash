@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Disable redundant Plymouth shutdown/reboot splash units via systemd drop-ins.
+#
+# Omarchy's ShutdownCover.qml already fades smoothly into a single themed
+# shutdown/reboot cover inside Hyprland (which uses KillMode=mixed so the cover
+# stays up until Hyprland closes DRM). Running Plymouth on shutdown triggers a
+# VT63 switch + Intel i915 legacy modeset and duplicate SIGRTMIN+20 redraws,
+# producing multiple glitchy Omarchy shutdown screens.
+#
+# Usage:
+#   sudo omarchy-no-double-shutdown-splash          # install drop-ins
+#   sudo omarchy-no-double-shutdown-splash --revert # restore Plymouth shutdown splash
+
+set -euo pipefail
+
+UNITS=(
+  plymouth-poweroff.service
+  plymouth-reboot.service
+  plymouth-halt.service
+  plymouth-kexec.service
+  plymouth-switch-root-initramfs.service
+)
+
+DROPIN_NAME="99-no-double-splash.conf"
+
+if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
+  echo "Run as root: sudo $0 $*" >&2
+  exit 1
+fi
+
+if [[ ${1:-} == "--revert" ]]; then
+  for unit in "${UNITS[@]}"; do
+    rm -f "/etc/systemd/system/${unit}.d/${DROPIN_NAME}"
+    rmdir --ignore-fail-on-non-empty "/etc/systemd/system/${unit}.d" 2>/dev/null || true
+  done
+  systemctl daemon-reload
+  echo "Reverted: Plymouth shutdown/reboot splash re-enabled."
+  exit 0
+fi
+
+for unit in "${UNITS[@]}"; do
+  dir="/etc/systemd/system/${unit}.d"
+  mkdir -p "$dir"
+  cat >"$dir/$DROPIN_NAME" <<'EOF'
+[Unit]
+# Omarchy's ShutdownCover.qml already renders a single smooth shutdown/reboot
+# cover inside Hyprland (KillMode=mixed keeps it up until DRM closes).
+# Skipping Plymouth on shutdown avoids VT63 handoff + i915 legacy modeset
+# flicker and duplicate SIGRTMIN+20 splash redraws.
+ConditionPathExists=/run/omarchy-enable-plymouth-shutdown
+EOF
+done
+
+systemctl daemon-reload
+echo "Installed single-splash shutdown drop-ins for: ${UNITS[*]}"
