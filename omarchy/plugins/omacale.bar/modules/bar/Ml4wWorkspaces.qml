@@ -208,7 +208,7 @@ Item {
                 height: 3
                 gradient: Gradient {
                   GradientStop { position: 0.0; color: "transparent" }
-                  GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, Colours.light ? 0.12 : 0.28) }
+                  GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.30) }
                 }
               }
             }
@@ -277,10 +277,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         implicitWidth: specRow.implicitWidth + Tk.px(12)
         implicitHeight: root.cellH
-        radius: Math.round(8 * Tk.roundScale)
-        color: Colours.m3tertiaryContainer
+        radius: Math.round(9 * Tk.roundScale)
+        color: Qt.alpha(root.theme.moduleAltAccent, 0.28)
         border.width: 1
-        border.color: Colours.m3tertiary
+        border.color: root.theme.moduleAltAccent
 
         Row {
           id: specRow
@@ -291,14 +291,14 @@ Item {
             text: "star"
             fill: 1
             size: Math.max(12, Tk.iconSize.small - 2)
-            color: Colours.m3onTertiaryContainer
+            color: root.theme.wsActiveInk
           }
           MText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.specialName.replace(/^special:/, "")
             font.pointSize: Tk.body.small * 0.9
             weight: Font.Medium
-            color: Colours.m3onTertiaryContainer
+            color: root.theme.wsActiveInk
           }
         }
         MouseArea {

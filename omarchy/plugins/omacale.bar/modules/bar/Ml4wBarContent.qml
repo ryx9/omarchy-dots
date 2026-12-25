@@ -1161,9 +1161,9 @@ Item {
     width: r.width + pad * 2
     height: r.height + pad * 2
     radius: Tk.rounding.small
-    color: Qt.alpha(Colours.m3primary, 0.14)
+    color: Qt.alpha(root.theme.moduleAccent, 0.16)
     border.width: 2
-    border.color: Colours.m3primary
+    border.color: root.theme.moduleAccent
     opacity: root.keyMode && target ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { Anim { type: "effects" } }
