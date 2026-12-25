@@ -1,20 +1,22 @@
 .pragma library
 
-// Glass-only top bar presets matched directly to Omacale's desktop widget
-// surfaces and HyprGlass contour blur. Users switch layout (left / center /
-// right / modern) while the material stays unified across bar and widgets.
+// Sculpted 3D liquid-glass top bar presets matched directly to Omacale's
+// per-theme opacity & HyprGlass contour blur. Preserves exact bar layout
+// (left / center / right / modern) while upgrading material depth with
+// 3-stop chamfered bevel rims, convex pillow shading, floating elevation
+// shadows, and tactile 3D keycap active workspace pills.
 var themes = [
   {
     id: "ml4w-glass",
     name: "Glass Left",
-    shortDesc: "Frosted glass islands · workspaces left",
+    shortDesc: "3D sculpted glass islands · workspaces left",
     family: "glass",
     layout: "left-ws",
     topMargin: 8,
-    bottomMargin: 4,
+    bottomMargin: 7,
     sideMargin: 12,
-    islandRadius: 14,
-    islandBorderWidth: 1,
+    islandRadius: 15,
+    islandBorderWidth: 2,
     moduleRadius: 9,
     moduleBorderWidth: 0,
     wsStyle: "glass"
@@ -22,14 +24,14 @@ var themes = [
   {
     id: "ml4w-glass-center",
     name: "Glass Center",
-    shortDesc: "Frosted glass islands · workspaces centered",
+    shortDesc: "3D sculpted glass islands · workspaces centered",
     family: "glass",
     layout: "center-ws",
     topMargin: 8,
-    bottomMargin: 4,
+    bottomMargin: 7,
     sideMargin: 12,
-    islandRadius: 14,
-    islandBorderWidth: 1,
+    islandRadius: 15,
+    islandBorderWidth: 2,
     moduleRadius: 9,
     moduleBorderWidth: 0,
     wsStyle: "glass"
@@ -37,14 +39,14 @@ var themes = [
   {
     id: "ml4w-glass-right",
     name: "Glass Right",
-    shortDesc: "Frosted glass islands · workspaces right",
+    shortDesc: "3D sculpted glass islands · workspaces right",
     family: "glass",
     layout: "right-ws",
     topMargin: 8,
-    bottomMargin: 4,
+    bottomMargin: 7,
     sideMargin: 12,
-    islandRadius: 14,
-    islandBorderWidth: 1,
+    islandRadius: 15,
+    islandBorderWidth: 2,
     moduleRadius: 9,
     moduleBorderWidth: 0,
     wsStyle: "glass"
@@ -78,7 +80,8 @@ function mix(c1, c2, t) {
   )
 }
 
-// Compute live QML tokens matching WidgetCard.qml exactly (0.7 dark / 1.0 light).
+// Compute live QML tokens for sculpted 3D tactile glass pills (per-theme dark
+// smoked glass / 100% solid sculpted porcelain on light themes).
 function resolve(id, C, layoutOverride) {
   var t = byId(id)
   var layout = (layoutOverride && layoutOverride !== "auto") ? layoutOverride : t.layout
@@ -95,14 +98,44 @@ function resolve(id, C, layoutOverride) {
   var onSurfVar = C.m3onSurfaceVariant
   var err = C.m3error
   var white = Qt.rgba(1, 1, 1, 1)
+  var black = Qt.rgba(0, 0, 0, 1)
 
-  // Identical base surface & live per-theme opacity formula as WidgetCard.qml
-  var barAlpha = C.light ? 1.0 : C.widgetAlpha
+  // Live per-theme opacity (1.0 solid on light, calibrated smoked glass on dark)
+  var barAlpha = C.light ? 1.0 : Math.min(0.90, C.widgetAlpha + 0.06)
   var baseSurface = C.light
-    ? mix(surfLowest, surfHigh, 0.16)
-    : mix(surfLowest, surfCont, 0.72)
-  var rimBase = C.light ? onSurf : white
-  var rimAlpha = C.light ? 0.15 : 0.16
+    ? mix(surfLowest, surfHigh, 0.14)
+    : mix(surfLowest, surfCont, 0.22)
+
+  // 3-stop sculpted convex pillow body (lit upper crown -> velvet core -> grounded under-belly)
+  var bodyTop = C.light
+    ? mix(baseSurface, white, 0.36)
+    : mix(baseSurface, mix(surfHigh, primary, 0.16), 0.32)
+  var bodyMid = baseSurface
+  var bodyBottom = C.light
+    ? mix(baseSurface, mix(onSurf, primary, 0.22), 0.10)
+    : mix(baseSurface, black, 0.34)
+
+  // 3-stop chamfered outer 3D metallic/accent bezel (bright top catchlight -> mid -> deep bottom lip)
+  var rimTop = C.light
+    ? mix(primary, white, 0.24)
+    : mix(primary, white, 0.34)
+  var rimMid = C.light
+    ? mix(primary, onSurf, 0.18)
+    : mix(primary, baseSurface, 0.45)
+  var rimBottom = C.light
+    ? mix(onSurf, black, 0.35)
+    : mix(black, primary, 0.10)
+
+  // Sculpted 3D tactile keycap active workspace pill
+  var wsTop = C.light
+    ? mix(primary, white, 0.38)
+    : mix(primary, white, 0.26)
+  var wsMid = C.light
+    ? mix(primary, surfHigh, 0.22)
+    : mix(primary, surfCont, 0.30)
+  var wsBottom = C.light
+    ? mix(primary, onSurf, 0.20)
+    : mix(primary, black, 0.42)
 
   return {
     id: t.id,
@@ -127,12 +160,24 @@ function resolve(id, C, layoutOverride) {
     barBg: "transparent",
     barBottomBorder: "transparent",
 
-    islandFillTop: a(baseSurface, barAlpha),
-    islandFillBottom: a(baseSurface, barAlpha),
-    islandBorderTop: a(rimBase, rimAlpha),
-    islandBorderBottom: a(rimBase, rimAlpha),
-    islandSpecular: a(white, C.light ? 0.55 : 0.16),
-    islandShadow: a(C.m3shadow, C.light ? 0.12 : 0.18),
+    // Sculpted 3D pillow body gradient
+    islandFillTop: a(bodyTop, barAlpha),
+    islandFillMid: a(bodyMid, barAlpha),
+    islandFillBottom: a(bodyBottom, C.light ? 1.0 : Math.min(0.95, barAlpha + 0.06)),
+
+    // 3D chamfered outer bezel gradient (luminous accent top rim -> grounded bottom bezel)
+    islandBorderTop: a(rimTop, C.light ? 0.70 : 0.84),
+    islandBorderMid: a(rimMid, C.light ? 0.42 : 0.44),
+    islandBorderBottom: a(rimBottom, C.light ? 0.38 : 0.80),
+
+    // Inner glass specular & depth layers
+    islandSpecular: a(mix(white, primary, 0.24), C.light ? 0.82 : 0.46),
+    islandTopGlow: a(mix(white, primary, 0.26), C.light ? 0.36 : 0.14),
+    islandBottomShade: a(black, C.light ? 0.12 : 0.40),
+    islandBottomBounce: a(primary, C.light ? 0.20 : 0.24),
+    // Kept <= 0.22 so shadow alpha stays below HyprGlass's 0.24 contour cutoff
+    islandShadow: a(black, 1.0),
+    islandShadowOpacity: C.light ? 0.20 : 0.22,
 
     moduleFill: "transparent",
     moduleBorder: "transparent",
@@ -141,7 +186,8 @@ function resolve(id, C, layoutOverride) {
     moduleSubInk: onSurfVar,
     moduleAccent: primary,
     moduleAltAccent: tertiary,
-    moduleHoverFill: a(secondary, 0.18),
+    moduleHoverFill: a(mix(secondary, white, C.light ? 0.12 : 0.20), C.light ? 0.22 : 0.20),
+    moduleHoverBorder: a(mix(primary, white, 0.34), C.light ? 0.28 : 0.34),
 
     appBadgeFill: "transparent",
     appBadgeBorder: "transparent",
@@ -158,10 +204,18 @@ function resolve(id, C, layoutOverride) {
     wsInactiveBorderWidth: 0,
     wsInactiveInk: onSurfVar,
     wsOccupiedInk: onSurf,
-    wsActiveFill: a(primary, C.light ? 0.22 : 0.28),
-    wsActiveBorder: "transparent",
-    wsActiveBorderWidth: 0,
-    wsActiveSpecular: a(white, C.light ? 0.5 : 0.35),
+
+    // Tactile 3D raised keycap for the active workspace (sculpted glass button)
+    wsActiveFill: a(wsMid, C.light ? 0.36 : 0.52),
+    wsActiveFillTop: a(wsTop, C.light ? 0.52 : 0.58),
+    wsActiveFillMid: a(wsMid, C.light ? 0.38 : 0.48),
+    wsActiveFillBottom: a(wsBottom, C.light ? 0.34 : 0.68),
+    wsActiveBorder: a(rimTop, C.light ? 0.62 : 0.72),
+    wsActiveBorderTop: a(mix(primary, white, 0.52), C.light ? 0.80 : 0.86),
+    wsActiveBorderBottom: a(black, C.light ? 0.30 : 0.74),
+    wsActiveBorderWidth: 1,
+    wsActiveSpecular: a(white, C.light ? 0.82 : 0.64),
+    wsActiveShadowOpacity: C.light ? 0.24 : 0.38,
     wsActiveInk: onSurf,
 
     urgentColor: err,

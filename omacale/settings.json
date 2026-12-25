@@ -1,6 +1,6 @@
 {
     "appearance": {
-        "animScale": 1.35,
+        "animScale": 0.85,
         "mode": "auto",
         "palette": "omarchy",
         "scale": {
@@ -82,12 +82,12 @@
         "ml4w": {
             "enabled": true,
             "frameless": true,
-            "layout": "auto",
+            "layout": "center-ws",
             "showAppsLabel": false,
             "showHardware": false,
             "showTools": true,
             "theme": "ml4w-glass-center",
-            "workspaceStyle": "numbers"
+            "workspaceStyle": "shapes"
         },
         "persistent": true,
         "plugins": {
@@ -194,7 +194,7 @@
     "lock": {
         "autoFellBack": false,
         "blur": true,
-        "enabled": true,
+        "enabled": false,
         "fellBackVersion": "",
         "fetch": true,
         "hideNotifs": false,
@@ -230,7 +230,7 @@
     "services": {
         "brightnessStep": 5,
         "mediaUpdateInterval": 500,
-        "resourceUpdateInterval": 1000,
+        "resourceUpdateInterval": 3000,
         "visualiserBars": 60,
         "volumeStep": 5
     },

@@ -1,6 +1,7 @@
 -- HyprGlass: Unified Apple Liquid Glass for bar, widgets, terminals, and themed apps.
--- Reads per-theme dynamic opacity, frost tint, vibrancy, and two-shade rotating
--- border colors written by ~/.config/omarchy/hooks/theme-set.d/90-theme-opacity.sh.
+-- Reads per-theme calibrated dark opacity, crystal-smoked frost, deepened tint,
+-- vibrancy, and two-shade border colors written by:
+-- ~/.config/omarchy/hooks/theme-set.d/90-theme-opacity.sh.
 
 if not hl.plugin.hyprglass then
 	return
@@ -43,20 +44,26 @@ local function read_glass_cache(colors, mode)
 	end
 	local c1 = colors.accent or colors.blue or 0x7fbbb3
 	local c2 = colors.magenta or colors.yellow or colors.red or 0xd699b6
+	local bg = colors.background or 0x11111b
 	return {
 		mode = mode,
 		c1 = c1,
 		c2 = c2,
 		inactive = colors.muted or colors.selection or 0x414868,
-		app_opacity = mode == "light" and 1.0 or 0.78,
-		widget_tint = 0x20,
-		widget_brightness = 0.96,
-		widget_dim = 0.12,
-		win_tint = 0x20,
-		win_brightness = 0.96,
-		win_dim = 0.12,
-		sat = 1.44,
-		vib = 0.60,
+		tint_rgb = bg,
+		app_opacity = mode == "light" and 1.0 or 0.84,
+		widget_tint = 0x2c,
+		widget_brightness = 0.86,
+		widget_dim = 0.24,
+		win_tint = 0x2e,
+		win_brightness = 0.85,
+		win_dim = 0.26,
+		frost = 0.20,
+		frost_blur = 1.35,
+		contrast = 1.08,
+		sat = 1.18,
+		vib = 0.30,
+		vib_dark = 0.30,
 	}
 end
 
@@ -84,10 +91,9 @@ local c2 = gc.c2 or colors.magenta or 0xd699b6
 local inactive_col = gc.inactive or colors.muted or 0x414868
 local accent = colors.accent or c1
 local background = colors.background or 0x11111b
+local tint_rgb = gc.tint_rgb or background
 
--- ── Dynamic animated two-shade active border gradient ────────────────────────
--- Uses full ff opacity and well-separated theme hues so borderangle rotation
--- visibly flows around focused windows.
+-- ── Dynamic two-shade active border gradient ─────────────────────────────────
 local active_grad = {
 	colors = { string.format("rgba(%06xff)", c1), string.format("rgba(%06xff)", c2) },
 	angle = 45,
@@ -108,7 +114,7 @@ hl.config({
 	},
 })
 
--- ── Uniform per-theme opacity rules (dark: frosted glass, light: 100% opaque)
+-- ── Per-theme opacity rules (dark: calibrated smoked glass, light: 100% opaque)
 -- Browsers (zen, firefox, chromium, chrome-* PWAs) stay untouched and opaque.
 -- Terminals manage their own exact bg opacity with 100% crisp text.
 hl.window_rule({
@@ -116,7 +122,7 @@ hl.window_rule({
 	opacity = "1.0 override 1.0 override",
 })
 
-local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.78)
+local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.84)
 local op_str = string.format("%.2f override %.2f override", app_op, app_op)
 local themed_apps = "^(com\\.t3tools\\.T3Code|org\\.gnome\\.Nautilus|folio|omawrite|com\\.github\\.th-ch\\.youtube-music|1[pP]assword|com\\.onepassword\\.OnePassword)$"
 hl.window_rule({
@@ -124,9 +130,9 @@ hl.window_rule({
 	opacity = op_str,
 })
 
--- Luminous glass rims derived from the active border gradient pair
-local edge = mix(c1, 0xffffff, 0.72)
-local focus_edge = mix(c2, 0xffffff, 0.56)
+-- Refined liquid-glass rims (toned down from pale white wash to prevent dark milkiness)
+local edge = mix(c1, 0xffffff, mode == "light" and 0.68 or 0.36)
+local focus_edge = mix(c2, 0xffffff, mode == "light" and 0.56 or 0.32)
 
 -- ── Global config ────────────────────────────────────────────────────────────
 hg.config({
@@ -142,50 +148,50 @@ hg.config({
 	},
 })
 
--- ── Widget Liquid Glass preset (source of truth for blur strength) ───────────
+-- ── Widget Liquid Glass preset (crystal-smoked dark glass, zero milky haze) ─
 hg.preset("widget", {
 	inherits = "pomme",
 
 	glass_opacity = 1.0,
-	blur_strength = 2.05,
-	blur_iterations = 4,
-	noise_strength = 0.015,
+	blur_strength = 1.95,
+	blur_iterations = 3,
+	noise_strength = 0.011,
 
-	edge_thickness_px = 14.0,
-	edge_height = 16.0,
-	refraction_strength = 1.9,
-	refraction_flow = 0.58,
-	refraction_spread = 0.42,
-	chromatic_aberration = 0.20,
-	lens_distortion = 0.07,
-	fresnel_reflection = 0.40,
+	edge_thickness_px = 12.0,
+	edge_height = 14.0,
+	refraction_strength = 1.65,
+	refraction_flow = 0.52,
+	refraction_spread = 0.36,
+	chromatic_aberration = 0.16,
+	lens_distortion = 0.055,
+	fresnel_reflection = mode == "light" and 0.34 or 0.16,
 
-	bevel_strength = 0.54,
-	bevel_size = 1.8,
-	bevel_color = rgba(edge, 0x8a),
-	bevel_tint = 0.42,
+	bevel_strength = mode == "light" and 0.48 or 0.34,
+	bevel_size = 1.6,
+	bevel_color = rgba(edge, mode == "light" and 0x7c or 0x4e),
+	bevel_tint = 0.38,
 	bevel_angle = 315.0,
-	bevel_shadow = 0.18,
+	bevel_shadow = 0.20,
 
-	fresnel_strength = 0.36,
-	fresnel_tint = 0.46,
-	fresnel_color = rgba(edge, 0x72),
+	fresnel_strength = mode == "light" and 0.32 or 0.18,
+	fresnel_tint = 0.40,
+	fresnel_color = rgba(edge, mode == "light" and 0x66 or 0x40),
 
-	specular_strength = 0.52,
+	specular_strength = mode == "light" and 0.46 or 0.26,
 	specular_angle = 325.0,
 
 	focus_light = 0.0,
-	frost = 0.90,
-	frost_blur = 3.0,
+	frost = mode == "light" and 0.72 or (gc.frost or 0.20),
+	frost_blur = mode == "light" and 2.0 or (gc.frost_blur or 1.35),
 
 	dark = {
-		tint_color = rgba(background, gc.widget_tint or 0x20),
-		brightness = gc.widget_brightness or 0.96,
-		contrast = 1.06,
-		saturation = gc.sat or 1.44,
-		vibrancy = gc.vib or 0.60,
-		vibrancy_darkness = 0.08,
-		adaptive_dim = gc.widget_dim or 0.12,
+		tint_color = rgba(tint_rgb, gc.widget_tint or 0x2c),
+		brightness = gc.widget_brightness or 0.86,
+		contrast = gc.contrast or 1.08,
+		saturation = gc.sat or 1.18,
+		vibrancy = gc.vib or 0.30,
+		vibrancy_darkness = gc.vib_dark or 0.30,
+		adaptive_dim = gc.widget_dim or 0.24,
 		adaptive_boost = 0.0,
 	},
 
@@ -200,15 +206,26 @@ hg.preset("widget", {
 	},
 })
 
--- ── Window preset (terminals & themed apps: exact copy of widget glass) ──────
+-- ── Window preset (terminals & themed apps: calibrated for crisp text contrast)
 hg.preset("apple", {
 	inherits = "widget",
 
-	focus_light = 0.28,
-	focus_light_color = rgba(focus_edge, 0xb0),
+	focus_light = 0.22,
+	focus_light_color = rgba(focus_edge, 0x88),
+
+	dark = {
+		tint_color = rgba(tint_rgb, gc.win_tint or gc.widget_tint or 0x2e),
+		brightness = gc.win_brightness or gc.widget_brightness or 0.85,
+		contrast = gc.contrast or 1.08,
+		saturation = gc.sat or 1.18,
+		vibrancy = gc.vib or 0.30,
+		vibrancy_darkness = gc.vib_dark or 0.30,
+		adaptive_dim = gc.win_dim or gc.widget_dim or 0.26,
+		adaptive_boost = 0.0,
+	},
 })
 
--- ── Apply identical widget liquid-glass blur to top bar & desktop widgets
+-- ── Apply liquid-glass blur to top bar & desktop widgets ────────────────────
 local widget_layer_opts = {
 	preset = "widget",
 	mask_mode = "contour",

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Install hyprlock (if missing) and switch Omarchy's lock service from stock
+# omarchy.lock to the rixx.hyprlock Quickshell IPC bridge so Super+Ctrl+L,
+# idle timeout, lid-close/suspend, and Omarchy Menu all use hyprlock cleanly.
+
+set -euo pipefail
+
+if ! command -v hyprlock >/dev/null 2>&1; then
+  echo "Installing hyprlock from Arch extra repository..."
+  sudo pacman -S --needed hyprlock
+fi
+
+# Refresh live theme colors & hyprlock-colors.conf
+if [[ -x "$HOME/.config/omarchy/hooks/theme-set.d/90-theme-opacity.sh" ]]; then
+  "$HOME/.config/omarchy/hooks/theme-set.d/90-theme-opacity.sh" >/dev/null 2>&1 || true
+fi
+
+echo "Switching Omarchy lock plugin: omarchy.lock -> rixx.hyprlock..."
+omarchy plugin disable omarchy.lock
+omarchy plugin enable rixx.hyprlock
+
+echo "Lock service status:"
+omarchy-shell lock status || true
+echo "Done! Test with: omarchy system lock (or Super + Ctrl + L)"

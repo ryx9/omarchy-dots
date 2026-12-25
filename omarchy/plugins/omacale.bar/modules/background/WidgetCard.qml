@@ -31,7 +31,7 @@ Item {
   // parchment skies and dark busy artwork when paired with HyprGlass frost blur.
   readonly property color baseSurface: Colours.light
     ? Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainerHigh, 0.16)
-    : Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainer, 0.72)
+    : Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainer, 0.24)
 
   readonly property color rimColor: {
     const base = Colours.light ? Colours.m3onSurface : Qt.rgba(1, 1, 1, 1)

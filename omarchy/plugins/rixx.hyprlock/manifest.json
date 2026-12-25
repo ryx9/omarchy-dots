@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "rixx.hyprlock",
+  "name": "Hyprlock Bridge",
+  "version": "1.0.0",
+  "author": "rixx",
+  "description": "Bridges Omarchy's lock IPC (keybind, idle, sleep, menu) directly to hyprlock with zero idle overhead.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

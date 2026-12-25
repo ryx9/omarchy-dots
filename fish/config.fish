@@ -277,36 +277,33 @@ if status is-interactive
     ############################
     alias stream="flatpak run com.stremio.Stremio"
 
-    function _omarchy_clear_saved_session --description "Clear pending Omarchy and tmux restore state for a clean boot"
-        rm -f "$HOME/.local/state/omarchy/session.json" \
-            "$HOME/.local/state/omarchy/herdr-agents.json" \
-            "$HOME/.local/share/tmux/resurrect/last" \
-            "$HOME/.tmux/resurrect/last"
+    function _omarchy_smart_poweroff --description "Resolve and invoke omarchy-smart-poweroff"
+        if test -x "$HOME/.local/bin/omarchy-smart-poweroff"
+            "$HOME/.local/bin/omarchy-smart-poweroff" $argv
+        else if test -x "$HOME/.config/omarchy/bin/omarchy-smart-poweroff"
+            "$HOME/.config/omarchy/bin/omarchy-smart-poweroff" $argv
+        else
+            return 127
+        end
     end
 
-    function poweroff --description "Power off (persists session/hibernates by default; use -c/--clean for clean slate)"
+    function poweroff --description "Power off (smart hibernate with safety-net save; -C/--cold saves & powers off; -c/--clean for fresh boot)"
         if test (count $argv) -gt 1
-            echo "Usage: poweroff [-c|--clean|--fresh]" >&2
+            echo "Usage: poweroff [-C|--cold] [-c|--clean|--fresh]" >&2
             return 2
         end
 
         switch "$argv[1]"
             case -c --clean --fresh
-                _omarchy_clear_saved_session
-                omarchy system shutdown
+                _omarchy_smart_poweroff clean
+            case -C --cold
+                _omarchy_smart_poweroff cold
             case -h --help
-                echo "Usage: poweroff [-c|--clean|--fresh]"
+                echo "Usage: poweroff [-C|--cold] [-c|--clean|--fresh]"
             case ""
-                if omarchy-hibernation-available
-                    systemctl hibernate; or omarchy-notification-send -u critical "Hibernate failed" "RAM was not saved"
-                else
-                    if test -x "$HOME/.local/bin/omarchy-session-save"
-                        "$HOME/.local/bin/omarchy-session-save" --quiet
-                    end
-                    omarchy system shutdown
-                end
+                _omarchy_smart_poweroff hibernate
             case '*'
-                echo "Unknown option: $argv[1] (use -c/--clean for a clean slate poweroff)" >&2
+                echo "Unknown option: $argv[1] (use -C/--cold or -c/--clean)" >&2
                 return 2
         end
     end
@@ -319,21 +316,18 @@ if status is-interactive
 
         switch "$argv[1]"
             case -c --clean --fresh
-                _omarchy_clear_saved_session
-                omarchy system reboot
+                _omarchy_smart_poweroff reboot-clean
             case -h --help
                 echo "Usage: reboot [-c|--clean|--fresh]"
             case ""
-                if test -x "$HOME/.local/bin/omarchy-session-save"
-                    "$HOME/.local/bin/omarchy-session-save" --quiet
-                end
-                omarchy system reboot
+                _omarchy_smart_poweroff reboot
             case '*'
                 echo "Unknown option: $argv[1] (use -c/--clean for a clean slate reboot)" >&2
                 return 2
         end
     end
 
+    alias poweroff-cold="poweroff --cold"
     alias poweroff-clean="poweroff --clean"
     alias reboot-clean="reboot --clean"
 

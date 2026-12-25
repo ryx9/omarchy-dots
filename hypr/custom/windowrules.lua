@@ -1,16 +1,17 @@
 -- Window rules for specific applications on designated workspaces.
 
--- T3 and Zen always open on their assigned workspaces.
+-- T3 opens on workspace 1; Zen and Larper open silently on their assigned workspaces
+-- so startup and background activations never yank focus away.
 o.window("^com\\.t3tools\\.T3Code$", {
 	workspace = "1",
 })
 o.window("^zen$", {
-	workspace = "2",
+	workspace = "2 silent",
 })
 
--- Larper always opens on workspace 4.
+-- Larper always opens silently on workspace 4.
 o.window("^org\\.omarchy\\.larper$", {
-	workspace = "4",
+	workspace = "4 silent",
 })
 
 -- YouTube Music always opens in the scratchpad workspace.
