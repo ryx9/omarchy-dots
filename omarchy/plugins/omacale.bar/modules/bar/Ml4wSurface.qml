@@ -60,8 +60,6 @@ Item {
   // to exact zero without any rectangular FBO clipping artifact.
   // shadowOffY (3.0) + extrudePx*0.45 (0.99) + shadowBlur (9.5) = 13.49 < 17
   readonly property real shPad: 17
-  readonly property real chipPad: 9
-  readonly property bool drawChip3d: !drawGlassIsland && (drawCapsule || drawHoverChip || active || (theme.useIslands && !isIslandRole))
   readonly property bool chipLifted: hovered || active
 
   implicitWidth: contentItem ? contentItem.implicitWidth : 0
@@ -110,79 +108,25 @@ Item {
     fragmentShader: Qt.resolvedUrl("../../shaders/pill3d.frag.qsb")
   }
 
-  // Real 3D SDF tactile pill/keycap shader for ALL inner chips, badges & buttons
-  ShaderEffect {
-    id: chipShader
-    visible: root.drawChip3d && root.width > 0 && root.height > 0
-    x: -root.chipPad
-    y: -root.chipPad
-    width: root.width + root.chipPad * 2
-    height: root.height + root.chipPad * 2
-
-    readonly property vector2d res: Qt.vector2d(width, height)
-    readonly property vector2d pillSize: Qt.vector2d(root.width, root.height)
-    readonly property vector2d pillCenter: Qt.vector2d(
-      root.chipPad + root.width * 0.5,
-      root.chipPad + root.height * 0.5 - (root.chipLifted ? 0.6 : 0.35)
-    )
-
-    readonly property real radius: Math.round(root.theme.moduleRadius * Tk.roundScale)
-    property real bevelWidth: root.chipLifted ? 1.95 : 1.45
-    property real extrudePx: GameMode.enabled ? 0.0 : (root.chipLifted ? 1.55 : 0.95)
-    property real bodyAlpha: root.chipLifted ? 0.92 : 0.62
-
-    property real shadowAlpha: GameMode.enabled ? 0.0 : (root.chipLifted ? 0.34 : 0.20)
-    readonly property real shadowBlur: root.chipLifted ? 4.5 : 3.2
-    readonly property real shadowOffY: root.chipLifted ? 1.8 : 1.1
-    readonly property real isKeycap: 1.0
-
-    readonly property color colTop: root.chipLifted
-      ? (root.theme.wsBodyTop || root.theme.chipBodyTop || root.theme.islandBodyTop)
-      : (root.theme.chipBodyTop || root.theme.islandBodyTop)
-    readonly property color colMid: root.chipLifted
-      ? (root.theme.wsBodyMid || root.theme.chipBodyMid || root.theme.islandBodyMid)
-      : (root.theme.chipBodyMid || root.theme.islandBodyMid)
-    readonly property color colBot: root.chipLifted
-      ? (root.theme.wsBodyBot || root.theme.chipBodyBot || root.theme.islandBodyBot)
-      : (root.theme.chipBodyBot || root.theme.islandBodyBot)
-
-    readonly property color colRim: root.chipLifted
-      ? (root.theme.wsRimColor || root.theme.chipRimColor || root.theme.islandRimColor)
-      : (root.theme.chipRimColor || root.theme.islandRimColor)
-    readonly property color colSpec: root.chipLifted
-      ? (root.theme.wsSpecColor || root.theme.chipSpecColor || root.theme.islandSpecColor)
-      : (root.theme.chipSpecColor || root.theme.islandSpecColor)
-    readonly property color colBounce: root.chipLifted
-      ? (root.theme.wsBounceColor || root.theme.chipBounceColor || root.theme.islandBounceColor)
-      : (root.theme.chipBounceColor || root.theme.islandBounceColor)
-    readonly property color colWall: root.chipLifted
-      ? (root.theme.wsWallColor || root.theme.chipWallColor || root.theme.islandWallColor)
-      : (root.theme.chipWallColor || root.theme.islandWallColor)
-    readonly property color colShadow: Qt.rgba(0, 0, 0, 1.0)
-
-    property real rimStrength: root.chipLifted ? 1.15 : 0.72
-    readonly property real specPower: 1.0
-    readonly property real pad0: 0.0
-    readonly property real pad1: 0.0
-
-    Behavior on bevelWidth { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-    Behavior on extrudePx { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-    Behavior on bodyAlpha { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-    Behavior on shadowAlpha { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-    Behavior on rimStrength { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-
-    fragmentShader: Qt.resolvedUrl("../../shaders/pill3d.frag.qsb")
-  }
-
-  // Fallback flat hover highlight only for full-strip mode (not glass islands)
+  // Clean, simple inner surface: completely transparent at rest inside the 3D
+  // islands so icons and text breathe without nested chrome bubbles; shows a
+  // subtle soft capsule on hover or when active.
   Rectangle {
     anchors.fill: parent
-    visible: !root.drawGlassIsland && !root.drawChip3d && root.theme.useFullStrip && root.hovered
-    radius: root.cornerRadius
-    color: root.fillTop
-    border.width: root.borderPx
-    border.color: root.borderTopColor
+    visible: !root.drawGlassIsland && (root.drawCapsule || root.chipLifted)
+    radius: Math.round(root.theme.moduleRadius * Tk.roundScale)
+    color: root.drawCapsule
+      ? root.fillTop
+      : (root.active ? Qt.alpha(root.theme.moduleAccent, 0.22) : root.theme.moduleHoverFill)
+    border.width: root.drawCapsule
+      ? root.borderPx
+      : (root.chipLifted ? 1 : 0)
+    border.color: root.drawCapsule
+      ? root.borderTopColor
+      : (root.active ? Qt.alpha(root.theme.moduleAccent, 0.50) : (root.theme.moduleHoverBorder || "transparent"))
+    opacity: root.drawCapsule || root.chipLifted ? 1.0 : 0.0
 
+    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     Behavior on color { CAnim {} }
     Behavior on border.color { CAnim {} }
   }
