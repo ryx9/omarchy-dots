@@ -514,7 +514,6 @@ Item {
           readonly property real sizeLen: anyShown ? Math.min(Math.max(minLen, root.budget - root.trayReserve), listLen) : 0
           implicitWidth: Math.max(0, sizeLen)
           implicitHeight: root.theme.useCapsules ? root.barH - Tk.px(2) : root.barH - Tk.px(4)
-          clip: true
           Behavior on implicitWidth { Anim {} }
 
           Timer {
@@ -525,6 +524,7 @@ Item {
 
           MFlickable {
             id: pluginFlick
+            clip: true
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -622,7 +622,6 @@ Item {
 
           implicitWidth: sizeLen
           implicitHeight: root.theme.useCapsules ? root.barH - Tk.px(4) : root.barH - Tk.px(6)
-          clip: true
           Behavior on implicitWidth { Anim {} }
 
           Connections {
@@ -638,6 +637,7 @@ Item {
           Item {
             id: trayRowWrap
             anchors.fill: parent
+            clip: true
 
             MFlickable {
               id: trayFlick
@@ -938,6 +938,7 @@ Item {
           visible: !!root.ml4wCfg.showTools
           role: "module"
           theme: root.theme
+          active: root.scope.popout === "barThemes"
           hovered: themeMouse.containsMouse || root.scope.popout === "barThemes"
           contentItem: themeIcon
           anchors.verticalCenter: parent.verticalCenter

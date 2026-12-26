@@ -119,7 +119,7 @@ void main() {
     float outShadowA = clamp(max(shSoft, shAO * 0.92), 0.0, ubuf.shadowAlpha);
     // Smooth fade to exact zero near quad perimeter so no hard cutoff is ever possible
     float edgeDist = min(min(pos.x, ubuf.res.x - pos.x), min(pos.y, ubuf.res.y - pos.y));
-    outShadowA *= smoothstep(0.0, 2.5, edgeDist);
+    outShadowA *= smoothstep(0.0, 3.0, edgeDist);
 
     vec3 outRgb = ubuf.colShadow.rgb * outShadowA;
     float outA = outShadowA;
@@ -127,10 +127,11 @@ void main() {
     // ── 2. Extruded 3D Side-Wall Skirt (visible beneath faceMask)
     if (wallMask > 0.001 && ubuf.extrudePx > 0.01) {
         vec2 gW = sdRoundBoxGrad(pWall, b, r, 0.5);
-        // Wrap lighting around the vertical extruded cylinder edge:
-        // slightly catches rim light on left/right shoulders, deep grounding shadow dead center-bottom
-        float sideWrap = abs(gW.x);
-        float bottomCenter = clamp(gW.y, 0.0, 1.0);
+        // Wrap lighting strictly around the visible extruded vertical skirt edge
+        // (smoothly fades to zero deep inside so translucent pills never show an SDF X-seam).
+        float skirtBand = smoothstep(-max(3.0, ubuf.extrudePx + 1.5), -0.5, sdWall);
+        float sideWrap = abs(gW.x) * skirtBand;
+        float bottomCenter = clamp(gW.y, 0.0, 1.0) * skirtBand;
         float depthFrac = clamp(-sdWall / max(ubuf.extrudePx, 1.0), 0.0, 1.0);
 
         vec3 wallRgb = ubuf.colWall.rgb;
@@ -142,8 +143,15 @@ void main() {
         // Darken contact line directly beneath the upper crystal lip
         wallRgb *= mix(0.68, 1.08, smoothstep(0.0, 0.6, sideWrap) * 0.6 + (1.0 - bottomCenter) * 0.4);
         wallRgb += brushed(pos) * 0.5;
+        wallRgb = clamp(wallRgb, vec3(0.0), vec3(1.0));
 
-        float wallA = wallMask * clamp(mix(ubuf.bodyAlpha, 1.0, 0.72), 0.0, 1.0);
+        // Only draw the extruded skirt where it actually peeks out from under the face
+        // (plus a tiny overlap under the AA lip so there is never a 1px seam).
+        float wallVis = mix(1.0, 1.0 - faceMask, 0.96);
+        float wallA = wallMask * wallVis * clamp(
+            ubuf.bodyAlpha + 0.16 * smoothstep(0.45, 0.90, ubuf.bodyAlpha),
+            0.0, 1.0
+        );
         // Source-over premultiplied blend
         outRgb = wallRgb * wallA + outRgb * (1.0 - wallA);
         outA = wallA + outA * (1.0 - wallA);
@@ -152,10 +160,8 @@ void main() {
     // ── 3. Main 3D Pill Face (Machined Bevel + Domed Smoked Crystal)
     if (faceMask > 0.001) {
         float depth = max(0.0, -sd);
-        // Crisp normal for outer machined bevel; wider filtered normal for silky
-        // medial-axis-free interior dome curvature on both semicircular endcaps.
+        // Crisp exact SDF normal for outer machined chamfer bevel.
         vec2 g = sdRoundBoxGrad(p, b, r, 0.45);
-        vec2 gSoft = sdRoundBoxGrad(p, b, r, 2.8);
         float vNorm = clamp((p.y + b.y) / (2.0 * b.y), 0.0, 1.0); // 0 top .. 1 bottom
         float hNorm = clamp((p.x + b.x) / (2.0 * b.x), 0.0, 1.0); // 0 left .. 1 right
 
@@ -167,17 +173,19 @@ void main() {
 
         // Recessed seating groove where glass crystal drops slightly inside machined bezel
         float grooveDist = abs(depth - bevelW);
-        float groove = (1.0 - smoothstep(0.0, 1.05, grooveDist)) * (ubuf.isKeycap > 0.5 ? 0.55 : 0.78);
+        float keycapGroove = mix(0.30, 0.55, smoothstep(0.7, 1.8, ubuf.extrudePx));
+        float groove = (1.0 - smoothstep(0.0, 1.05, grooveDist)) * (ubuf.isKeycap > 0.5 ? keycapGroove : 0.78);
 
         // Analytic 3D normal N
         // On bevel: steep curved chamfer (45°–68° tilt outward along exact rounded-box normal g)
         float bevelAngle = mix(1.08, 0.24, smoothstep(0.0, 1.0, bevelT));
-        // On inner dome: gentle convex cushion curvature + subtle vertical cylindrical barrel
-        float innerT = clamp((depth - bevelW) / max(1.0, maxDepth - bevelW), 0.0, 1.0);
-        float domeSlope = (1.0 - smoothstep(0.0, 1.0, innerT)) * (ubuf.isKeycap > 0.5 ? 0.34 : 0.20);
-        float barrelY = (vNorm - 0.5) * 2.0; // -1 top .. +1 bottom
-        vec2 gMix = normalize(mix(gSoft, g, isBevel) + vec2(0.0, 1e-5));
-        vec2 slopeVec = gMix * mix(domeSlope, bevelAngle, isBevel) + vec2(0.0, barrelY * (ubuf.isKeycap > 0.5 ? 0.24 : 0.18));
+        // On inner dome: true ellipsoidal cushion curvature (zero SDF medial-axis "X"
+        // or triangular crease on square keycaps or rounded endcaps!).
+        vec2 domeUV = p / max(b, vec2(1.0));
+        vec2 domeSlopeVec = domeUV * (ubuf.isKeycap > 0.5 ? 0.34 : 0.20)
+            + vec2(0.0, (vNorm - 0.5) * 2.0 * (ubuf.isKeycap > 0.5 ? 0.14 : 0.12));
+        vec2 bevelSlopeVec = g * bevelAngle;
+        vec2 slopeVec = mix(domeSlopeVec, bevelSlopeVec, isBevel);
         vec3 N = normalize(vec3(slopeVec.x, slopeVec.y, 1.0));
         vec3 V = vec3(0.0, 0.0, 1.0);
 
@@ -237,18 +245,18 @@ void main() {
         col += ubuf.colSpec.rgb * (ggx1 * (ubuf.isKeycap > 0.5 ? 0.15 : 0.18) * ubuf.rimStrength);
         col += mix(ubuf.colSpec.rgb, ubuf.colRim.rgb, 0.45) * (ggx2 * 0.07 * ubuf.rimStrength);
 
-        // Schlick Fresnel grazing glass rim (wraps continuously around every curve!)
+        // Schlick Fresnel grazing glass rim (smooth Cartesian falloff — zero bowtie/X seams!)
         float NoV = clamp(dot(N, V), 0.0, 1.0);
         float fresnel = pow(1.0 - NoV, 3.0);
-        // Slight directional bias so upper rim gleams brighter while lower rim catches subtle bounce
-        float fresnelTop = fresnel * smoothstep(-0.2, 0.9, -g.y);
-        float fresnelSide = fresnel * abs(g.x);
+        float rimBand = smoothstep(bevelW + 5.0, bevelW, depth);
+        float fresnelTop = fresnel * smoothstep(0.62, 0.05, vNorm);
+        float fresnelSide = fresnel * smoothstep(0.45, 0.98, abs(hNorm - 0.5) * 2.0) * rimBand;
         col += ubuf.colSpec.rgb * (fresnelTop * 0.28 * ubuf.rimStrength);
         col += ubuf.colRim.rgb * (fresnelSide * 0.24 * ubuf.rimStrength);
 
         // Subtle opposite lower bounce reflection (gives hovering glass physical environment coupling)
         float lowerBounce = smoothstep(0.55, 1.0, vNorm) * smoothstep(bevelW + 4.0, bevelW, depth);
-        float lowerArc = upperArc * 0.0 + smoothstep(bevelW + 1.4, bevelW + 0.15, depth) * smoothstep(bevelW - 0.5, bevelW + 0.15, depth) * pow(max(0.0, g.y), 1.4);
+        float lowerArc = smoothstep(bevelW + 1.4, bevelW + 0.15, depth) * smoothstep(bevelW - 0.5, bevelW + 0.15, depth) * pow(max(0.0, g.y), 1.4);
         col += ubuf.colBounce.rgb * (lowerBounce * 0.18 + lowerArc * 0.34);
 
         // Grounded lower inner contact vignette inside the crystal belly
@@ -263,8 +271,12 @@ void main() {
         col += dither(pos);
         col = clamp(col, vec3(0.0), vec3(1.0));
 
-        // Slightly higher opacity on machined bevel edge so rim looks solid & crisp
-        float faceA = faceMask * mix(ubuf.bodyAlpha, max(ubuf.bodyAlpha, 0.94), isBevel * 0.85);
+        // Higher opacity on machined bevel edge for crisp rims, scaled gently on
+        // low-relief translucent mini-pills so they never look like harsh rings.
+        float islandBevelA = max(ubuf.bodyAlpha, 0.94);
+        float keycapBevelA = clamp(ubuf.bodyAlpha + mix(0.14, 0.28, smoothstep(0.30, 0.85, ubuf.bodyAlpha)), 0.0, 0.98);
+        float bevelA = ubuf.isKeycap > 0.5 ? keycapBevelA : islandBevelA;
+        float faceA = faceMask * mix(ubuf.bodyAlpha, bevelA, isBevel * 0.85);
         outRgb = col * faceA + outRgb * (1.0 - faceA);
         outA = faceA + outA * (1.0 - faceA);
     }

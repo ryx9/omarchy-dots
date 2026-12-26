@@ -118,11 +118,13 @@ Item {
           onOccupiedChanged: if (!focused) pickShape()
           Component.onCompleted: pickShape()
 
-          // Sculpted 3D tactile dome keycap + unclipped cast shadow for active workspace
+          // Sculpted 3D tactile dome keycap + unclipped cast shadow for EVERY workspace pill
           ShaderEffect {
             id: wsKeycap
-            readonly property real pad: 6
-            visible: ws.focused && ws.width > 0 && ws.height > 0
+            // shadowOffY (2.0) + extrudePx*0.45 (0.81) + shadowBlur (5.0) = 7.81 < 11
+            readonly property real pad: 11
+            readonly property bool lifted: ws.focused || wsArea.containsMouse
+            visible: ws.width > 0 && ws.height > 0
             x: -pad
             y: -pad
             width: ws.width + pad * 2
@@ -130,32 +132,63 @@ Item {
 
             readonly property vector2d res: Qt.vector2d(width, height)
             readonly property vector2d pillSize: Qt.vector2d(ws.width, ws.height)
-            readonly property vector2d pillCenter: Qt.vector2d(pad + ws.width * 0.5, pad + ws.height * 0.5 - 0.6)
+            readonly property vector2d pillCenter: Qt.vector2d(
+              pad + ws.width * 0.5,
+              pad + ws.height * 0.5 - (ws.focused ? 0.6 : wsArea.containsMouse ? 0.45 : 0.25)
+            )
 
             readonly property real radius: btnBg.radius
-            readonly property real bevelWidth: root.theme.wsBevelWidth !== undefined ? root.theme.wsBevelWidth : 2.2
-            readonly property real extrudePx: GameMode.enabled ? 0.0 : (root.theme.wsExtrudePx !== undefined ? root.theme.wsExtrudePx : 1.8)
-            readonly property real bodyAlpha: root.theme.wsBodyAlpha !== undefined ? root.theme.wsBodyAlpha : 0.94
+            property real bevelWidth: ws.focused
+              ? (root.theme.wsBevelWidth !== undefined ? root.theme.wsBevelWidth : 2.2)
+              : (wsArea.containsMouse ? 1.75 : 1.35)
+            property real extrudePx: GameMode.enabled ? 0.0 : (ws.focused
+              ? (root.theme.wsExtrudePx !== undefined ? root.theme.wsExtrudePx : 1.8)
+              : (wsArea.containsMouse ? 1.25 : ws.occupied ? 0.90 : 0.65))
+            property real bodyAlpha: ws.focused
+              ? (root.theme.wsBodyAlpha !== undefined ? root.theme.wsBodyAlpha : 0.94)
+              : (wsArea.containsMouse ? 0.72 : ws.occupied ? 0.46 : 0.28)
 
-            readonly property real shadowAlpha: GameMode.enabled ? 0.0 : (root.theme.wsActiveShadowOpacity !== undefined ? root.theme.wsActiveShadowOpacity : 0.42)
-            readonly property real shadowBlur: 5.0
-            readonly property real shadowOffY: 2.0
+            property real shadowAlpha: GameMode.enabled ? 0.0 : (ws.focused
+              ? (root.theme.wsActiveShadowOpacity !== undefined ? root.theme.wsActiveShadowOpacity : 0.42)
+              : (wsArea.containsMouse ? 0.26 : ws.occupied ? 0.16 : 0.09))
+            readonly property real shadowBlur: ws.focused ? 5.0 : 3.2
+            readonly property real shadowOffY: ws.focused ? 2.0 : 1.1
             readonly property real isKeycap: 1.0
 
-            readonly property color colTop: root.theme.wsBodyTop || root.theme.wsActiveFillTop || root.theme.wsActiveFill
-            readonly property color colMid: root.theme.wsBodyMid || root.theme.wsActiveFillMid || root.theme.wsActiveFill
-            readonly property color colBot: root.theme.wsBodyBot || root.theme.wsActiveFillBottom || root.theme.wsActiveFill
+            readonly property color colTop: ws.focused
+              ? (root.theme.wsBodyTop || root.theme.wsActiveFillTop || root.theme.wsActiveFill)
+              : (root.theme.chipBodyTop || root.theme.islandBodyTop)
+            readonly property color colMid: ws.focused
+              ? (root.theme.wsBodyMid || root.theme.wsActiveFillMid || root.theme.wsActiveFill)
+              : (root.theme.chipBodyMid || root.theme.islandBodyMid)
+            readonly property color colBot: ws.focused
+              ? (root.theme.wsBodyBot || root.theme.wsActiveFillBottom || root.theme.wsActiveFill)
+              : (root.theme.chipBodyBot || root.theme.islandBodyBot)
 
-            readonly property color colRim: root.theme.wsRimColor || root.theme.wsActiveBorderTop || root.theme.wsActiveBorder
-            readonly property color colSpec: root.theme.wsSpecColor || root.theme.wsActiveSpecular
-            readonly property color colBounce: root.theme.wsBounceColor || root.theme.wsRimColor || root.theme.wsActiveBorder
-            readonly property color colWall: root.theme.wsWallColor || Qt.rgba(0.04, 0.05, 0.06, 1.0)
+            readonly property color colRim: ws.focused
+              ? (root.theme.wsRimColor || root.theme.wsActiveBorderTop || root.theme.wsActiveBorder)
+              : (root.theme.chipRimColor || root.theme.islandRimColor)
+            readonly property color colSpec: ws.focused
+              ? (root.theme.wsSpecColor || root.theme.wsActiveSpecular)
+              : (root.theme.chipSpecColor || root.theme.islandSpecColor)
+            readonly property color colBounce: ws.focused
+              ? (root.theme.wsBounceColor || root.theme.wsRimColor || root.theme.wsActiveBorder)
+              : (root.theme.chipBounceColor || root.theme.islandBounceColor)
+            readonly property color colWall: ws.focused
+              ? (root.theme.wsWallColor || Qt.rgba(0.04, 0.05, 0.06, 1.0))
+              : (root.theme.chipWallColor || Qt.rgba(0.02, 0.03, 0.04, 1.0))
             readonly property color colShadow: Qt.rgba(0, 0, 0, 1.0)
 
-            readonly property real rimStrength: 1.25
+            property real rimStrength: ws.focused ? 1.25 : (wsArea.containsMouse ? 0.96 : ws.occupied ? 0.65 : 0.42)
             readonly property real specPower: 1.0
             readonly property real pad0: 0.0
             readonly property real pad1: 0.0
+
+            Behavior on bevelWidth { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on extrudePx { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on bodyAlpha { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on shadowAlpha { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on rimStrength { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
             fragmentShader: Qt.resolvedUrl("../../shaders/pill3d.frag.qsb")
           }
@@ -168,15 +201,10 @@ Item {
               if (root.theme.wsStyle === "modern") return Math.round((ws.focused ? 11 : 8) * Tk.roundScale)
               return Math.round((ws.focused ? 9 : 7) * Tk.roundScale)
             }
-            color: {
-              if (ws.focused) return "transparent"
-              if (wsArea.containsMouse) return root.theme.moduleHoverFill
-              return root.theme.wsInactiveFill
-            }
-            border.width: ws.focused ? 0 : root.theme.wsInactiveBorderWidth
-            border.color: ws.focused ? "transparent" : root.theme.wsInactiveBorder
+            color: "transparent"
+            border.width: 0
+            border.color: "transparent"
 
-            Behavior on color { CAnim {} }
             Behavior on radius { Anim { type: "fastSpatial" } }
           }
 
@@ -237,16 +265,52 @@ Item {
         }
       }
 
-      // Active special workspace badge (e.g. scratchpad)
-      Rectangle {
+      // Active special workspace badge (e.g. scratchpad) with real 3D keycap shader
+      Item {
+        id: specBadge
         visible: root.inSpecial
         anchors.verticalCenter: parent.verticalCenter
         implicitWidth: specRow.implicitWidth + Tk.px(12)
         implicitHeight: root.cellH
-        radius: Math.round(9 * Tk.roundScale)
-        color: Qt.alpha(root.theme.moduleAltAccent, 0.28)
-        border.width: 1
-        border.color: root.theme.moduleAltAccent
+
+        ShaderEffect {
+          readonly property real pad: 10
+          visible: specBadge.visible && specBadge.width > 0 && specBadge.height > 0
+          x: -pad
+          y: -pad
+          width: specBadge.width + pad * 2
+          height: specBadge.height + pad * 2
+
+          readonly property vector2d res: Qt.vector2d(width, height)
+          readonly property vector2d pillSize: Qt.vector2d(specBadge.width, specBadge.height)
+          readonly property vector2d pillCenter: Qt.vector2d(pad + specBadge.width * 0.5, pad + specBadge.height * 0.5 - 0.5)
+
+          readonly property real radius: Math.round(9 * Tk.roundScale)
+          readonly property real bevelWidth: 1.9
+          readonly property real extrudePx: GameMode.enabled ? 0.0 : 1.5
+          readonly property real bodyAlpha: 0.90
+
+          readonly property real shadowAlpha: GameMode.enabled ? 0.0 : 0.34
+          readonly property real shadowBlur: 4.5
+          readonly property real shadowOffY: 1.8
+          readonly property real isKeycap: 1.0
+
+          readonly property color colTop: Qt.lighter(root.theme.moduleAltAccent, 1.12)
+          readonly property color colMid: root.theme.moduleAltAccent
+          readonly property color colBot: Qt.darker(root.theme.moduleAltAccent, 1.55)
+          readonly property color colRim: Qt.lighter(root.theme.moduleAltAccent, 1.45)
+          readonly property color colSpec: Qt.rgba(1, 1, 1, 1)
+          readonly property color colBounce: root.theme.moduleAltAccent
+          readonly property color colWall: Qt.darker(root.theme.moduleAltAccent, 2.2)
+          readonly property color colShadow: Qt.rgba(0, 0, 0, 1.0)
+
+          readonly property real rimStrength: 1.15
+          readonly property real specPower: 1.0
+          readonly property real pad0: 0.0
+          readonly property real pad1: 0.0
+
+          fragmentShader: Qt.resolvedUrl("../../shaders/pill3d.frag.qsb")
+        }
 
         Row {
           id: specRow

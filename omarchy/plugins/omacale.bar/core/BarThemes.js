@@ -250,11 +250,11 @@ function resolve(id, C, layoutOverride) {
       // HyprGlass layer blur is disabled on light themes, so a rich floating
       // drop shadow gives crisp 3D elevation directly over bright wallpapers.
       islandShadow: a(black, 1.0),
-      islandShadowOpacity: 0.40,
+      islandShadowOpacity: 0.36,
       islandBodyAlpha: 1.0,
       islandBevelWidth: 2.8,
       islandExtrudePx: 2.2,
-      islandShadowBlur: 8.5,
+      islandShadowBlur: 9.5,
       islandShadowOffY: 3.0,
       islandRimStrength: 1.18,
       islandBodyTop: lBodyTop,
@@ -264,6 +264,15 @@ function resolve(id, C, layoutOverride) {
       islandWallColor: hslToRgba(barH, barS * 1.10, 0.085, 1.0),
       islandSpecColor: mix(white, hslToRgba(rimH, rimS, 0.88, 1.0), 0.35),
       islandBounceColor: hslToRgba(rimH, rimS, 0.60, 1.0),
+
+      // Sculpted inset 3D mini-pills for inner chips/badges/buttons
+      chipBodyTop: hslToRgba(barH, barS * 0.90, 0.295, 1.0),
+      chipBodyMid: hslToRgba(barH, barS,        0.215, 1.0),
+      chipBodyBot: hslToRgba(barH, barS * 1.08, 0.135, 1.0),
+      chipRimColor: hslToRgba(rimH, rimS * 0.92, 0.66, 1.0),
+      chipWallColor: hslToRgba(barH, barS * 1.12, 0.075, 1.0),
+      chipSpecColor: mix(white, hslToRgba(rimH, rimS, 0.88, 1.0), 0.30),
+      chipBounceColor: hslToRgba(rimH, rimS, 0.56, 1.0),
 
       moduleFill: "transparent",
       moduleBorder: "transparent",
@@ -388,6 +397,15 @@ function resolve(id, C, layoutOverride) {
     islandWallColor: mix(baseSurface, black, 0.62),
     islandSpecColor: mix(white, primary, 0.20),
     islandBounceColor: mix(primary, tertiary, 0.32),
+
+    // Sculpted inset 3D mini-pills for inner chips/badges/buttons
+    chipBodyTop: mix(baseSurface, mix(surfHigh, primary, 0.22), 0.48),
+    chipBodyMid: mix(baseSurface, surfHigh, 0.28),
+    chipBodyBot: mix(baseSurface, black, 0.44),
+    chipRimColor: mix(primary, white, 0.36),
+    chipWallColor: mix(baseSurface, black, 0.72),
+    chipSpecColor: mix(white, primary, 0.16),
+    chipBounceColor: mix(primary, tertiary, 0.36),
 
     moduleFill: "transparent",
     moduleBorder: "transparent",
