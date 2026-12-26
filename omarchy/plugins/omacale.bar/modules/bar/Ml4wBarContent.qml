@@ -67,6 +67,27 @@ Item {
     return Math.round(item.mapToItem(root, item.width / 2, 0).x)
   }
 
+  // Reactive horizontal center of the clock chip across all bar layouts so
+  // the Dashboard/Calendar opens aligned under wherever the time button lives.
+  readonly property real dashAnchorX: {
+    // Declare explicit layout dependencies so switching layouts re-evaluates dx.
+    void(root.layoutMode)
+    void(leftIsland.x); void(leftIsland.width)
+    void(centerIsland.x); void(centerIsland.width)
+    void(rightIsland.x); void(rightIsland.width)
+    void(clockChip.x); void(clockChip.width)
+    if (!clockChip || !clockChip.visible) return -1
+    if (root.layoutMode === "left-ws")
+      return Math.round(centerIsland.x + centerIsland.width / 2)
+    if (root.layoutMode === "modern")
+      return Math.round(rightIsland.x + rightIsland.width - (powerChip.visible ? powerChip.width + root.modGap : 0) - (themeChip.visible ? themeChip.width + root.modGap : 0) - clockChip.width / 2)
+    // center-ws & right-ws: clock sits inside leftIsland
+    return Math.round(clockChip.mapToItem(root, clockChip.width / 2, 0).x)
+  }
+  function clockCenterX() {
+    return dashAnchorX
+  }
+
   function hitX(item, x) {
     if (!item || !item.visible || item.width <= 0) return false
     const p = item.mapToItem(root, 0, 0)

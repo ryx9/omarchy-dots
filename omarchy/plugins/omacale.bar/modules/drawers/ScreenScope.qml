@@ -501,10 +501,22 @@ Scope {
     readonly property bool uVis: uOff < 1
     readonly property bool sbVis: sbOff < 1
 
-    // Dashboard (top centre)
+    // Dashboard / Calendar: follows wherever the clock button sits on the bar,
+    // clamped cleanly inside screen margins.
     readonly property real dw: (dash && dash.implicitWidth) || Tk.px(854)
     readonly property real dh: dash ? dash.implicitHeight : 0
-    readonly property real dx: ax + Math.round((aw - dw) / 2)
+    readonly property real dx: {
+      if (scope.ml4w && bar.impl && bar.impl.dashAnchorX !== undefined) {
+        const cx = bar.impl.dashAnchorX
+        if (cx >= 0) {
+          const pad = Tk.px(12)
+          const lo = ax + pad
+          const hi = Math.max(lo, ax + aw - dw - pad)
+          return Math.max(lo, Math.min(hi, Math.round(cx - dw / 2)))
+        }
+      }
+      return ax + Math.round((aw - dw) / 2)
+    }
     readonly property real dy: ay + (-dh - 5) * Math.max(0, dOff)
     // Launcher (bottom centre)
     readonly property real lw: launch ? launch.implicitWidth : 0
