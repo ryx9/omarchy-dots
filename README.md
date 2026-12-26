@@ -1,14 +1,17 @@
 # Omarchy Dots
 
-A complete reliquary of configuration arcana for an Omarchy / Arch-Wayland workstation: custom Quickshell ML4W-style top bar (`omacale.bar`), modular Hyprland Lua configs with Apple Liquid Glass (`hyprglass`), Kitty + Fish + Oh My Posh + Tmux, Helix + Yazi, a fully customized Zen Browser setup, and WirePlumber/systemd HDMI audio helpers.
+A complete reliquary of configuration arcana for an Omarchy / Arch-Wayland workstation: custom Quickshell ML4W-style 3D sculpted glass top bar (`omacale.bar`) with 6 theme-synced desktop widgets (including live **Larper Todos**), modular Hyprland Lua configs with calibrated Apple Liquid Glass (`hyprglass`), theme-synced `Omarchy-Sculpt` vector cursor (`hypr-dynamic-cursors`), minimal `hyprlock`, resilient smart poweroff/single-splash shutdown helpers, Kitty + Fish + Oh My Posh + Tmux, Helix + Yazi, a fully customized Zen Browser setup, and WirePlumber/systemd audio helpers.
 
 <p align="center">
-  <img src=".github/assets/desktop-clean.png" alt="Everforest desktop with unified Glass bar and 5 zero-wiggle frosted corner widgets" width="49%">
-  <img src=".github/assets/desktop-glass-apps.png" alt="Lavender theme with full-width Kitty, uniform 0.64 frosted glass, and 3px rotating border" width="49%">
+  <img src=".github/assets/desktop-periphery-todos.png" alt="Periphery desktop with 3D sculpted glass top bar and 6 frosted widgets including live Larper Todos" width="100%">
 </p>
 <p align="center">
-  <img src=".github/assets/desktop-tokyo-night.png" alt="Tokyo Night with full-width Kitty, uniform 0.64 frosted glass, and 3px animated blue-coral border" width="49%">
-  <img src=".github/assets/desktop-light.png" alt="Catppuccin Latte light theme with opaque 1.0 bar and corner widgets" width="49%">
+  <img src=".github/assets/desktop-clean.png" alt="Everforest desktop with unified Glass bar and frosted corner widgets" width="49%">
+  <img src=".github/assets/desktop-glass-apps.png" alt="Lavender theme with full-width Kitty, calibrated frosted glass, and rotating border" width="49%">
+</p>
+<p align="center">
+  <img src=".github/assets/desktop-tokyo-night.png" alt="Tokyo Night with full-width Kitty, frosted glass, and animated blue-coral border" width="49%">
+  <img src=".github/assets/desktop-light.png" alt="Catppuccin Latte light theme with opaque 1.0 windows and always-dark sculpted bar" width="49%">
 </p>
 
 ---
@@ -17,25 +20,26 @@ A complete reliquary of configuration arcana for an Omarchy / Arch-Wayland works
 
 | Module | Path | Role & Highlights |
 | :--- | :--- | :--- |
-| **Shell & Top Bar** | [`omarchy/plugins/omacale.bar`](omarchy/plugins/omacale.bar), [`omacale/`](omacale) | Unified glass-only Quickshell ML4W top bar (left/center/right layouts), 5 zero-wiggle draggable/resizable corner widgets with right-click menu, uniform `0.68` dark / `1.0` light opacity |
-| **Window Manager** | [`hypr/`](hypr) | Modular Hyprland Lua config, `hyprglass` Apple Liquid Glass (exact widget preset copied to bar, widgets, terminals, and themed apps; disabled on light), visibly rotating two-shade `borderangle` gradient, scrolling ws 3 |
+| **Shell & Top Bar** | [`omarchy/plugins/omacale.bar`](omarchy/plugins/omacale.bar), [`omacale/`](omacale) | Always-dark 3D sculpted Quickshell ML4W top bar (hue-harmonized on light themes too), 6 zero-wiggle draggable/resizable corner widgets (incl. live **Larper Todos**), per-theme dark glass / `1.0` light |
+| **Window Manager** | [`hypr/`](hypr) | Modular Hyprland Lua config, `hyprglass` Apple Liquid Glass (per-theme dark calibration; opaque on light), fast rotating two-shade `borderangle` gradient, `Omarchy-Sculpt` 32px cursor + `hypr-dynamic-cursors`, minimal `hyprlock`, scrolling ws 3 |
+| **Lock Screen** | [`hypr/hyprlock.conf`](hypr/hyprlock.conf), [`omarchy/plugins/rixx.hyprlock`](omarchy/plugins/rixx.hyprlock) | Minimal, card-free `hyprlock` with oversized `176pt` `Adwaita Sans` clock, frosted dual-accent pill, and wallpaper-contrast-aware live theme sync |
 | **Terminal** | [`kitty/`](kitty) | `CaskaydiaMono Nerd Font` (`12pt`), uniform theme-synced `0.68` dark / `1.0` light opacity, slanted powerline tabs, CSI-u `Shift/Alt+Enter` forwarding |
 | **Shell & Prompt** | [`fish/`](fish), [`omp/`](omp) | Fish functions (`ff`, `op`, `clip`, `gnew`), session-safe `poweroff`/`reboot`, `zoxide`, `thefuck`, Dracula Oh My Posh |
 | **Multiplexer** | [`tmux/`](tmux) | `C-Space` prefix, vi copy mode, `Alt+Enter`/`Alt+1..9` bindings, OSC 52, `tpm` + `resurrect` + `continuum` |
 | **Editor** | [`helix/`](helix) | Relative line numbers, `C-s`/`C-q` ergonomic binds, inline Yazi (`C-e`) & Lazygit (`C-g`), Python/TS/C++/Rust/JSON LSPs |
 | **File Manager** | [`yazi/`](yazi) | `[1, 2, 3]` pane layout, MIME openers, Wayland URI copy (`y`), custom `shell.yazi` Fish drop (`;` / `:`) |
 | **Browser** | [`zen/`](zen) | One-command `apply.py` patching `user.js`, 30 keybinds, 22 search bangs, opaque `zen-polish.css`, Omarchy startpage |
-| **Audio & Theme** | [`systemd/`](systemd), [`wireplumber/`](wireplumber), [`omarchy/`](omarchy) | Auto HDMI audio sink watcher, `S16LE` HDMI ALSA fix, [`90-theme-opacity.sh`](omarchy/hooks/theme-set.d/90-theme-opacity.sh) glass/border theme-sync hook, Everforest overrides |
+| **Audio, Power & Theme** | [`systemd/`](systemd), [`wireplumber/`](wireplumber), [`omarchy/`](omarchy) | Smart hibernate/poweroff + single-splash shutdown installer, `omarchy-larper-todos`, HDMI/BT audio watchers, `S16LE` HDMI ALSA fix, [`90-theme-opacity.sh`](omarchy/hooks/theme-set.d/90-theme-opacity.sh) + [`95-omarchy-cursor.sh`](omarchy/hooks/theme-set.d/95-omarchy-cursor.sh) theme hooks |
 
 ---
 
 ## 1. Omacale Shell, Glass Top Bar & Desktop Widgets (`omacale.bar` & `omacale/`)
 
-[`omarchy/plugins/omacale.bar`](omarchy/plugins/omacale.bar) extends Omacale with a frameless, multi-island **ML4W-inspired glass top bar** (`Ml4wBarContent.qml`, `Ml4wSurface.qml`, `Ml4wWorkspaces.qml`) and 5 live-themed desktop widgets written purely in Quickshell/QML while keeping every native Omacale drawer, popout, focus cursor, and 3rd-party Omarchy bar plugin intact. State and preferences live in [`omacale/settings.json`](omacale/settings.json).
+[`omarchy/plugins/omacale.bar`](omarchy/plugins/omacale.bar) extends Omacale with a frameless, multi-island **ML4W-inspired 3D sculpted top bar** (`Ml4wBarContent.qml`, `Ml4wSurface.qml`, `Ml4wWorkspaces.qml`) and 6 live-themed desktop widgets written purely in Quickshell/QML while keeping every native Omacale drawer, popout, focus cursor, and 3rd-party Omarchy bar plugin intact. State and preferences live in [`omacale/settings.json`](omacale/settings.json).
 
 ### Glass Bar Layouts (3 Unified Presets)
 
-All bar presets share the exact same live-recolouring frosted **glass** material as the desktop widgets (reading `~/.local/state/omarchy/current/theme-glass.json` via `Colours.qml`, opaque `1.0` on light themes) so you only choose layout placement:
+All bar presets render an **always-dark, hue-harmonized 3D sculpted surface** (on light themes the bar automatically shifts to a deep matching tone derived from the active palette instead of turning washed out) reading `~/.local/state/omarchy/current/theme-glass.json` via `Colours.qml` and `BarThemes.js`, so you only choose layout placement:
 
 | Preset ID | Name | Layout | Visual Style |
 | :--- | :--- | :--- | :--- |
@@ -67,9 +71,10 @@ qs -p /usr/share/omarchy/shell ipc call omacale popout "barThemes"
 
 ### Desktop Widgets ([`Background.qml`](omarchy/plugins/omacale.bar/modules/background/Background.qml), [`DesktopWidgets.qml`](omarchy/plugins/omacale.bar/modules/background/DesktopWidgets.qml))
 
-Five cohesive corner cards rendered on Hyprland's bottom layer with HyprGlass contour blur (`omacale-widgets`):
+Six cohesive corner cards rendered on Hyprland's bottom layer with HyprGlass contour blur (`omacale-widgets`):
 - **Weather** (current temp, condition, feels-like, humidity, sunset, 3-day outlook; click to refresh)
 - **System Vitals** (CPU/MEM/BAT or disk rings, uptime, network speed/SSID)
+- **Larper Todos** (live active task count, overdue badge, today/done summary, up to 5 tasks with one-click completion synced via [`omarchy-larper-todos`](omarchy/bin/omarchy-larper-todos) to SQLite + markdown + Todoist queue, and quick jump to workspace 4; click to refresh)
 - **Screen Time** (today's total, 7-day sparkline, top-3 segmented app breakdown; click to reload)
 - **Music** (always-on MPRIS card with cover art, seek bar, and prev/play/next transport controls)
 - **Calendar & Clock** (live time, date, interactive month switcher; click card to jump back to current month)
@@ -85,22 +90,26 @@ Five cohesive corner cards rendered on Hyprland's bottom layer with HyprGlass co
 
 [`hypr/hyprland.lua`](hypr/hyprland.lua) boots Omarchy defaults and layers modular Lua overrides:
 
-- **Appearance, Liquid Glass & Rotating Borders ([`custom/looknfeel.lua`](hypr/custom/looknfeel.lua), [`custom/animations.lua`](hypr/custom/animations.lua), [`glass.lua`](hypr/glass.lua))**:
-  - `Bibata-Modern-Classic` (`24px`), `gaps_in = 5`, `gaps_out = 20`, `border_size = 2`, `rounding = 8`, inactive window dim `0.15`.
-  - [`looknfeel.lua`](hypr/looknfeel.lua) loads [`omacale.lua`](omarchy/plugins/omacale.bar/omacale.lua) and delegates all personal overrides and animations to `hypr/custom/`; `$HOME/.local/share/hyprglass/hyprglass.so` loads on startup (`autostart.lua`).
+- **Appearance, Liquid Glass, Cursor & Rotating Borders ([`custom/looknfeel.lua`](hypr/custom/looknfeel.lua), [`custom/animations.lua`](hypr/custom/animations.lua), [`glass.lua`](hypr/glass.lua), [`dynamic-cursors.lua`](hypr/dynamic-cursors.lua))**:
+  - Theme-synced **`Omarchy-Sculpt` (`32px`)** vector cursor rebuilt automatically on theme change by [`95-omarchy-cursor.sh`](omarchy/hooks/theme-set.d/95-omarchy-cursor.sh) / [`omarchy-build-cursor`](omarchy/bin/omarchy-build-cursor), paired with `hypr-dynamic-cursors` tilt & early shake-to-find physics.
+  - `gaps_in = 5`, `gaps_out = 20`, `border_size = 2`, `rounding = 8`, inactive window dim `0.15`.
+  - [`looknfeel.lua`](hypr/looknfeel.lua) loads [`omacale.lua`](omarchy/plugins/omacale.bar/omacale.lua) and delegates personal overrides and animations to `hypr/custom/`; `hyprglass.so` and `dynamic-cursors.so` load on startup (`autostart.lua`).
   - [`glass.lua`](hypr/glass.lua) reads `~/.local/state/omarchy/current/border-colors.lua` (generated by [`90-theme-opacity.sh`](omarchy/hooks/theme-set.d/90-theme-opacity.sh)) and applies:
-    - **Contour Liquid Glass** on `omacale` and `omacale-widgets` layers (dark themes only; disabled on light themes so light themes stay solid `1.0`).
-    - **Visibly rotating two-shade active borders** (`borderangle`, `speed = 24`, linear continuous loop) using full-alpha (`ff`) theme color pairs enforced to at least `58°` hue separation (sweet spot `~122°`, anchored on accent + wallpaper hues) — e.g. Everforest `#7fbbb3 ↔ #dbbc7f` (`132°`), Tokyo Night `#7aa2f7 ↔ #ff7a93` (`128°`), Catppuccin `#89b4fa ↔ #f38ba8` (`126°`).
-    - **Uniform glass across bar, widgets, terminals & themed apps**: `apple` inherits `widget` verbatim (`tint=0x20`, `brightness=0.96`, `contrast=1.06`, `saturation=1.44`, `vibrancy=0.60`, `adaptive_dim=0.12`). Themed apps (`T3Code`, `Nautilus`, `folio`, `omawrite`, `youtube-music`, `1Password`) run at uniform `0.78` dark / `1.0` light opacity, while **browsers (`zen`, `firefox`, `chromium`, `chrome-*` PWAs) always stay opaque (`1.0`)**.
-  - **Animations ([`custom/animations.lua`](hypr/custom/animations.lua))**: Custom **Hyper Horizontal Slingshot** Bezier curves (`slingshot`, `hyperBounce`, `snapOut`) with `duration_scale = 0.4`.
+    - **Contour Liquid Glass** on `omacale` and `omacale-widgets` layers (dark themes only; disabled on light themes so light windows and cards stay solid `1.0`).
+    - **Visibly rotating two-shade active borders** (`borderangle`, `speed = 16`, linear continuous loop) using full-alpha (`ff`) theme color pairs anchored on accent + wallpaper hues.
+    - **Per-theme calibrated dark glass** across bar, widgets, terminals & themed apps (deepened tint RGB and luminance/wallpaper-glare compensation to eliminate milkiness while keeping light themes `1.0` opaque). Browsers (`zen`, `firefox`, `chromium`, `chrome-*` PWAs) always stay opaque (`1.0`).
+  - **Animations ([`custom/animations.lua`](hypr/custom/animations.lua))**: Liquid-glass choreographed spring curves (`fluentSpring`, `silkOvershoot`, `velvetExpo`, `borderSweep`) with parallax `slidefade` workspaces and vertical glass-shade scratchpad.
+- **Minimal Hyprlock ([`hypr/hyprlock.conf`](hypr/hyprlock.conf), [`omarchy/plugins/rixx.hyprlock`](omarchy/plugins/rixx.hyprlock))**:
+  - Replaces the stock Omarchy shell lock with a card-free, minimal `hyprlock` layout: compact date above a **`176pt` `Adwaita Sans` hero clock** and a sleek `400×66` frosted-glass pill with dual-accent gradient outline and zero placeholder text.
+  - Wallpaper-luminance-aware colors (`$hl_clock`, `$hl_date`, `$hl_shadow`, `$hl_bg_brightness`) are regenerated on every theme change into `~/.local/state/omarchy/current/hyprlock-colors.conf`.
 - **Workspace Layouts & Window Rules ([`custom/layouts.lua`](hypr/custom/layouts.lua), [`custom/windowrules.lua`](hypr/custom/windowrules.lua), [`custom/floating-terminals.lua`](hypr/custom/floating-terminals.lua))**:
   - Dwindle everywhere (`force_split = 2`, full-width single window), **except Workspace 3**, which runs **scrolling layout** (`column_width = 0.50`, ideal for side-by-side Yazi/editor panes).
-  - Designated workspaces: `1` → T3 Code, `2` → Zen Browser, `5` → YouTube Music (fullscreen).
+  - Designated workspaces: `1` → T3 Code, `2` → Zen Browser (silent), `4` → Larper (silent), scratchpad → YouTube Music (silent).
   - Floating layer rules (`monitor_w * 0.85 × monitor_h * 0.88`, no `hyprbars`) for custom floating terminals, Yazi, `nmtui`, `display-modes` (`500×300`), `kotodama-picker` (`900×560`), and GUI viewers launched from Yazi (`papers`, `onlyoffice-desktopeditors`, `haruna`, `mpv`, `omaview`).
 - **Monitors, Input & Helpers ([`monitors.lua`](hypr/monitors.lua), [`input.lua`](hypr/input.lua), [`display-modes`](hypr/display-modes), [`autostart.lua`](hypr/autostart.lua))**:
   - `scale = 1.6`, `GDK_SCALE = 1.5`; `us,pk` keyboard toggle via `Alt + Shift`; 3-finger horizontal touchpad workspace swipe.
   - `display-modes` script menu switches between **Extend**, **Duplicate (mirror)**, and **HDMI only**.
-  - Autostarts cursor theme, T3 Code AppImage, Zen Browser, YouTube Music, `hyprglass.so`, and `wl-paste --watch cliphist store`.
+  - Staggered startup (`autostart.lua`): loads cursor, `hyprglass.so`, `dynamic-cursors.so`, and cliphist immediately, then stages T3 Code (`0.4s`), Zen (`2.5s`), Larper (`4.5s`, `nice 5`), and YouTube Music (`6.5s`, `nice 5`) using quoted `pgrep -x` checks to avoid CPU/NVMe contention.
 
 <details>
 <summary><strong>Hyprland Custom Keybindings</strong> (<code>hypr/custom/bindings/*.lua</code>)</summary>
@@ -176,18 +185,15 @@ Five cohesive corner cards rendered on Hyprland's bottom layer with HyprGlass co
 
 ---
 
-## 6. System Services, Theme Sync & Audio (`omarchy/`, `systemd/`, `wireplumber/`)
+## 6. System Services, Theme Sync, Power & Audio (`omarchy/`, `systemd/`, `wireplumber/`)
 
-- **Uniform Glass & Border Theme Hook ([`omarchy/hooks/theme-set.d/90-theme-opacity.sh`](omarchy/hooks/theme-set.d/90-theme-opacity.sh))**: Runs on every `omarchy theme set` to apply one uniform frosted-glass profile matching the Quickshell widgets across all dark themes (no luminance/saturation/wallpaper opacity branching), pick a distinct two-shade border gradient (`≥ 58°` hue separation), write `~/.local/state/omarchy/current/border-colors.lua` + `theme-glass.json` (live-watched by Quickshell), update `kitty`/`alacritty`/`foot`/`ghostty` opacity (`SIGUSR1` to kitty), and reload Hyprland.
-
-| Mode | Widgets / Bar | Terminal | Themed Apps | HyprGlass Preset (`widget` = `apple`) |
-| :--- | :---: | :---: | :---: | :--- |
-| **All dark themes** | `0.68` | `0.68` | `0.78` | `tint=0x20`, `brightness=0.96`, `contrast=1.06`, `sat=1.44`, `vib=0.60`, `adaptive_dim=0.12` |
-| **All light themes** | `1.00` | `1.00` | `1.00` | solid opaque (`layers.enabled = false`) |
-
-*Browsers (`zen`, `firefox`, `chromium`, `chrome-*` PWAs) always stay opaque (`1.0`).*
-
-- **Automatic HDMI Audio Switching**: [`omarchy-hdmi-audio-watch`](omarchy/bin/omarchy-hdmi-audio-watch) (managed as a user unit via [`omarchy-hdmi-audio.service`](systemd/user/omarchy-hdmi-audio.service)) listens for monitor hotplug events and routes default PipeWire audio to HDMI automatically when connected.
+- **Per-Theme Glass, Border & Lock Sync Hook ([`omarchy/hooks/theme-set.d/90-theme-opacity.sh`](omarchy/hooks/theme-set.d/90-theme-opacity.sh))**: Runs on every `omarchy theme set` to perceptually calibrate dark-theme glass opacity, deepened tint RGB, frost, brightness, and `adaptive_dim` per theme + active wallpaper glare (keeping all light themes `1.0` opaque), pick a distinct two-shade border gradient (`border-colors.lua` + `theme-glass.json`), export wallpaper-contrast-aware colors to `hyprlock-colors.conf`, update `kitty`/`alacritty`/`foot`/`ghostty` opacity (`SIGUSR1` to kitty), and reload Hyprland.
+- **Cursor Theme Sync Hook ([`omarchy/hooks/theme-set.d/95-omarchy-cursor.sh`](omarchy/hooks/theme-set.d/95-omarchy-cursor.sh))**: Invokes [`omarchy-build-cursor`](omarchy/bin/omarchy-build-cursor) to rebuild the `32px` vibrant `Omarchy-Sculpt` vector cursor palette to match the active theme.
+- **Resilient Poweroff & Single-Splash Shutdown**:
+  - [`omarchy-smart-poweroff`](omarchy/bin/omarchy-smart-poweroff) (wired across [`Launcher.qml`](omarchy/plugins/omacale.bar/modules/launcher/Launcher.qml), [`Session.qml`](omarchy/plugins/omacale.bar/modules/session/Session.qml), and [`omarchy-menu.jsonc`](omarchy/extensions/omarchy-menu.jsonc)): snapshots session as a safety net, boosts power profile during hibernation compression, clears the snapshot on clean resume, and supports `cold` / `clean` / `reboot` / `reboot-clean` / `firmware`.
+  - [`omarchy-no-double-shutdown-splash`](omarchy/bin/omarchy-no-double-shutdown-splash): installs update-safe systemd drop-ins (`99-no-double-splash.conf`) disabling the redundant Plymouth shutdown/reboot VT63 handoff so `ShutdownCover.qml` renders one smooth fade straight to poweroff/reboot (`--revert` restores stock behavior).
+- **Larper Todos Bridge ([`omarchy-larper-todos`](omarchy/bin/omarchy-larper-todos))**: Read-only SQLite/WAL query helper (`mode=ro`) feeding the desktop Todos widget, plus `--complete <id>` delegating to Larper's `tasks_service.update_task` (updating SQLite, markdown notes, and Todoist sync status).
+- **Automatic HDMI & Bluetooth Audio Switching**: [`omarchy-hdmi-audio-watch`](omarchy/bin/omarchy-hdmi-audio-watch) ([`omarchy-hdmi-audio.service`](systemd/user/omarchy-hdmi-audio.service)) and [`omarchy-bluetooth-audio-watch`](omarchy/bin/omarchy-bluetooth-audio-watch) route default PipeWire sinks automatically.
 - **HDMI Silent Output Fix**: [`wireplumber/wireplumber.conf.d/hdmi-audio-format.conf`](wireplumber/wireplumber.conf.d/hdmi-audio-format.conf) forces `audio.format = "S16LE"` on `alsa_output.*.hdmi-*` sinks to prevent silent `S32_LE` playback on 16/20-bit HDMI monitors/TVs.
 - **Theme Override**: [`omarchy/themes/everforest/colors.toml`](omarchy/themes/everforest/colors.toml) provides custom Everforest colour tokens.
 
@@ -212,8 +218,13 @@ ln -s "$PWD/yazi"                               ~/.config/yazi
 ln -s "$PWD/omp"                                ~/.config/omp
 ln -s "$PWD/omacale"                            ~/.config/omacale
 ln -s "$PWD/omarchy/plugins/omacale.bar"        ~/.config/omarchy/plugins/omacale.bar
+ln -s "$PWD/omarchy/plugins/rixx.hyprlock"      ~/.config/omarchy/plugins/rixx.hyprlock
 ln -s "$PWD/omarchy/hooks/theme-set.d/90-theme-opacity.sh" ~/.config/omarchy/hooks/theme-set.d/90-theme-opacity.sh
+ln -s "$PWD/omarchy/hooks/theme-set.d/95-omarchy-cursor.sh" ~/.config/omarchy/hooks/theme-set.d/95-omarchy-cursor.sh
 ln -s "$PWD/omarchy/bin/omarchy-hdmi-audio-watch" ~/.config/omarchy/bin/omarchy-hdmi-audio-watch
+ln -s "$PWD/omarchy/bin/omarchy-larper-todos" ~/.local/bin/omarchy-larper-todos
+ln -s "$PWD/omarchy/bin/omarchy-smart-poweroff" ~/.local/bin/omarchy-smart-poweroff
+ln -s "$PWD/omarchy/bin/omarchy-no-double-shutdown-splash" ~/.local/bin/omarchy-no-double-shutdown-splash
 ln -s "$PWD/systemd/user/omarchy-hdmi-audio.service" ~/.config/systemd/user/omarchy-hdmi-audio.service
 ln -s "$PWD/wireplumber/wireplumber.conf.d/hdmi-audio-format.conf" ~/.config/wireplumber/wireplumber.conf.d/hdmi-audio-format.conf
 
