@@ -2,15 +2,20 @@
 -- Load lightweight compositor plugins & daemons immediately, then stagger heavy
 -- GUI/Electron apps so login stays responsive without CPU/NVMe contention.
 
+local function sh_quote(s)
+	return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
+end
+
 local function launch_delayed(delay_sec, check_cmd, launch_cmd, nice_level)
 	local prefix = nice_level and ("nice -n " .. tostring(nice_level) .. " ") or ""
-	o.exec_on_start(string.format(
-		"sh -c 'sleep %s; %s && exit 0; exec %s%s'",
+	local body = string.format(
+		"sleep %s; %s && exit 0; exec %s%s",
 		tostring(delay_sec),
 		check_cmd,
 		prefix,
 		launch_cmd
-	))
+	)
+	o.exec_on_start("sh -c " .. sh_quote(body))
 end
 
 -- Immediate (t=0): cursor, liquid-glass & dynamic-cursor plugins, and Kotodama watcher.
@@ -29,7 +34,7 @@ o.launch_on_start("wl-paste --watch cliphist store")
 -- Stage 1 (t=0.4s): Primary workspace 1 app.
 launch_delayed(
 	0.4,
-	"pgrep -f 'T3-Code\\.AppImage|/t3code($| )' >/dev/null 2>&1",
+	"pgrep -x t3code >/dev/null 2>&1",
 	"uwsm-app -- /home/rixx/.local/share/t3code/T3-Code.AppImage"
 )
 
@@ -45,4 +50,4 @@ launch_delayed(
 )
 
 -- Stage 4 (t=6.5s): YouTube Music silently in scratchpad at lower CPU priority.
-launch_delayed(6.5, "pgrep -f 'youtube-music' >/dev/null 2>&1", "uwsm-app -- youtube-music", 5)
+launch_delayed(6.5, "pgrep -x youtube-music >/dev/null 2>&1", "uwsm-app -- youtube-music", 5)
