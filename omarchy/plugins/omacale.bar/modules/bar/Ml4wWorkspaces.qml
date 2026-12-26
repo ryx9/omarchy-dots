@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -119,25 +118,46 @@ Item {
           onOccupiedChanged: if (!focused) pickShape()
           Component.onCompleted: pickShape()
 
-          // Soft tactile micro-shadow lifting the active workspace keycap out of the island
-          Item {
-            anchors.fill: parent
-            visible: ws.focused && !GameMode.enabled && (root.theme.wsStyle === "glass" || root.theme.wsStyle === "transparent")
-            layer.enabled: visible
-            layer.effect: MultiEffect {
-              shadowEnabled: true
-              shadowColor: Qt.rgba(0, 0, 0, 1)
-              shadowOpacity: root.theme.wsActiveShadowOpacity !== undefined ? root.theme.wsActiveShadowOpacity : 0.32
-              shadowBlur: 0.36
-              shadowVerticalOffset: 2
-              shadowHorizontalOffset: 0
-            }
+          // Sculpted 3D tactile dome keycap + unclipped cast shadow for active workspace
+          ShaderEffect {
+            id: wsKeycap
+            readonly property real pad: 6
+            visible: ws.focused && ws.width > 0 && ws.height > 0
+            x: -pad
+            y: -pad
+            width: ws.width + pad * 2
+            height: ws.height + pad * 2
 
-            Rectangle {
-              anchors.fill: parent
-              radius: btnBg.radius
-              color: root.theme.wsActiveFillMid || root.theme.wsActiveFill
-            }
+            readonly property vector2d res: Qt.vector2d(width, height)
+            readonly property vector2d pillSize: Qt.vector2d(ws.width, ws.height)
+            readonly property vector2d pillCenter: Qt.vector2d(pad + ws.width * 0.5, pad + ws.height * 0.5 - 0.6)
+
+            readonly property real radius: btnBg.radius
+            readonly property real bevelWidth: root.theme.wsBevelWidth !== undefined ? root.theme.wsBevelWidth : 2.2
+            readonly property real extrudePx: GameMode.enabled ? 0.0 : (root.theme.wsExtrudePx !== undefined ? root.theme.wsExtrudePx : 1.8)
+            readonly property real bodyAlpha: root.theme.wsBodyAlpha !== undefined ? root.theme.wsBodyAlpha : 0.94
+
+            readonly property real shadowAlpha: GameMode.enabled ? 0.0 : (root.theme.wsActiveShadowOpacity !== undefined ? root.theme.wsActiveShadowOpacity : 0.42)
+            readonly property real shadowBlur: 5.0
+            readonly property real shadowOffY: 2.0
+            readonly property real isKeycap: 1.0
+
+            readonly property color colTop: root.theme.wsBodyTop || root.theme.wsActiveFillTop || root.theme.wsActiveFill
+            readonly property color colMid: root.theme.wsBodyMid || root.theme.wsActiveFillMid || root.theme.wsActiveFill
+            readonly property color colBot: root.theme.wsBodyBot || root.theme.wsActiveFillBottom || root.theme.wsActiveFill
+
+            readonly property color colRim: root.theme.wsRimColor || root.theme.wsActiveBorderTop || root.theme.wsActiveBorder
+            readonly property color colSpec: root.theme.wsSpecColor || root.theme.wsActiveSpecular
+            readonly property color colBounce: root.theme.wsBounceColor || root.theme.wsRimColor || root.theme.wsActiveBorder
+            readonly property color colWall: root.theme.wsWallColor || Qt.rgba(0.04, 0.05, 0.06, 1.0)
+            readonly property color colShadow: Qt.rgba(0, 0, 0, 1.0)
+
+            readonly property real rimStrength: 1.25
+            readonly property real specPower: 1.0
+            readonly property real pad0: 0.0
+            readonly property real pad1: 0.0
+
+            fragmentShader: Qt.resolvedUrl("../../shaders/pill3d.frag.qsb")
           }
 
           Rectangle {
@@ -158,60 +178,6 @@ Item {
 
             Behavior on color { CAnim {} }
             Behavior on radius { Anim { type: "fastSpatial" } }
-
-            // Outer 3D keycap chamfer bezel (bright top catchlight -> grounded bottom lip)
-            Rectangle {
-              visible: ws.focused
-              anchors.fill: parent
-              radius: btnBg.radius
-              gradient: Gradient {
-                GradientStop { position: 0.0; color: root.theme.wsActiveBorderTop || root.theme.wsActiveBorder }
-                GradientStop { position: 1.0; color: root.theme.wsActiveBorderBottom || root.theme.wsActiveBorder }
-              }
-            }
-
-            // Inner 3D convex dome fill for active workspace keycap
-            Rectangle {
-              visible: ws.focused
-              anchors.fill: parent
-              anchors.margins: Math.max(1, root.theme.wsActiveBorderWidth)
-              radius: Math.max(0, btnBg.radius - Math.max(1, root.theme.wsActiveBorderWidth))
-              clip: true
-              gradient: Gradient {
-                GradientStop { position: 0.0; color: root.theme.wsActiveFillTop || root.theme.wsActiveFill }
-                GradientStop { position: 0.50; color: root.theme.wsActiveFillMid || root.theme.wsActiveFill }
-                GradientStop { position: 1.0; color: root.theme.wsActiveFillBottom || root.theme.wsActiveFill }
-              }
-
-              // Curved specular crest across top of the 3D keycap
-              Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Math.max(4, Math.round(parent.radius * 0.35))
-                anchors.rightMargin: Math.max(4, Math.round(parent.radius * 0.35))
-                height: 1
-                gradient: Gradient {
-                  orientation: Gradient.Horizontal
-                  GradientStop { position: 0.0; color: "transparent" }
-                  GradientStop { position: 0.20; color: root.theme.wsActiveSpecular }
-                  GradientStop { position: 0.80; color: root.theme.wsActiveSpecular }
-                  GradientStop { position: 1.0; color: "transparent" }
-                }
-              }
-
-              // Subtle bottom inner shading for dimensional thickness
-              Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 3
-                gradient: Gradient {
-                  GradientStop { position: 0.0; color: "transparent" }
-                  GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.30) }
-                }
-              }
-            }
           }
 
           Row {

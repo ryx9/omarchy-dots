@@ -1,11 +1,12 @@
 import QtQuick
-import QtQuick.Effects
 import "../.."
 
-// Theme-aware sculpted 3D surface container for floating glass bar islands
-// (ml4w-glass*) and interactive hover capsules. Renders cached floating
-// drop-shadow elevation, 3-stop chamfered accent bevel rim, convex pillow
-// body shading, curved specular catchlight, and recessed lower depth.
+// Physically inspired 3D surface container for floating glass bar islands
+// (ml4w-glass*) and interactive hover capsules. Renders a true GLSL SDF
+// pill shader (shaders/pill3d.frag.qsb) with analytic 3D surface normals,
+// machined chamfered bezel + crystal seating groove, downward 3D side-wall
+// extrusion skirt, GGX specular + Fresnel reflections, lower bounce light,
+// and an unclipped analytical cast shadow inside a padded quad.
 Item {
   id: root
 
@@ -44,11 +45,6 @@ Item {
     }
     return hovered ? theme.moduleHoverFill : "transparent"
   }
-  readonly property color fillMid: drawGlassIsland ? (theme.islandFillMid || fillTop) : fillTop
-  readonly property color fillBottom: {
-    if (drawGlassIsland) return theme.islandFillBottom
-    return fillTop
-  }
   readonly property color borderTopColor: {
     if (drawGlassIsland) return theme.islandBorderTop
     if (drawCapsule) {
@@ -59,144 +55,68 @@ Item {
     if (drawHoverChip) return theme.moduleHoverBorder || "transparent"
     return "transparent"
   }
-  readonly property color borderMidColor: drawGlassIsland ? (theme.islandBorderMid || borderTopColor) : borderTopColor
-  readonly property color borderBottomColor: drawGlassIsland ? theme.islandBorderBottom : borderTopColor
+
+  // Padding around the shader quad so cast shadow + extrusion skirt fade cleanly
+  // to exact zero without any rectangular FBO clipping artifact.
+  readonly property real shPad: 11
 
   implicitWidth: contentItem ? contentItem.implicitWidth : 0
   implicitHeight: contentItem ? contentItem.implicitHeight : 0
   default property alias contentData: container.data
   property Item contentItem: null
 
-  // Cached floating 3D elevation drop shadow (alpha capped <= 0.22 so HyprGlass
-  // 0.24 contour blur mask stays razor-clean on the island silhouette).
-  Item {
-    anchors.fill: parent
-    visible: root.drawGlassIsland && !GameMode.enabled
-    layer.enabled: visible
-    layer.effect: MultiEffect {
-      shadowEnabled: true
-      shadowColor: root.theme.islandShadow || Qt.rgba(0, 0, 0, 1)
-      shadowOpacity: root.theme.islandShadowOpacity !== undefined ? root.theme.islandShadowOpacity : 0.22
-      shadowBlur: 0.52
-      shadowVerticalOffset: 3
-      shadowHorizontalOffset: 0
-    }
+  // Real 3D SDF pill shader for floating bar islands (unclipped padded quad)
+  ShaderEffect {
+    id: pillShader
+    visible: root.drawGlassIsland && root.width > 0 && root.height > 0
+    x: -root.shPad
+    y: -root.shPad
+    width: root.width + root.shPad * 2
+    height: root.height + root.shPad * 2
 
-    Rectangle {
-      anchors.fill: parent
-      radius: root.cornerRadius
-      color: root.fillMid
-    }
+    readonly property vector2d res: Qt.vector2d(width, height)
+    readonly property vector2d pillSize: Qt.vector2d(root.width, root.height)
+    readonly property vector2d pillCenter: Qt.vector2d(root.shPad + root.width * 0.5, root.shPad + root.height * 0.5 - 0.8)
+
+    readonly property real radius: root.cornerRadius
+    readonly property real bevelWidth: root.theme.islandBevelWidth !== undefined ? root.theme.islandBevelWidth : 2.8
+    readonly property real extrudePx: GameMode.enabled ? 0.0 : (root.theme.islandExtrudePx !== undefined ? root.theme.islandExtrudePx : 2.2)
+    readonly property real bodyAlpha: root.theme.islandBodyAlpha !== undefined ? root.theme.islandBodyAlpha : 0.85
+
+    readonly property real shadowAlpha: GameMode.enabled ? 0.0 : (root.theme.islandShadowOpacity !== undefined ? root.theme.islandShadowOpacity : 0.20)
+    readonly property real shadowBlur: root.theme.islandShadowBlur !== undefined ? root.theme.islandShadowBlur : 8.5
+    readonly property real shadowOffY: root.theme.islandShadowOffY !== undefined ? root.theme.islandShadowOffY : 3.0
+    readonly property real isKeycap: 0.0
+
+    readonly property color colTop: root.theme.islandBodyTop || root.theme.islandFillTop
+    readonly property color colMid: root.theme.islandBodyMid || root.theme.islandFillMid || colTop
+    readonly property color colBot: root.theme.islandBodyBot || root.theme.islandFillBottom
+
+    readonly property color colRim: root.theme.islandRimColor || root.theme.islandBorderTop
+    readonly property color colSpec: root.theme.islandSpecColor || root.theme.islandSpecular
+    readonly property color colBounce: root.theme.islandBounceColor || root.theme.islandBottomBounce
+    readonly property color colWall: root.theme.islandWallColor || Qt.rgba(0.02, 0.03, 0.04, 1.0)
+    readonly property color colShadow: root.theme.islandShadow || Qt.rgba(0, 0, 0, 1.0)
+
+    readonly property real rimStrength: root.theme.islandRimStrength !== undefined ? root.theme.islandRimStrength : 1.15
+    readonly property real specPower: 1.0
+    readonly property real pad0: 0.0
+    readonly property real pad1: 0.0
+
+    fragmentShader: Qt.resolvedUrl("../../shaders/pill3d.frag.qsb")
   }
 
-  // Sculpted 3D chamfered frame + convex pillow body
+  // Clean recessed/tactile micro-capsule for hovered controls & legacy capsule roles
   Rectangle {
-    id: frameRect
     anchors.fill: parent
-    visible: root.drawGlassIsland || root.drawCapsule || root.drawHoverChip || (root.theme.useFullStrip && root.hovered)
+    visible: !root.drawGlassIsland && (root.drawCapsule || root.drawHoverChip || (root.theme.useFullStrip && root.hovered))
     radius: root.cornerRadius
-    color: "transparent"
+    color: root.fillTop
+    border.width: root.borderPx
+    border.color: root.borderTopColor
 
-    // 3-stop chamfered outer bezel (bright lit top lip -> tinted mid -> grounded bottom edge)
-    Rectangle {
-      id: borderFill
-      anchors.fill: parent
-      radius: root.cornerRadius
-      visible: root.borderPx > 0
-      gradient: Gradient {
-        GradientStop { position: 0.0; color: root.borderTopColor }
-        GradientStop { position: 0.48; color: root.borderMidColor }
-        GradientStop { position: 1.0; color: root.borderBottomColor }
-      }
-      Behavior on opacity { Anim { type: "effects" } }
-    }
-
-    // Inner 3D sculpted pillow body inset by borderPx
-    Rectangle {
-      id: innerFill
-      anchors.fill: parent
-      anchors.margins: root.borderPx
-      radius: Math.max(0, root.cornerRadius - root.borderPx)
-      clip: true
-      gradient: Gradient {
-        GradientStop { position: 0.0; color: root.fillTop }
-        GradientStop { position: 0.46; color: root.fillMid }
-        GradientStop { position: 1.0; color: root.fillBottom }
-      }
-
-      // Soft upper bevel light wash (creates convex 3D glass curvature)
-      Rectangle {
-        visible: root.drawGlassIsland
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.max(4, Math.round(parent.height * 0.26))
-        gradient: Gradient {
-          GradientStop { position: 0.0; color: root.theme.islandTopGlow || Qt.rgba(1, 1, 1, 0.12) }
-          GradientStop { position: 1.0; color: "transparent" }
-        }
-      }
-
-      // Curved horizontal-gradient top specular catchlight along the upper crest
-      Rectangle {
-        visible: root.drawGlassIsland
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: Math.max(6, Math.round(parent.radius * 0.42))
-        anchors.rightMargin: Math.max(6, Math.round(parent.radius * 0.42))
-        height: 1
-        gradient: Gradient {
-          orientation: Gradient.Horizontal
-          GradientStop { position: 0.0; color: "transparent" }
-          GradientStop { position: 0.20; color: root.theme.islandSpecular }
-          GradientStop { position: 0.80; color: root.theme.islandSpecular }
-          GradientStop { position: 1.0; color: "transparent" }
-        }
-      }
-
-      // Subtle lower recessed contact shade (gives tangible 3D pillow weight)
-      Rectangle {
-        visible: root.drawGlassIsland
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.max(4, Math.round(parent.height * 0.24))
-        gradient: Gradient {
-          GradientStop { position: 0.0; color: "transparent" }
-          GradientStop { position: 1.0; color: root.theme.islandBottomShade || Qt.rgba(0, 0, 0, 0.28) }
-        }
-      }
-
-      // Subtle inner bottom accent bounce hairline (machined hardware rim reflection)
-      Rectangle {
-        visible: root.drawGlassIsland
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottomMargin: 1
-        anchors.leftMargin: Math.max(8, Math.round(parent.radius * 0.55))
-        anchors.rightMargin: Math.max(8, Math.round(parent.radius * 0.55))
-        height: 1
-        gradient: Gradient {
-          orientation: Gradient.Horizontal
-          GradientStop { position: 0.0; color: "transparent" }
-          GradientStop { position: 0.25; color: root.theme.islandBottomBounce || Qt.rgba(1, 1, 1, 0.14) }
-          GradientStop { position: 0.75; color: root.theme.islandBottomBounce || Qt.rgba(1, 1, 1, 0.14) }
-          GradientStop { position: 1.0; color: "transparent" }
-        }
-      }
-
-      // Extra frosted corner glow for ml4w-transparent
-      Rectangle {
-        visible: root.drawGlassIsland && root.theme.family === "transparent"
-        anchors.fill: parent
-        radius: parent.radius
-        color: "transparent"
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.28)
-      }
-    }
+    Behavior on color { CAnim {} }
+    Behavior on border.color { CAnim {} }
   }
 
   Item {
