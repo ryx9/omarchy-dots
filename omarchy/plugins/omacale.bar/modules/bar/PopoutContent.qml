@@ -341,7 +341,9 @@ Item {
         Layout.preferredWidth: Tk.px(400)
         implicitHeight: content.implicitHeight + Tk.padding.extraLargeIncreased
         radius: Tk.rounding.large
-        color: Colours.m3surfaceContainer
+        color: Colours.light ? Colours.palette.m3surfaceContainer : Qt.alpha(Colours.palette.m3surfaceContainerLowest, 0.58)
+        border.width: 1
+        border.color: Colours.light ? Qt.alpha(Colours.m3onSurface, 0.10) : Qt.alpha(Colours.m3primary, 0.14)
         opacity: wp.shown ? 1 : 0
         scale: wp.shown ? 1 : 0.7
         Behavior on opacity { Anim { type: "effects" } }
@@ -406,10 +408,12 @@ Item {
 
             Rectangle {
               anchors.fill: parent
-              radius: Tk.rounding.large
-              color: field.activeFocus ? Qt.lighter(Colours.m3surfaceContainer, 1.05) : Colours.m3surfaceContainer
-              border.width: field.activeFocus || wp.hasError ? 4 : 1
-              border.color: wp.hasError ? Colours.m3error : field.activeFocus ? Colours.m3primary : Colours.m3outline
+              radius: Tk.rounding.medium
+              color: Colours.light
+                ? Colours.palette.m3surfaceContainerLowest
+                : Qt.alpha(Colours.palette.m3surfaceContainerLowest, field.activeFocus ? 0.72 : 0.52)
+              border.width: field.activeFocus || wp.hasError ? 1.5 : 1
+              border.color: wp.hasError ? Colours.m3error : field.activeFocus ? Colours.m3primary : Qt.alpha(Colours.m3primary, 0.18)
               Behavior on border.color { CAnim {} }
               Behavior on border.width { Anim { type: "effects" } }
               Behavior on color { CAnim {} }
@@ -632,7 +636,9 @@ Item {
         implicitWidth: cell * 3 - Tk.padding.small * 3 + Tk.padding.medium * 2 + Tk.spacing.largeIncreased * 2
         implicitHeight: cell
         radius: height / 2
-        color: Colours.m3surfaceContainer
+        color: Colours.light ? Qt.alpha(Colours.m3onSurface, 0.06) : Qt.alpha(Colours.palette.m3surfaceContainerLowest, 0.56)
+        border.width: 1
+        border.color: Colours.light ? Qt.alpha(Colours.m3onSurface, 0.10) : Qt.alpha(Colours.m3primary, 0.14)
         Rectangle {
           readonly property var cur: pRep.count > profiles.current ? pRep.itemAt(profiles.current) : null
           x: cur ? cur.x : 0

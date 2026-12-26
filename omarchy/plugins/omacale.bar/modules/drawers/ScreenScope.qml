@@ -755,9 +755,17 @@ Scope {
         property size res: Qt.size(width, height)
         property real smoothing: Tk.smoothing
         property real holeRadius: scope.frameless ? 0 : Tk.borderRounding * (1 - win.fs)
-        property real panelRadius: Tk.rounding.extraLarge
+        property real panelRadius: Math.round(Tk.rounding.largeIncreased)
         property rect hole: scope.frameless ? Qt.rect(-4, -4, win.width + 8, win.height + 8) : Qt.rect(win.ax, win.ay, win.aw, win.ah)
-        property color color: Colours.m3surface
+        property color color: Colours.light
+          ? Colours.palette.m3surface
+          : Qt.alpha(
+              Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surface, 0.42),
+              Math.min(0.88, Math.max(0.76, Colours.widgetAlpha + 0.16))
+            )
+        property color rimColor: Colours.light
+          ? Qt.alpha(Colours.m3onSurface, 0.16)
+          : Qt.alpha(Colours.mix(Colours.m3primary, Qt.rgba(1, 1, 1, 1), 0.32), 0.34)
         property rect r0: win.dVis ? (scope.frameless ? Qt.rect(win.dx, Math.max(win.ay, win.dy), win.dw, Math.max(0, win.dy + win.dh - Math.max(win.ay, win.dy))) : Qt.rect(win.dx, win.dy, win.dw, win.dh)) : Qt.rect(0, 0, 0, 0)
         property rect r1: win.lVis ? Qt.rect(win.lx, win.ly, win.lw, win.lh) : Qt.rect(0, 0, 0, 0)
         property rect r2: win.sVis ? Qt.rect(win.sx, win.sy, win.sw, win.sh) : Qt.rect(0, 0, 0, 0)

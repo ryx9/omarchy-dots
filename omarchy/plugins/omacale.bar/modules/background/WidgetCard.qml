@@ -34,12 +34,14 @@ Item {
     : Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surfaceContainer, 0.24)
 
   readonly property color rimColor: {
-    const base = Colours.light ? Colours.m3onSurface : Qt.rgba(1, 1, 1, 1)
     if (isMinimal) return "transparent"
-    const a = isOutline
-      ? (hovered ? 0.44 : 0.26)
-      : (Colours.light ? (hovered ? 0.24 : 0.15) : (hovered ? 0.28 : 0.16))
-    return Qt.rgba(base.r, base.g, base.b, a)
+    if (Colours.light) {
+      const a = isOutline ? (hovered ? 0.36 : 0.22) : (hovered ? 0.22 : 0.13)
+      return Qt.rgba(Colours.m3onSurface.r, Colours.m3onSurface.g, Colours.m3onSurface.b, a)
+    }
+    const accentRim = Colours.mix(Colours.m3primary, Qt.rgba(1, 1, 1, 1), 0.30)
+    const a = isOutline ? (hovered ? 0.44 : 0.26) : (hovered ? 0.34 : 0.20)
+    return Qt.rgba(accentRim.r, accentRim.g, accentRim.b, a)
   }
 
   // Keep glass cards at live per-theme translucency on dark themes (paired
@@ -75,6 +77,19 @@ Item {
       color: root.fillColor
       border.width: root.isMinimal ? 0 : 1
       border.color: root.rimColor
+
+      // Whisper top-lit glass sheen inside card edge (matches top bar lighting)
+      Rectangle {
+        visible: root.isGlass && !Colours.light
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: 1
+        anchors.leftMargin: Math.max(8, Math.round(root.cornerRadius * 0.55))
+        anchors.rightMargin: Math.max(8, Math.round(root.cornerRadius * 0.55))
+        height: 1
+        color: Qt.alpha(Colours.mix(Colours.m3primary, Qt.rgba(1, 1, 1, 1), 0.45), 0.20)
+      }
 
       Behavior on color { CAnim {} }
       Behavior on border.color { CAnim {} }
