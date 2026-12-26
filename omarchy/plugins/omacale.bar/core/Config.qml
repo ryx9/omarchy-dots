@@ -295,6 +295,7 @@ QtObject {
           property bool weather: true
           property bool vitals: true
           property bool screenTime: true
+          property bool todos: true
           property bool media: true
           property bool calendar: true
           property JsonObject background: JsonObject {

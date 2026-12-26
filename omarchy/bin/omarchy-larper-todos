@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Read active todo tasks from ~/Projects/Personal/larper/notes.db for desktop widgets.
+
+Usage:
+  omarchy-larper-todos                 # print active tasks as JSON (read-only)
+  omarchy-larper-todos --complete ID   # mark task ID done via larper tasks_service, then print JSON
+  omarchy-larper-todos --limit N       # max tasks returned (default: 5, max: 12)
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import date, datetime
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import subprocess
+import sys
+
+DEFAULT_ROOT = Path.home() / "Projects" / "Personal" / "larper"
+
+
+def _resolve_root() -> Path:
+    env_root = os.environ.get("LARPER_DIR", "").strip()
+    if env_root:
+        return Path(env_root).expanduser().resolve()
+    return DEFAULT_ROOT.resolve()
+
+
+def _clean_text(value: object, max_len: int) -> str:
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    if len(text) > max_len:
+        text = text[: max_len - 1].rstrip() + "…"
+    return text
+
+
+def _clean_project(value: object) -> str:
+    text = str(value or "").strip()
+    if not text or text.lower() == "none":
+        return ""
+    # Handle occasional malformed quoted values like `"Uni" due: tomorrow 4pm`
+    if text.startswith('"'):
+        end = text.find('"', 1)
+        if end > 1:
+            text = text[1:end]
+        else:
+            text = text.strip('"')
+    elif text.startswith("'"):
+        end = text.find("'", 1)
+        if end > 1:
+            text = text[1:end]
+        else:
+            text = text.strip("'")
+    return _clean_text(text, 24)
+
+
+def _format_due(value: str | None, today: date) -> tuple[str, str, bool]:
+    """Return (label, bucket, is_overdue) where bucket in {overdue, today, upcoming, none}."""
+    if not value:
+        return "", "none", False
+
+    raw = str(value).strip()
+    if not raw:
+        return "", "none", False
+
+    has_time = ("T" in raw) or (" " in raw and len(raw) > 10)
+    try:
+        due_dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            due_dt = datetime.combine(date.fromisoformat(raw[:10]), datetime.min.time())
+            has_time = False
+        except ValueError:
+            return _clean_text(raw, 20), "upcoming", False
+
+    if due_dt.tzinfo is not None:
+        due_dt = due_dt.astimezone()
+
+    due_day = due_dt.date()
+    diff = (due_day - today).days
+
+    if diff == 0:
+        day_label = "Today"
+        bucket = "today"
+        overdue = False
+    elif diff == -1:
+        day_label = "Yesterday"
+        bucket = "overdue"
+        overdue = True
+    elif diff < -1:
+        day_label = due_dt.strftime("%b %d").replace(" 0", " ")
+        bucket = "overdue"
+        overdue = True
+    elif diff == 1:
+        day_label = "Tomorrow"
+        bucket = "upcoming"
+        overdue = False
+    elif 1 < diff < 7:
+        day_label = due_dt.strftime("%a")
+        bucket = "upcoming"
+        overdue = False
+    elif due_day.year == today.year:
+        day_label = due_dt.strftime("%b %d").replace(" 0", " ")
+        bucket = "upcoming"
+        overdue = False
+    else:
+        day_label = due_dt.strftime("%b %d, %Y").replace(" 0", " ")
+        bucket = "upcoming"
+        overdue = False
+
+    if has_time:
+        t_str = due_dt.strftime("%I:%M %p").lstrip("0")
+        return f"{day_label} · {t_str}", bucket, overdue
+    return day_label, bucket, overdue
+
+
+def _parse_first_tag(raw_tags: object) -> str:
+    if not raw_tags:
+        return ""
+    for part in str(raw_tags).split(","):
+        tag = part.strip().lstrip("#")
+        if tag and tag.lower() != "none":
+            return _clean_text(tag, 20)
+    return ""
+
+
+def _read_tasks(root: Path, limit: int) -> dict:
+    db_path = root / "notes.db"
+    if not db_path.is_file():
+        return {
+            "ok": False,
+            "error": "db_missing",
+            "active_count": 0,
+            "overdue_count": 0,
+            "today_count": 0,
+            "done_today": 0,
+            "remaining": 0,
+            "tasks": [],
+        }
+
+    today = date.today()
+    today_iso = today.isoformat()
+
+    try:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5.0)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error as exc:
+        return {
+            "ok": False,
+            "error": str(exc),
+            "active_count": 0,
+            "overdue_count": 0,
+            "today_count": 0,
+            "done_today": 0,
+            "remaining": 0,
+            "tasks": [],
+        }
+
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                t.id,
+                t.title,
+                t.due_date,
+                t.priority,
+                t.tags,
+                t.todoist_project_name,
+                CASE
+                    WHEN t.due_date IS NOT NULL AND date(t.due_date) = ? THEN 0
+                    WHEN t.due_date IS NOT NULL AND date(t.due_date) < ? THEN 1
+                    WHEN t.due_date IS NOT NULL AND date(t.due_date) > ? THEN 2
+                    ELSE 3
+                END AS sort_group
+            FROM tasks t
+            LEFT JOIN notes n ON t.note_id = n.id
+            WHERE t.is_deleted = 0
+              AND t.is_done = 0
+              AND (t.note_id IS NULL OR n.deleted_at IS NULL)
+            ORDER BY
+                sort_group ASC,
+                (t.due_date IS NULL OR t.due_date = ''),
+                t.due_date ASC,
+                t.id ASC
+            """,
+            (today_iso, today_iso, today_iso),
+        ).fetchall()
+
+        done_today = 0
+        try:
+            done_today_rows = conn.execute(
+                """
+                SELECT t.updated_at
+                FROM tasks t
+                LEFT JOIN notes n ON t.note_id = n.id
+                WHERE t.is_deleted = 0
+                  AND t.is_done = 1
+                  AND t.updated_at IS NOT NULL
+                  AND (t.note_id IS NULL OR n.deleted_at IS NULL)
+                """
+            ).fetchall()
+            for dr in done_today_rows:
+                raw_ts = str(dr["updated_at"] or "").strip()
+                if not raw_ts:
+                    continue
+                try:
+                    dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+                    if dt.tzinfo is not None:
+                        dt = dt.astimezone()
+                    if dt.date() == today:
+                        done_today += 1
+                except ValueError:
+                    if raw_ts[:10] == today_iso:
+                        done_today += 1
+        except sqlite3.Error:
+            pass
+    except sqlite3.Error as exc:
+        return {
+            "ok": False,
+            "error": str(exc),
+            "active_count": 0,
+            "overdue_count": 0,
+            "today_count": 0,
+            "done_today": 0,
+            "remaining": 0,
+            "tasks": [],
+        }
+    finally:
+        conn.close()
+
+    active_count = len(rows)
+    overdue_count = 0
+    today_count = 0
+    tasks: list[dict] = []
+
+    for row in rows:
+        due_label, bucket, is_overdue = _format_due(row["due_date"], today)
+        if is_overdue:
+            overdue_count += 1
+        if bucket == "today":
+            today_count += 1
+
+        if len(tasks) >= limit:
+            continue
+
+        title = _clean_text(row["title"], 140)
+        if not title:
+            continue
+
+        project = _clean_project(row["todoist_project_name"])
+        if not project:
+            project = _parse_first_tag(row["tags"])
+
+        prio_raw = str(row["priority"] or "").strip().lower()
+        priority = prio_raw if prio_raw in ("high", "medium", "low") else ""
+
+        tasks.append(
+            {
+                "id": int(row["id"]),
+                "title": title,
+                "due_label": due_label,
+                "bucket": bucket,
+                "is_overdue": is_overdue,
+                "priority": priority,
+                "project": project,
+            }
+        )
+
+    return {
+        "ok": True,
+        "active_count": active_count,
+        "overdue_count": overdue_count,
+        "today_count": today_count,
+        "done_today": done_today,
+        "remaining": max(0, active_count - len(tasks)),
+        "tasks": tasks,
+    }
+
+
+def _complete_task(root: Path, task_id: int) -> bool:
+    venv_python = root / ".venv" / "bin" / "python"
+    py = str(venv_python) if venv_python.is_file() else sys.executable
+    code = (
+        "import asyncio, sys\n"
+        "from src.services.tasks_service import update_task\n"
+        "asyncio.run(update_task(int(sys.argv[1]), is_done=True))\n"
+    )
+    res = subprocess.run(
+        [py, "-c", code, str(task_id)],
+        cwd=str(root),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+        timeout=15,
+    )
+    if res.returncode != 0:
+        sys.stderr.write(res.stderr or "failed to complete task\n")
+        return False
+    return True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--complete", type=int, default=0)
+    parser.add_argument("--limit", type=int, default=5)
+    args = parser.parse_args()
+
+    root = _resolve_root()
+    limit = max(1, min(12, args.limit))
+
+    completed_ok = True
+    if args.complete > 0:
+        completed_ok = _complete_task(root, args.complete)
+
+    payload = _read_tasks(root, limit)
+    if not completed_ok:
+        payload["complete_failed"] = True
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

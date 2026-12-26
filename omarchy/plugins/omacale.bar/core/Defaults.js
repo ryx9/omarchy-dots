@@ -82,7 +82,7 @@ var values = {
     },
     widgets: {
       enabled: true, layout: "corners", position: "top-right", scale: 1.0, style: "glass",
-      weather: true, vitals: true, screenTime: true, media: true, calendar: true,
+      weather: true, vitals: true, screenTime: true, todos: true, media: true, calendar: true,
       background: { opacity: 0.7, blur: true },
       shadow: { enabled: true, opacity: 0.14, blur: 0.35 }
     },

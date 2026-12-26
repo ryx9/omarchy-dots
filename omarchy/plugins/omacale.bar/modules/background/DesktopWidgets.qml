@@ -14,7 +14,7 @@ import "../.."
 Item {
   id: root
 
-  property string section: "all" // all | weather | vitals | screenTime | media | calendar | tl | tr | bl | br
+  property string section: "all" // all | weather | vitals | screenTime | todos | media | calendar | tl | tr | bl | br
   property real scaleOverride: 0
   readonly property var cfg: Config.o.background.widgets
   readonly property real wScale: Math.max(0.60, Math.min(1.55, scaleOverride > 0 ? scaleOverride : cfg.scale))
@@ -27,6 +27,8 @@ Item {
       if (!Sys.weatherProbe.running) Sys.weatherProbe.running = true
     } else if (section === "screenTime") {
       screenTimeFile.reload()
+    } else if (section === "todos") {
+      root.refreshTodos()
     } else if (section === "calendar" && calOffset !== 0) {
       calOffset = 0
     }
@@ -35,6 +37,7 @@ Item {
   readonly property bool wantWeather: !!cfg.weather && (section === "all" || section === "tl" || section === "weather")
   readonly property bool wantVitals: !!cfg.vitals && (section === "all" || section === "tl" || section === "vitals")
   readonly property bool wantScreenTime: !!cfg.screenTime && (section === "all" || section === "tr" || section === "screenTime")
+  readonly property bool wantTodos: (cfg.todos !== false) && (section === "all" || section === "tr" || section === "todos")
   readonly property bool wantMedia: !!cfg.media && (section === "all" || section === "bl" || section === "media")
   readonly property bool wantCalendar: !!cfg.calendar && (section === "all" || section === "br" || section === "calendar")
 
@@ -77,6 +80,7 @@ Item {
   Component.onCompleted: {
     syncResourcesWanted()
     if (root.wantScreenTime) screenTimeFile.reload()
+    if (root.wantTodos) root.refreshTodos()
   }
   Component.onDestruction: {
     if (_resHeld) {
@@ -86,6 +90,7 @@ Item {
   }
   onWantVitalsChanged: syncResourcesWanted()
   onWantScreenTimeChanged: if (root.wantScreenTime) screenTimeFile.reload()
+  onWantTodosChanged: if (root.wantTodos) root.refreshTodos()
 
   // Expose interactive battery vs disk fallback for desktop machines.
   readonly property var batDev: UPower.displayDevice
@@ -250,6 +255,83 @@ Item {
     running: root.wantScreenTime
     repeat: true
     onTriggered: screenTimeFile.reload()
+  }
+
+  // ------------------------------------------------------- Larper todos data
+  property bool todosOk: false
+  property int todosActiveCount: 0
+  property int todosOverdueCount: 0
+  property int todosTodayCount: 0
+  property int todosDoneToday: 0
+  property int todosRemaining: 0
+  property var todosItems: []
+  property var todosPendingDone: ({})
+  readonly property string todosBin: Quickshell.env("HOME") + "/.local/bin/omarchy-larper-todos"
+
+  function refreshTodos() {
+    if (!root.wantTodos || todosProc.running) return
+    todosProc.command = [root.todosBin, "--limit", "5"]
+    todosProc.running = true
+  }
+
+  function completeTodo(taskId) {
+    const idNum = Number(taskId)
+    if (!(idNum > 0) || todosCompleteProc.running) return
+    const next = Object.assign({}, root.todosPendingDone)
+    next[idNum] = true
+    root.todosPendingDone = next
+    todosCompleteProc.command = [root.todosBin, "--complete", String(idNum), "--limit", "5"]
+    todosCompleteProc.running = true
+  }
+
+  function focusLarper() {
+    Sys.run("hyprctl dispatch 'o.workspaces.focus(4)' >/dev/null 2>&1 || hyprctl dispatch workspace 4")
+  }
+
+  function parseTodos(raw) {
+    if (!raw || !String(raw).trim()) return
+    let data
+    try {
+      data = JSON.parse(String(raw))
+    } catch (e) {
+      return
+    }
+    if (!data || typeof data !== "object") return
+    root.todosOk = !!data.ok
+    root.todosActiveCount = Math.max(0, Number(data.active_count) || 0)
+    root.todosOverdueCount = Math.max(0, Number(data.overdue_count) || 0)
+    root.todosTodayCount = Math.max(0, Number(data.today_count) || 0)
+    root.todosDoneToday = Math.max(0, Number(data.done_today) || 0)
+    root.todosRemaining = Math.max(0, Number(data.remaining) || 0)
+    root.todosItems = Array.isArray(data.tasks) ? data.tasks : []
+    root.todosPendingDone = ({})
+  }
+
+  Process {
+    id: todosProc
+    stdout: StdioCollector {
+      onStreamFinished: root.parseTodos(text)
+    }
+  }
+
+  Process {
+    id: todosCompleteProc
+    stdout: StdioCollector {
+      onStreamFinished: root.parseTodos(text)
+    }
+    onExited: (code) => {
+      if (code !== 0) {
+        root.todosPendingDone = ({})
+        root.refreshTodos()
+      }
+    }
+  }
+
+  Timer {
+    interval: 15000
+    running: root.wantTodos
+    repeat: true
+    onTriggered: root.refreshTodos()
   }
 
   // Active MPRIS player (card stays visible with a calm idle state when empty).
@@ -796,6 +878,296 @@ Item {
         text: "No activity recorded yet today"
         font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
         color: root.inkMuted
+      }
+    }
+
+    // ======================================================== 3b. Larper Todos
+    WidgetCard {
+      visible: root.wantTodos
+      Layout.preferredWidth: root.cardWidth
+      Layout.fillWidth: true
+      widgetStyle: root.cfg.style
+      plateOpacity: root.cfg.background.opacity
+      shadowEnabled: root.cfg.shadow.enabled
+      shadowOpacity: root.cfg.shadow.opacity
+      shadowBlur: root.cfg.shadow.blur
+      widgetScale: root.wScale
+      padY: Math.round(10 * root.wScale)
+      contentSpacing: Math.round(7 * root.wScale)
+
+      // Hero header: icon + active count | label + subtle open-larper action
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(8 * root.wScale)
+
+        MIcon {
+          text: root.todosActiveCount > 0 ? "checklist" : "task_alt"
+          fill: root.todosActiveCount === 0 ? 1 : 0
+          size: Math.round(20 * root.wScale)
+          color: root.todosOverdueCount > 0 ? Colours.m3error : root.accent
+          Layout.alignment: Qt.AlignVCenter
+        }
+
+        ColumnLayout {
+          spacing: 0
+          Layout.alignment: Qt.AlignVCenter
+
+          RowLayout {
+            spacing: Math.round(6 * root.wScale)
+            MText {
+              text: String(root.todosActiveCount)
+              font.family: Tk.clock
+              font.pointSize: Math.max(9, Math.round(16 * root.wScale))
+              weight: Font.DemiBold
+              axes: ({})
+              color: root.ink
+              animate: true
+            }
+            Rectangle {
+              visible: root.todosOverdueCount > 0
+              radius: 999
+              implicitHeight: Math.round(15 * root.wScale)
+              implicitWidth: overdueLbl.implicitWidth + Math.round(10 * root.wScale)
+              color: Qt.rgba(Colours.m3error.r, Colours.m3error.g, Colours.m3error.b, Colours.light ? 0.14 : 0.22)
+              Layout.alignment: Qt.AlignVCenter
+              MText {
+                id: overdueLbl
+                anchors.centerIn: parent
+                text: root.todosOverdueCount + " late"
+                font.pointSize: Math.max(5.5, Math.round(6.8 * root.wScale))
+                weight: Font.DemiBold
+                color: Colours.m3error
+              }
+            }
+          }
+
+          MText {
+            text: root.todosDoneToday > 0
+              ? "LARPER · " + root.todosDoneToday + " DONE TODAY"
+              : (root.todosTodayCount > 0 ? "LARPER · " + root.todosTodayCount + " TODAY" : "LARPER · TODOS")
+            font.pointSize: Math.max(5.5, Math.round(7 * root.wScale))
+            font.letterSpacing: 1.0
+            weight: Font.DemiBold
+            color: root.inkMuted
+          }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        // Quiet open-in-workspace-4 pill button
+        Rectangle {
+          width: Math.round(24 * root.wScale)
+          height: width
+          radius: width / 2
+          color: openLarperMa.containsMouse
+            ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, Colours.light ? 0.16 : 0.24)
+            : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, Colours.light ? 0.05 : 0.07)
+          Behavior on color { CAnim {} }
+          Layout.alignment: Qt.AlignVCenter
+
+          MIcon {
+            anchors.centerIn: parent
+            text: "open_in_new"
+            size: Math.round(13 * root.wScale)
+            color: openLarperMa.containsMouse ? root.accent : root.inkMuted
+          }
+          MouseArea {
+            id: openLarperMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.focusLarper()
+          }
+        }
+      }
+
+      Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: root.hairline
+      }
+
+      // Active task rows
+      ColumnLayout {
+        visible: root.todosItems.length > 0
+        Layout.fillWidth: true
+        spacing: Math.round(6 * root.wScale)
+
+        Repeater {
+          model: root.todosItems
+          delegate: RowLayout {
+            id: todoRow
+            required property var modelData
+            required property int index
+            readonly property bool pendingDone: !!root.todosPendingDone[modelData.id]
+            readonly property bool isOverdue: !!modelData.is_overdue
+            readonly property bool isToday: modelData.bucket === "today"
+            readonly property bool isHigh: modelData.priority === "high"
+            readonly property color ringCol: {
+              if (pendingDone) return root.accent
+              if (isOverdue) return Colours.m3error
+              if (isHigh) return root.accentWarm
+              if (isToday) return root.accent
+              return Qt.rgba(root.inkMuted.r, root.inkMuted.g, root.inkMuted.b, 0.72)
+            }
+
+            Layout.fillWidth: true
+            spacing: Math.round(9 * root.wScale)
+            opacity: pendingDone ? 0.48 : 1.0
+            Behavior on opacity { Anim { type: "effects" } }
+
+            // Interactive completion checkbox
+            Item {
+              width: Math.round(18 * root.wScale)
+              height: width
+              Layout.preferredWidth: width
+              Layout.preferredHeight: width
+              Layout.alignment: Qt.AlignTop
+              Layout.topMargin: Math.round(2 * root.wScale)
+
+              Rectangle {
+                anchors.centerIn: parent
+                width: Math.round(15 * root.wScale)
+                height: width
+                radius: width / 2
+                color: todoRow.pendingDone
+                  ? root.accent
+                  : (chkMa.containsMouse
+                    ? Qt.rgba(todoRow.ringCol.r, todoRow.ringCol.g, todoRow.ringCol.b, 0.18)
+                    : "transparent")
+                border.width: 1.5
+                border.color: todoRow.ringCol
+                Behavior on color { CAnim {} }
+
+                MIcon {
+                  anchors.centerIn: parent
+                  visible: todoRow.pendingDone || chkMa.containsMouse
+                  text: "check"
+                  size: Math.round(10 * root.wScale)
+                  color: todoRow.pendingDone ? Colours.m3onPrimary : todoRow.ringCol
+                }
+              }
+
+              MouseArea {
+                id: chkMa
+                anchors.fill: parent
+                hoverEnabled: true
+                enabled: !todoRow.pendingDone
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.completeTodo(todoRow.modelData.id)
+              }
+            }
+
+            // Title + compact metadata
+            ColumnLayout {
+              Layout.fillWidth: true
+              spacing: Math.round(1.5 * root.wScale)
+
+              MText {
+                Layout.fillWidth: true
+                text: todoRow.modelData.title || ""
+                font.pointSize: Math.max(7, Math.round(9.4 * root.wScale))
+                weight: Font.Medium
+                color: root.ink
+                font.strikeout: todoRow.pendingDone
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+              }
+
+              RowLayout {
+                visible: !!(todoRow.modelData.due_label || todoRow.modelData.project || todoRow.isHigh)
+                Layout.fillWidth: true
+                spacing: Math.round(5 * root.wScale)
+
+                MText {
+                  visible: !!todoRow.modelData.due_label
+                  text: todoRow.modelData.due_label || ""
+                  font.pointSize: Math.max(5.8, Math.round(7.6 * root.wScale))
+                  weight: (todoRow.isOverdue || todoRow.isToday) ? Font.DemiBold : Font.Normal
+                  color: todoRow.isOverdue
+                    ? Colours.m3error
+                    : (todoRow.isToday ? root.accent : root.inkMuted)
+                }
+
+                MText {
+                  visible: !!(todoRow.modelData.due_label && todoRow.modelData.project)
+                  text: "·"
+                  font.pointSize: Math.max(5.8, Math.round(7.6 * root.wScale))
+                  color: root.inkMuted
+                  opacity: 0.55
+                }
+
+                MText {
+                  visible: !!todoRow.modelData.project
+                  text: todoRow.modelData.project || ""
+                  font.pointSize: Math.max(5.8, Math.round(7.6 * root.wScale))
+                  weight: Font.Medium
+                  color: root.accentAlt
+                  elide: Text.ElideRight
+                }
+
+                Rectangle {
+                  visible: todoRow.isHigh
+                  radius: 999
+                  implicitHeight: Math.round(12 * root.wScale)
+                  implicitWidth: prioLbl.implicitWidth + Math.round(8 * root.wScale)
+                  color: Qt.rgba(root.accentWarm.r, root.accentWarm.g, root.accentWarm.b, Colours.light ? 0.16 : 0.22)
+                  MText {
+                    id: prioLbl
+                    anchors.centerIn: parent
+                    text: "HIGH"
+                    font.pointSize: Math.max(5, Math.round(6.0 * root.wScale))
+                    font.letterSpacing: 0.6
+                    weight: Font.DemiBold
+                    color: root.accentWarm
+                  }
+                }
+
+                Item { Layout.fillWidth: true }
+              }
+            }
+          }
+        }
+      }
+
+      // Overflow footer
+      RowLayout {
+        visible: root.todosRemaining > 0
+        Layout.fillWidth: true
+        Layout.topMargin: Math.round(1 * root.wScale)
+        MText {
+          text: "+" + root.todosRemaining + " more in Larper"
+          font.pointSize: Math.max(6, Math.round(7.8 * root.wScale))
+          weight: Font.Medium
+          color: moreMa.containsMouse ? root.accent : root.inkMuted
+          MouseArea {
+            id: moreMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.focusLarper()
+          }
+        }
+        Item { Layout.fillWidth: true }
+      }
+
+      // Empty / DB-unavailable calm state
+      RowLayout {
+        visible: root.todosItems.length === 0
+        Layout.fillWidth: true
+        spacing: Math.round(6 * root.wScale)
+        MIcon {
+          text: root.todosOk ? "done_all" : "cloud_off"
+          size: Math.round(14 * root.wScale)
+          color: root.todosOk ? root.accent : root.inkMuted
+          opacity: 0.85
+        }
+        MText {
+          text: root.todosOk ? "All caught up" : "Waiting for Larper notes.db"
+          font.pointSize: Math.max(6, Math.round(8.5 * root.wScale))
+          color: root.inkMuted
+        }
       }
     }
 

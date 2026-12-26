@@ -80,7 +80,7 @@ Scope {
   readonly property var wCfg: root.cfg.widgets
   readonly property bool widgetsCorners: wCfg.enabled && (wCfg.layout || "corners") === "corners"
   readonly property bool widgetsStack: wCfg.enabled && wCfg.layout === "stack"
-  readonly property bool widgetsAny: !!(wCfg.enabled && (wCfg.weather || wCfg.vitals || wCfg.screenTime || wCfg.media || wCfg.calendar))
+  readonly property bool widgetsAny: !!(wCfg.enabled && (wCfg.weather || wCfg.vitals || wCfg.screenTime || wCfg.todos !== false || wCfg.media || wCfg.calendar))
   readonly property int widgetsPad: Math.round(14 * Math.max(0.6, Math.min(1.55, wCfg.scale)))
   readonly property int widgetsMargin: 24
   readonly property int widgetsGap: 14
@@ -138,6 +138,7 @@ Scope {
     if (id === "weather") Config.o.background.widgets.weather = false
     else if (id === "vitals") Config.o.background.widgets.vitals = false
     else if (id === "screenTime") Config.o.background.widgets.screenTime = false
+    else if (id === "todos") Config.o.background.widgets.todos = false
     else if (id === "media") Config.o.background.widgets.media = false
     else if (id === "calendar") Config.o.background.widgets.calendar = false
   }
@@ -146,6 +147,7 @@ Scope {
     if (id === "weather") return "Weather"
     if (id === "vitals") return "System Vitals"
     if (id === "screenTime") return "Screen Time"
+    if (id === "todos") return "Larper Todos"
     if (id === "media") return "Music"
     if (id === "calendar") return "Calendar & Clock"
     return "Widget"
@@ -227,6 +229,7 @@ Scope {
           Region { item: weatherNode },
           Region { item: vitalsNode },
           Region { item: screenTimeNode },
+          Region { item: todosNode },
           Region { item: mediaNode },
           Region { item: calendarNode },
           Region { item: ctxMenu }
@@ -339,7 +342,7 @@ Scope {
             { val: (canvasWin.height - height) / 2, guide: canvasWin.height / 2 }
           ]
 
-          const siblings = [weatherNode, vitalsNode, screenTimeNode, mediaNode, calendarNode]
+          const siblings = [weatherNode, vitalsNode, screenTimeNode, todosNode, mediaNode, calendarNode]
           for (let i = 0; i < siblings.length; i++) {
             const s = siblings[i]
             if (s === node || !s.visible) continue
@@ -552,6 +555,18 @@ Scope {
       }
 
       DraggableWidget {
+        id: todosNode
+        wid: "todos"
+        shown: root.wCfg.todos !== false
+        defaultX: root.leftSafeX
+        defaultY: (vitalsNode.shown
+          ? vitalsNode.baseY + vitalsNode.height + root.widgetsGap
+          : (weatherNode.shown
+            ? weatherNode.baseY + weatherNode.height + root.widgetsGap
+            : root.topSafeY))
+      }
+
+      DraggableWidget {
         id: mediaNode
         wid: "media"
         shown: !!root.wCfg.media
@@ -680,7 +695,7 @@ Scope {
                   cursorShape: Qt.PointingHandCursor
                   onClicked: {
                     const id = canvasWin.menuWidgetId
-                    const nodes = { weather: weatherNode, vitals: vitalsNode, screenTime: screenTimeNode, media: mediaNode, calendar: calendarNode }
+                    const nodes = { weather: weatherNode, vitals: vitalsNode, screenTime: screenTimeNode, todos: todosNode, media: mediaNode, calendar: calendarNode }
                     const n = nodes[id]
                     canvasWin.closeMenu()
                     if (n) root.setWidgetState(id, n.baseX, n.baseY, modelData.val)

@@ -56,6 +56,7 @@
             "position": "top-right",
             "scale": 1,
             "screenTime": true,
+            "todos": true,
             "shadow": {
                 "blur": 0.35,
                 "enabled": true,
