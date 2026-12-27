@@ -28,6 +28,7 @@ Scope {
   readonly property bool barVert: barPos === "left" || barPos === "right"
   readonly property bool ml4w: Config.o.bar.ml4w.enabled && !barVert
   readonly property bool isMasroof: ml4w && Config.o.bar.ml4w.theme === "masroof-minimap"
+  readonly property bool isInir: ml4w && Config.o.bar.ml4w.theme === "inir-material"
   readonly property bool frameless: ml4w && Config.o.bar.ml4w.frameless
   readonly property bool mirror: barPos === "right"
   // A bottom bar puts utilities on top and the notification sidebar under it
@@ -997,7 +998,17 @@ Scope {
           id: barLoader
           anchors.fill: parent
           focus: screenScope.barFocus
-          sourceComponent: scope.isMasroof ? masroofBarComp : (scope.ml4w ? ml4wBarComp : classicBarComp)
+          sourceComponent: scope.isMasroof ? masroofBarComp : (scope.isInir ? inirBarComp : (scope.ml4w ? ml4wBarComp : classicBarComp))
+        }
+        Component {
+          id: inirBarComp
+          InirBarContent {
+            vertical: scope.barVert
+            screen: scope.screen
+            host: scope.host
+            scope: screenScope
+            keyMode: screenScope.barFocus
+          }
         }
         Component {
           id: masroofBarComp

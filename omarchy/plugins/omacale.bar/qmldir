@@ -6,6 +6,7 @@ ButtonRow 1.0 components/controls/ButtonRow.qml
 BarContent 1.0 modules/bar/BarContent.qml
 Ml4wBarContent 1.0 modules/bar/Ml4wBarContent.qml
 MasroofBarContent 1.0 modules/bar/MasroofBarContent.qml
+InirBarContent 1.0 modules/bar/InirBarContent.qml
 Ml4wSurface 1.0 modules/bar/Ml4wSurface.qml
 Ml4wWorkspaces 1.0 modules/bar/Ml4wWorkspaces.qml
 BarWidgetSlot 1.0 modules/bar/BarWidgetSlot.qml

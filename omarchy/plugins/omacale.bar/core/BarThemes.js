@@ -69,6 +69,21 @@ var themes = [
     moduleRadius: 4,
     moduleBorderWidth: 0,
     wsStyle: "minimap"
+  },
+  {
+    id: "inir-material",
+    name: "iNiR",
+    shortDesc: "Floating Material capsules · media pill, clock badge & icon cluster",
+    family: "inir",
+    layout: "center-ws",
+    topMargin: 6,
+    bottomMargin: 5,
+    sideMargin: 10,
+    islandRadius: 999,
+    islandBorderWidth: 1,
+    moduleRadius: 999,
+    moduleBorderWidth: 0,
+    wsStyle: "inir"
   }
 ]
 

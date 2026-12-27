@@ -1058,6 +1058,8 @@ Item {
 
       readonly property var ml4w: Config.o.bar.ml4w
       readonly property bool isMasroof: ml4w.theme === "masroof-minimap"
+      readonly property bool isInir: ml4w.theme === "inir-material"
+      readonly property bool isGlass: !isMasroof && !isInir
 
       RowLayout {
         Layout.fillWidth: true
@@ -1069,14 +1071,16 @@ Item {
           MText {
             text: btCol.isMasroof
               ? "Flat matte bar · live workspace minimap & tiles"
-              : "3D smoked glass islands · synced with desktop widgets"
+              : (btCol.isInir
+                ? "Floating Material capsules · media pill & clock badge"
+                : "3D smoked glass islands · synced with desktop widgets")
             font.pointSize: Tk.label.small
             color: Colours.m3onSurfaceVariant
           }
         }
       }
 
-      // Style selector: Glass (3D islands) vs Minimap (masroof-maindak/.dotfiles)
+      // Style selector: Glass 3D, Minimap (masroof-maindak/.dotfiles), iNiR (snowarch/iNiR)
       RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Tk.spacing.extraSmall
@@ -1084,11 +1088,14 @@ Item {
         Repeater {
           model: [
             { id: "ml4w-glass-center", label: "Glass 3D" },
-            { id: "masroof-minimap", label: "Minimap" }
+            { id: "masroof-minimap", label: "Minimap" },
+            { id: "inir-material", label: "iNiR" }
           ]
           delegate: Rectangle {
             required property var modelData
-            readonly property bool on: (modelData.id === "masroof-minimap") === btCol.isMasroof
+            readonly property bool on: modelData.id === "masroof-minimap"
+              ? btCol.isMasroof
+              : (modelData.id === "inir-material" ? btCol.isInir : btCol.isGlass)
             Layout.fillWidth: true
             implicitHeight: Tk.px(30)
             radius: Tk.rounding.small
@@ -1113,7 +1120,7 @@ Item {
 
       // Workspace & clock position options (Glass mode)
       RowLayout {
-        visible: !btCol.isMasroof
+        visible: btCol.isGlass
         Layout.fillWidth: true
         spacing: Tk.px(4)
         Repeater {
@@ -1150,7 +1157,7 @@ Item {
       }
 
       RowLayout {
-        visible: !btCol.isMasroof
+        visible: btCol.isGlass
         Layout.fillWidth: true
         spacing: Tk.px(4)
         Repeater {
