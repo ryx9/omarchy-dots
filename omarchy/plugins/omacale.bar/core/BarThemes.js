@@ -54,6 +54,21 @@ var themes = [
     moduleRadius: 9,
     moduleBorderWidth: 0,
     wsStyle: "glass"
+  },
+  {
+    id: "masroof-minimap",
+    name: "Minimap",
+    shortDesc: "Flat matte bar · live workspace minimap & colored tiles",
+    family: "masroof",
+    layout: "center-ws",
+    topMargin: 0,
+    bottomMargin: 0,
+    sideMargin: 0,
+    islandRadius: 0,
+    islandBorderWidth: 0,
+    moduleRadius: 4,
+    moduleBorderWidth: 0,
+    wsStyle: "minimap"
   }
 ]
 

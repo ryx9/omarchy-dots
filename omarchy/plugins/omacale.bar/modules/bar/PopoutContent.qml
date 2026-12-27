@@ -1048,7 +1048,7 @@ Item {
     }
   }
 
-  // ------------------------------------------------------ bar layout (glass-only)
+  // ------------------------------------------------------ bar style & layout
   Component {
     id: barThemes
     ColumnLayout {
@@ -1057,6 +1057,7 @@ Item {
       spacing: Tk.spacing.small
 
       readonly property var ml4w: Config.o.bar.ml4w
+      readonly property bool isMasroof: ml4w.theme === "masroof-minimap"
 
       RowLayout {
         Layout.fillWidth: true
@@ -1064,35 +1065,56 @@ Item {
         ColumnLayout {
           Layout.fillWidth: true
           spacing: 0
-          Heading { Layout.topMargin: 0; text: "Bar Layout" }
+          Heading { Layout.topMargin: 0; text: "Bar Style & Layout" }
           MText {
-            text: "Style locked to Glass · synced with desktop widgets"
+            text: btCol.isMasroof
+              ? "Flat matte bar · live workspace minimap & tiles"
+              : "3D smoked glass islands · synced with desktop widgets"
             font.pointSize: Tk.label.small
             color: Colours.m3onSurfaceVariant
           }
         }
-        Rectangle {
-          implicitHeight: Tk.px(22)
-          implicitWidth: glassLabel.implicitWidth + Tk.px(14)
-          radius: height / 2
-          color: Qt.alpha(Colours.m3primary, 0.14)
-          border.width: 1
-          border.color: Qt.alpha(Colours.m3primary, 0.35)
-          MText {
-            id: glassLabel
-            anchors.centerIn: parent
-            text: "Glass"
-            font.pointSize: Tk.label.small
-            weight: Font.DemiBold
-            color: Colours.m3primary
+      }
+
+      // Style selector: Glass (3D islands) vs Minimap (masroof-maindak/.dotfiles)
+      RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: Tk.spacing.extraSmall
+        spacing: Tk.px(4)
+        Repeater {
+          model: [
+            { id: "ml4w-glass-center", label: "Glass 3D" },
+            { id: "masroof-minimap", label: "Minimap" }
+          ]
+          delegate: Rectangle {
+            required property var modelData
+            readonly property bool on: (modelData.id === "masroof-minimap") === btCol.isMasroof
+            Layout.fillWidth: true
+            implicitHeight: Tk.px(30)
+            radius: Tk.rounding.small
+            color: on ? Colours.m3primaryContainer : Qt.alpha(Colours.m3surfaceContainerHigh, 0.7)
+            border.width: 1
+            border.color: on ? Colours.m3primary : Qt.alpha(Colours.m3outlineVariant, 0.4)
+            StateLayer {
+              radius: parent.radius
+              color: parent.on ? Colours.m3onPrimaryContainer : Colours.m3onSurface
+              onClicked: btCol.ml4w.theme = modelData.id
+            }
+            MText {
+              anchors.centerIn: parent
+              text: modelData.label
+              font.pointSize: Tk.label.small
+              weight: on ? Font.DemiBold : Font.Normal
+              color: on ? Colours.m3onPrimaryContainer : Colours.m3onSurface
+            }
           }
         }
       }
 
-      // Workspace & clock position options
+      // Workspace & clock position options (Glass mode)
       RowLayout {
+        visible: !btCol.isMasroof
         Layout.fillWidth: true
-        Layout.topMargin: Tk.spacing.extraSmall
         spacing: Tk.px(4)
         Repeater {
           model: [
@@ -1106,7 +1128,7 @@ Item {
             readonly property bool on: btCol.ml4w.layout === modelData.id
               || (btCol.ml4w.layout === "auto" && BarThemes.byId(btCol.ml4w.theme).layout === modelData.id)
             Layout.fillWidth: true
-            implicitHeight: Tk.px(30)
+            implicitHeight: Tk.px(28)
             radius: Tk.rounding.small
             color: on ? Colours.m3primaryContainer : Qt.alpha(Colours.m3surfaceContainerHigh, 0.7)
             border.width: 1
@@ -1128,6 +1150,7 @@ Item {
       }
 
       RowLayout {
+        visible: !btCol.isMasroof
         Layout.fillWidth: true
         spacing: Tk.px(4)
         Repeater {
