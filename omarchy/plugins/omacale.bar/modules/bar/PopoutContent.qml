@@ -1058,8 +1058,7 @@ Item {
 
       readonly property var ml4w: Config.o.bar.ml4w
       readonly property bool isMasroof: ml4w.theme === "masroof-minimap"
-      readonly property bool isInir: ml4w.theme === "inir-material"
-      readonly property bool isGlass: !isMasroof && !isInir
+      readonly property bool isGlass: !isMasroof
 
       RowLayout {
         Layout.fillWidth: true
@@ -1071,16 +1070,14 @@ Item {
           MText {
             text: btCol.isMasroof
               ? "Flat matte bar · live workspace minimap & tiles"
-              : (btCol.isInir
-                ? "Hero concave notch · expandable media & icon bar"
-                : "3D smoked glass islands · synced with desktop widgets")
+              : "3D smoked glass islands · synced with desktop widgets"
             font.pointSize: Tk.label.small
             color: Colours.m3onSurfaceVariant
           }
         }
       }
 
-      // Style selector: Glass 3D, Minimap (masroof-maindak/.dotfiles), iNiR (snowarch/iNiR)
+      // Style selector: Glass 3D, Minimap, Default (built-in Omarchy bar)
       RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Tk.spacing.extraSmall
@@ -1089,13 +1086,13 @@ Item {
           model: [
             { id: "ml4w-glass-center", label: "Glass 3D" },
             { id: "masroof-minimap", label: "Minimap" },
-            { id: "inir-material", label: "iNiR" }
+            { id: "omarchy-default", label: "Default" }
           ]
           delegate: Rectangle {
             required property var modelData
-            readonly property bool on: modelData.id === "masroof-minimap"
-              ? btCol.isMasroof
-              : (modelData.id === "inir-material" ? btCol.isInir : btCol.isGlass)
+            readonly property bool isDefault: modelData.id === "omarchy-default"
+            readonly property bool on: isDefault ? false
+              : (modelData.id === "masroof-minimap" ? btCol.isMasroof : btCol.isGlass)
             Layout.fillWidth: true
             implicitHeight: Tk.px(30)
             radius: Tk.rounding.small
@@ -1105,7 +1102,14 @@ Item {
             StateLayer {
               radius: parent.radius
               color: parent.on ? Colours.m3onPrimaryContainer : Colours.m3onSurface
-              onClicked: btCol.ml4w.theme = modelData.id
+              onClicked: {
+                if (parent.isDefault) {
+                  root.closeRequested()
+                  Quickshell.execDetached(["omarchy", "bar", "reset"])
+                } else {
+                  btCol.ml4w.theme = modelData.id
+                }
+              }
             }
             MText {
               anchors.centerIn: parent

@@ -69,21 +69,6 @@ var themes = [
     moduleRadius: 4,
     moduleBorderWidth: 0,
     wsStyle: "minimap"
-  },
-  {
-    id: "inir-material",
-    name: "iNiR",
-    shortDesc: "Hero concave notch · expandable media & minimal icon bar",
-    family: "inir",
-    layout: "center-ws",
-    topMargin: 0,
-    bottomMargin: 0,
-    sideMargin: 0,
-    islandRadius: 16,
-    islandBorderWidth: 0,
-    moduleRadius: 999,
-    moduleBorderWidth: 0,
-    wsStyle: "inir"
   }
 ]
 

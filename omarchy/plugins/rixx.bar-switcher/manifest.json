@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "rixx.bar-switcher",
+  "name": "Bar Switcher",
+  "version": "1.0.0",
+  "author": "rixx",
+  "license": "MIT",
+  "description": "Quick switcher on the default Omarchy bar to jump between Default, Glass 3D, and Minimap bars.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Bar Switcher",
+    "description": "Opens a quick menu to switch between the built-in Omarchy bar and omacale.bar styles (Glass 3D, Minimap).",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {},
+    "schema": []
+  }
+}

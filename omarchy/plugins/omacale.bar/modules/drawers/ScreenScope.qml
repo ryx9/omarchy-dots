@@ -28,7 +28,6 @@ Scope {
   readonly property bool barVert: barPos === "left" || barPos === "right"
   readonly property bool ml4w: Config.o.bar.ml4w.enabled && !barVert
   readonly property bool isMasroof: ml4w && Config.o.bar.ml4w.theme === "masroof-minimap"
-  readonly property bool isInir: ml4w && Config.o.bar.ml4w.theme === "inir-material"
   readonly property bool frameless: ml4w && Config.o.bar.ml4w.frameless
   readonly property bool mirror: barPos === "right"
   // A bottom bar puts utilities on top and the notification sidebar under it
@@ -673,11 +672,6 @@ Scope {
       Region { intersection: Intersection.Subtract; x: win.pcx; y: win.pcy; width: win.pVis && !win.modal ? win.pcw : 0; height: win.pVis ? win.pch : 0 }
       Region { intersection: Intersection.Subtract; x: win.ux; y: win.uMaskY; width: win.uVis && !win.modal ? Math.max(0, win.uw) : 0; height: win.uVis ? win.uMaskH : 0 }
       Region { intersection: Intersection.Subtract; x: win.sideMaskX(win.sbx); y: win.sby; width: win.sbVis && !win.modal ? win.sideMaskW(win.sbx, win.sbw) : 0; height: win.sbVis ? win.sbh : 0 }
-      Region {
-        intersection: Intersection.Subtract
-        readonly property rect nr: scope.isInir && bar.impl && bar.impl.notchMaskRect ? bar.impl.notchMaskRect : Qt.rect(0, 0, 0, 0)
-        x: nr.x; y: nr.y; width: !win.modal ? nr.width : 0; height: !win.modal ? nr.height : 0
-      }
     }
 
     // Hyprland hands the keyboard to a window on the workspace you switch to,
@@ -1003,17 +997,7 @@ Scope {
           id: barLoader
           anchors.fill: parent
           focus: screenScope.barFocus
-          sourceComponent: scope.isMasroof ? masroofBarComp : (scope.isInir ? inirBarComp : (scope.ml4w ? ml4wBarComp : classicBarComp))
-        }
-        Component {
-          id: inirBarComp
-          InirBarContent {
-            vertical: scope.barVert
-            screen: scope.screen
-            host: scope.host
-            scope: screenScope
-            keyMode: screenScope.barFocus
-          }
+          sourceComponent: scope.isMasroof ? masroofBarComp : (scope.ml4w ? ml4wBarComp : classicBarComp)
         }
         Component {
           id: masroofBarComp
