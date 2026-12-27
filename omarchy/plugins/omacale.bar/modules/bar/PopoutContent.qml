@@ -1072,7 +1072,7 @@ Item {
             text: btCol.isMasroof
               ? "Flat matte bar · live workspace minimap & tiles"
               : (btCol.isInir
-                ? "Floating Material capsules · media pill & clock badge"
+                ? "Hero concave notch · expandable media & icon bar"
                 : "3D smoked glass islands · synced with desktop widgets")
             font.pointSize: Tk.label.small
             color: Colours.m3onSurfaceVariant

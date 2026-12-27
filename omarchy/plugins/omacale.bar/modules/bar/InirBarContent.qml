@@ -2,19 +2,17 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
-import Quickshell.Bluetooth
 import "../.."
 
-// Floating Material-inspired capsule top bar modeled on github.com/snowarch/iNiR.
+// Hero Dynamic-Island / Concave Notch top bar inspired by github.com/snowarch/iNiR.
 // Features:
-//   - Three full-pill floating tonal groups with subtle 1px hairline outlines
-//   - Left: distro logo circle + nested media capsule (art, artist/title, play/next)
-//           or active window pill + overview dot circle
-//   - Center: compact rounded workspace pill switcher (app icon / dot indicators)
-//   - Right: quick icons, weather pill, clock pill with bright inner time badge,
-//            bright Audio+Network capsule, adjustment button, and power icon
+//   - Slim top bezel frame strip with smooth concave inverse corner fillets
+//   - Center obsidian notch housing a crisp monochrome icon toolbar
+//   - Smoothly expands downward to show a rich Media Player card (art fade,
+//     waveform, scrubbable progress bar, shuffle/prev/play/next/repeat)
+//     or Workspaces quick switcher
+//   - Flanking circular corner pills: mini album-art ring (left) & tune button (right)
 Item {
   id: root
 
@@ -27,71 +25,82 @@ Item {
   readonly property var ml4wCfg: Config.o.bar.ml4w
   readonly property var monitor: Hyprland.monitorFor(screen)
   readonly property int activeWsId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
-  readonly property int shownWs: Math.max(1, Math.min(8, cfg.workspaces.shown || 5))
-  readonly property int groupOffset: Math.floor((activeWsId - 1) / shownWs) * shownWs
+  readonly property var player: Sys.player
+  readonly property bool hasMedia: !!player && !!(player.trackTitle || player.isPlaying)
   readonly property bool groupsExpanded: false
 
-  readonly property int barH: Math.max(28, Tk.ml4wBarInner - Tk.px(2))
-  readonly property int pillH: barH - Tk.px(6)
-  readonly property int topPad: Math.round(6 * Tk.uiScale)
-  readonly property int sidePad: Math.round(10 * Tk.uiScale)
+  // Which expandable notch drawer is open: "" | "media" | "workspaces"
+  property string expandedTab: ""
+  readonly property bool notchExpanded: expandedTab !== ""
+
+  // Geometry
+  readonly property real topStripH: Tk.px(4)
+  readonly property real filletR: Tk.px(18)
+  readonly property real botR: Tk.px(16)
+  readonly property real barRowH: Tk.px(34)
+  readonly property real notchW: expandedTab === "media" ? Tk.px(406) : Math.max(Tk.px(360), iconRow.implicitWidth + Tk.px(28))
+  readonly property real expandedBodyH: expandedTab === "media" ? Tk.px(158) : (expandedTab === "workspaces" ? Tk.px(66) : 0)
+  property real animBodyH: expandedBodyH
+  Behavior on animBodyH { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+  property real animNotchW: notchW
+  Behavior on animNotchW { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+  readonly property real notchTotalH: topStripH + barRowH + animBodyH
+  readonly property real notchX: Math.round((width - animNotchW) / 2)
+  // Exposed for ScreenScope.qml input mask so clicks inside the expanded notch work.
+  readonly property rect notchMaskRect: Qt.rect(notchX - filletR, 0, animNotchW + filletR * 2, notchTotalH)
+
   implicitHeight: Tk.ml4wBarInner
 
-  // ── Material You tonal palette derived from live Omarchy Colours
-  readonly property color outerBg: Colours.light
-    ? Colours.palette.m3surfaceContainerLow
-    : Qt.alpha(Colours.mix(Colours.palette.m3surfaceContainerLowest, Colours.palette.m3surface, 0.50), Math.min(0.92, Math.max(0.78, Colours.widgetAlpha + 0.14)))
-  readonly property color outerBorder: Colours.light
-    ? Qt.alpha(Colours.m3onSurface, 0.14)
-    : Qt.alpha(Colours.mix(Colours.m3primary, Qt.rgba(1, 1, 1, 1), 0.25), 0.22)
-  readonly property color innerBg: Colours.light
-    ? Colours.palette.m3surfaceContainerHigh
-    : Qt.alpha(Colours.m3surfaceContainerHigh, 0.72)
-  readonly property color brightBg: Colours.light
-    ? Colours.mix(Colours.m3primary, Colours.palette.m3surfaceContainerLowest, 0.78)
-    : Colours.mix(Colours.m3primary, Colours.palette.m3surfaceContainerHighest, 0.55)
-  readonly property color brightInk: Colours.light ? Colours.m3onSurface : Colours.m3onPrimaryContainer
-  readonly property color ink: Colours.m3onSurface
-  readonly property color subInk: Colours.m3onSurfaceVariant
-  readonly property color accent: Colours.m3primary
+  // Dark obsidian notch palette (adapts cleanly to light/dark themes)
+  readonly property color notchBg: Colours.light
+    ? Colours.mix(Colours.palette.m3onSurface, Qt.rgba(0.05, 0.06, 0.09, 1.0), 0.72)
+    : Colours.mix(Colours.palette.m3surfaceContainerLowest, Qt.rgba(0.04, 0.05, 0.08, 1.0), 0.55)
+  readonly property color notchRim: Qt.alpha(Colours.mix(Colours.m3primary, Qt.rgba(1, 1, 1, 1), 0.30), 0.16)
+  readonly property color ink: "#e8ecf4"
+  readonly property color subInk: Qt.rgba(0.91, 0.93, 0.96, 0.58)
+  readonly property color surfaceSoft: Qt.rgba(1, 1, 1, 0.08)
+  readonly property color surfaceActive: Qt.rgba(1, 1, 1, 0.16)
+  readonly property color accent: Colours.light ? Colours.mix(Colours.m3primary, Qt.rgba(1, 1, 1, 1), 0.35) : Colours.m3primary
+  readonly property color accentPink: Colours.mix(Colours.m3tertiary, Qt.rgba(1, 0.65, 0.75, 1), 0.35)
 
-  // ── Host contract for ScreenScope.qml
+  // Live media progress timer while expanded
+  property real posFrac: player && player.length > 0 ? Math.max(0, Math.min(1, player.position / player.length)) : 0
+  Timer {
+    running: root.expandedTab === "media" && root.player && root.player.isPlaying
+    interval: 500
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: {
+      if (root.player && root.player.length > 0) {
+        root.player.positionChanged()
+        root.posFrac = Math.max(0, Math.min(1, root.player.position / root.player.length))
+      }
+    }
+  }
+  function fmtSec(sec) {
+    const s = Math.max(0, Math.floor(sec || 0))
+    const m = Math.floor(s / 60)
+    const r = s % 60
+    return m + ":" + (r < 10 ? "0" : "") + r
+  }
+
+  // Host contract for ScreenScope.qml
   function centreOf(item) {
     if (!item) return width / 2
     return Math.round(item.mapToItem(root, item.width / 2, 0).x)
   }
-  function hitX(item, x) {
-    if (!item || !item.visible || item.width <= 0) return false
-    const p = item.mapToItem(root, 0, 0)
-    return x >= p.x - 4 && x <= p.x + item.width + 4
-  }
-  readonly property real dashAnchorX: {
-    void(root.width)
-    void(rightCapsule.x); void(rightCapsule.width)
-    void(clockPill.x); void(clockPill.width)
-    return clockPill && clockPill.visible ? Math.round(clockPill.mapToItem(root, clockPill.width / 2, 0).x) : -1
-  }
+  readonly property real dashAnchorX: Math.round(width / 2)
   function clockCenterX() { return dashAnchorX }
-  function statusPopouts() {
-    return ["audio", "network", "bluetooth", "battery", "barThemes", "activewindow"]
-  }
+  function statusPopouts() { return ["barThemes", "audio", "network", "bluetooth", "battery"] }
   function popoutCenterFor(name) {
-    if (name === "barThemes" && themeBtn.visible) return centreOf(themeBtn)
-    if (name === "audio" || name === "network") return centreOf(sysCluster)
-    if (name === "battery" && battRow.visible) return centreOf(battRow)
-    if (name === "activewindow") return centreOf(mediaPill)
+    if (name === "barThemes") return centreOf(rightTuneBtn)
     return width / 2
   }
-  function popoutAt(x) {
-    if (hitX(sysCluster, x)) return { name: "audio", center: centreOf(sysCluster) }
-    if (battRow.visible && hitX(battRow, x)) return { name: "battery", center: centreOf(battRow) }
-    if (cfg.popouts.activeWindow && Sys.activeToplevel && hitX(mediaPill, x))
-      return { name: "activewindow", center: centreOf(mediaPill) }
-    return null
-  }
+  function popoutAt(x) { return null }
   function hoverAt(x, onBar) {}
   function handleWheel(x, dy) {
-    if (hitX(centerCapsule, x)) {
+    if (x >= notchX && x <= notchX + animNotchW) {
       if (dy < 0 || activeWsId > 1) Sys.workspace(dy > 0 ? "r-1" : "r+1")
       return
     }
@@ -105,22 +114,22 @@ Item {
   property bool keyMode: false
   function takeKeys() { forceActiveFocus() }
 
+  function toggleTab(name) {
+    expandedTab = (expandedTab === name) ? "" : name
+  }
+
   function wsObject(id) {
     const v = Hyprland.workspaces ? Hyprland.workspaces.values : []
     for (let i = 0; i < v.length; i++) if (v[i].id === id) return v[i]
     return null
   }
 
-  SystemClock { id: clock; precision: SystemClock.Minutes }
-  PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
-
   Connections {
     target: Hyprland
     function onRawEvent(e) {
       const n = e.name
       if (n.endsWith("v2")) return
-      if (["workspace", "moveworkspace", "activespecial", "focusedmon",
-           "openwindow", "closewindow", "movewindow", "windowtitle"].indexOf(n) >= 0) {
+      if (["workspace", "openwindow", "closewindow", "movewindow"].indexOf(n) >= 0) {
         Hyprland.refreshWorkspaces()
         Hyprland.refreshToplevels()
       }
@@ -131,479 +140,473 @@ Item {
     Hyprland.refreshToplevels()
   }
 
-  // ── LEFT CAPSULE: Logo + Media/Window pill + Overview dot
+  // ── Thin top bezel strip spanning full screen width (matching iNiR hero)
   Rectangle {
-    id: leftCapsule
-    anchors.left: parent.left
-    anchors.leftMargin: root.sidePad
-    anchors.verticalCenter: parent.verticalCenter
-    height: root.barH
-    width: leftRow.implicitWidth + Tk.px(6)
-    radius: height / 2
-    color: root.outerBg
-    border.width: 1
-    border.color: root.outerBorder
+    x: 0; y: 0
+    width: root.width
+    height: root.topStripH
+    color: root.notchBg
+  }
 
-    Row {
-      id: leftRow
+  // ── Flanking top-left mini circular album-art / launcher button
+  Rectangle {
+    id: leftArtBtn
+    x: Math.max(Tk.px(10), root.notchX - root.filletR - width - Tk.px(10))
+    y: root.topStripH + Tk.px(5)
+    width: Tk.px(26)
+    height: width
+    radius: width / 2
+    color: root.notchBg
+    border.width: 1.5
+    border.color: root.hasMedia ? root.accentPink : root.notchRim
+    clip: true
+
+    Image {
+      id: cornerArt
+      anchors.fill: parent
+      anchors.margins: 2
+      visible: root.player && root.player.trackArtUrl && status === Image.Ready
+      source: root.player && root.player.trackArtUrl ? String(root.player.trackArtUrl) : ""
+      fillMode: Image.PreserveAspectCrop
+      smooth: true
+      layer.enabled: visible
+      layer.effect: ShaderMaskEffect { maskItem: cornerArtMask }
+    }
+    Rectangle { id: cornerArtMask; anchors.fill: parent; anchors.margins: 2; radius: width / 2; visible: false }
+
+    LogoIcon {
       anchors.centerIn: parent
-      spacing: Tk.px(5)
+      visible: !cornerArt.visible
+      width: Tk.px(14)
+      height: width
+      value: root.cfg.logoIcon
+      size: width
+      colour: root.ink
+    }
+    MouseArea {
+      anchors.fill: parent
+      cursorShape: Qt.PointingHandCursor
+      acceptedButtons: Qt.LeftButton | Qt.RightButton
+      onClicked: e => {
+        if (e.button === Qt.RightButton) root.host.toggle("launcher")
+        else root.toggleTab("media")
+      }
+    }
+  }
 
-      // Distro logo circle
+  // ── Flanking top-right mini circular tune/adjustment button
+  Rectangle {
+    id: rightTuneBtn
+    x: Math.min(root.width - width - Tk.px(10), root.notchX + root.animNotchW + root.filletR + Tk.px(10))
+    y: root.topStripH + Tk.px(5)
+    width: Tk.px(26)
+    height: width
+    radius: width / 2
+    color: root.scope.popout === "barThemes" ? root.surfaceActive : root.notchBg
+    border.width: 1.5
+    border.color: root.scope.popout === "barThemes" ? root.accent : root.notchRim
+
+    MIcon {
+      anchors.centerIn: parent
+      text: "tune"
+      size: Tk.px(14)
+      color: root.scope.popout === "barThemes" ? root.accent : root.ink
+    }
+    MouseArea {
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+      onEntered: root.host.showTooltip(rightTuneBtn, "Bar style & layout\nSwitch: Glass 3D / Minimap / iNiR")
+      onExited: root.host.hideTooltip(rightTuneBtn)
+      onClicked: e => {
+        root.host.hideTooltip(rightTuneBtn)
+        if (e.button === Qt.MiddleButton) root.host.toggle("settings", "taskbar")
+        else if (root.scope.popout === "barThemes") root.scope.popout = ""
+        else root.scope.openPopoutKeys("barThemes")
+      }
+    }
+  }
+
+  // ── CENTER CONCAVE-FILLET OBSIDIAN NOTCH
+  Canvas {
+    id: notchShape
+    x: root.notchX - root.filletR
+    y: 0
+    width: root.animNotchW + root.filletR * 2
+    height: root.notchTotalH
+    antialiasing: true
+
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    Connections {
+      target: root
+      function onNotchBgChanged() { notchShape.requestPaint() }
+    }
+
+    onPaint: {
+      const ctx = getContext("2d")
+      ctx.reset()
+      const w = width
+      const h = height
+      const fr = root.filletR
+      const br = Math.min(root.botR, (h - root.topStripH) * 0.5)
+      const topY = root.topStripH
+
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(w, 0)
+      ctx.lineTo(w, topY)
+      // Right concave inverse curve flaring into top bezel
+      ctx.quadraticCurveTo(w - fr, topY, w - fr, topY + fr)
+      // Right vertical edge down to bottom-right radius
+      ctx.lineTo(w - fr, h - br)
+      ctx.quadraticCurveTo(w - fr, h, w - fr - br, h)
+      // Bottom flat edge
+      ctx.lineTo(fr + br, h)
+      ctx.quadraticCurveTo(fr, h, fr, h - br)
+      // Left vertical edge up to concave inverse curve
+      ctx.lineTo(fr, topY + fr)
+      ctx.quadraticCurveTo(fr, topY, 0, topY)
+      ctx.closePath()
+      ctx.fillStyle = root.notchBg.toString()
+      ctx.fill()
+    }
+  }
+
+  // ── NOTCH CONTENTS (icon toolbar + expandable card)
+  Item {
+    id: notchInner
+    x: root.notchX
+    y: root.topStripH
+    width: root.animNotchW
+    height: root.barRowH + root.animBodyH
+    clip: true
+
+    // Top monochrome icon toolbar (exact iNiR hero row)
+    Row {
+      id: iconRow
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: Math.round((root.barRowH - height) / 2)
+      spacing: Tk.px(6)
+
+      NotchIcon { icon: "music_note"; active: root.expandedTab === "media"; tip: "Media player"; onClicked: root.toggleTab("media") }
+      NotchIcon { icon: "view_quilt"; active: root.expandedTab === "workspaces"; tip: "Workspaces (" + root.activeWsId + ")"; onClicked: root.toggleTab("workspaces") }
+      NotchIcon { icon: "apps"; tip: "Launcher"; onClicked: root.host.toggle("launcher") }
+      NotchIcon { icon: "bedtime"; active: IdleService.enabled; tip: "Keep awake"; onClicked: IdleService.toggle() }
+      NotchIcon { icon: "calendar_month"; tip: "Calendar & Dashboard"; onClicked: root.host.toggle("dashboard") }
+      NotchIcon { icon: "monitoring"; tip: "Performance"; onClicked: root.host.toggle("dashboard", "performance") }
+      NotchIcon { icon: "grid_view"; tip: "Overview"; onClicked: root.host.toggle("overview") }
+      NotchIcon { icon: "timer"; tip: "Utilities"; onClicked: root.host.toggle("utilities") }
+
       Rectangle {
-        width: root.pillH
-        height: root.pillH
-        radius: height / 2
-        color: logoMouse.containsMouse ? root.innerBg : "transparent"
-        LogoIcon {
-          anchors.centerIn: parent
-          width: Math.round(parent.height * 0.62)
-          height: width
-          value: root.cfg.logoIcon
-          size: width
-          colour: root.ink
-        }
-        MouseArea {
-          id: logoMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
-          onClicked: e => root.host.toggle(e.button === Qt.RightButton ? "settings" : "launcher")
-        }
+        width: 1
+        height: Tk.px(14)
+        anchors.verticalCenter: parent.verticalCenter
+        color: Qt.rgba(1, 1, 1, 0.16)
       }
 
-      // Nested Media / Active Window tonal pill
-      Rectangle {
-        id: mediaPill
-        readonly property var player: Sys.player
-        readonly property bool hasMedia: !!player && (player.trackTitle || player.isPlaying)
-        readonly property string artUrl: player && player.trackArtUrl ? String(player.trackArtUrl) : ""
-        readonly property string line1: hasMedia ? String(player.trackArtist || "Media") : String(Sys.activeToplevel && Sys.activeToplevel.wayland ? Sys.activeToplevel.wayland.appId : "Desktop")
-        readonly property string line2: hasMedia ? String(player.trackTitle || "Unknown") : String(Sys.activeToplevel && Sys.activeToplevel.title ? Sys.activeToplevel.title : "Workspace " + root.activeWsId)
+      NotchIcon { icon: NotifService.count > 0 ? "notifications_unread" : "notifications"; active: NotifService.count > 0; tip: "Notifications"; onClicked: root.host.toggle("sidebar") }
+      NotchIcon { icon: "tune"; active: root.scope.popout === "barThemes"; tip: "Bar style & layout"; onClicked: {
+        if (root.scope.popout === "barThemes") root.scope.popout = ""
+        else root.scope.openPopoutKeys("barThemes")
+      } }
+      NotchIcon { icon: "settings"; tip: "Settings"; onClicked: root.host.toggle("settings") }
+      NotchIcon { icon: "power_settings_new"; tip: "Power menu"; onClicked: root.host.toggle("session") }
+    }
 
-        height: root.pillH
-        width: Math.min(Tk.px(230), mediaRow.implicitWidth + Tk.px(10))
-        radius: height / 2
-        color: root.innerBg
+    // ── Expanded Media Player Card (mirrors iNiR hero media notch!)
+    Item {
+      id: mediaCard
+      visible: opacity > 0.02
+      opacity: root.expandedTab === "media" ? 1 : 0
+      Behavior on opacity { NumberAnimation { duration: 160 } }
+      x: Tk.px(18)
+      y: root.barRowH + Tk.px(6)
+      width: root.animNotchW - Tk.px(36)
+      height: Tk.px(144)
 
-        Row {
-          id: mediaRow
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.left: parent.left
-          anchors.leftMargin: Tk.px(3)
-          spacing: Tk.px(6)
+      Row {
+        id: mediaTop
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Tk.px(16)
+        height: Tk.px(82)
 
-          // Circular art or app icon badge
+        // Album art with right-side fade into obsidian notch background
+        Item {
+          width: Tk.px(86)
+          height: Tk.px(82)
+          clip: true
           Rectangle {
-            width: root.pillH - Tk.px(6)
-            height: width
-            radius: width / 2
-            color: root.brightBg
+            id: artBox
+            anchors.fill: parent
+            radius: Tk.px(10)
+            color: root.surfaceSoft
             clip: true
-            anchors.verticalCenter: parent.verticalCenter
-
             Image {
-              id: artImg
+              id: bigArt
               anchors.fill: parent
-              visible: mediaPill.artUrl !== "" && status === Image.Ready
-              source: mediaPill.artUrl
+              visible: root.player && root.player.trackArtUrl && status === Image.Ready
+              source: root.player && root.player.trackArtUrl ? String(root.player.trackArtUrl) : ""
               fillMode: Image.PreserveAspectCrop
               smooth: true
             }
             MIcon {
               anchors.centerIn: parent
-              visible: !artImg.visible
-              text: mediaPill.hasMedia ? "music_note" : Sys.appIcon(mediaPill.line1, "desktop_windows")
-              size: Math.max(11, Tk.iconSize.small - 2)
-              color: root.brightInk
-            }
-          }
-
-          Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: -2
-            width: Math.min(Tk.px(120), Math.max(Tk.px(44), Math.max(l1.implicitWidth, l2.implicitWidth)))
-
-            MText {
-              id: l1
-              width: parent.width
-              text: mediaPill.line1
-              font.pointSize: Math.max(7, Tk.label.small - 1)
+              visible: !bigArt.visible
+              text: "music_note"
+              size: Tk.px(28)
               color: root.subInk
-              elide: Text.ElideRight
             }
-            MText {
-              id: l2
-              width: parent.width
-              text: mediaPill.line2
-              font.pointSize: Math.max(8, Tk.label.small)
-              weight: Font.DemiBold
-              color: root.ink
-              elide: Text.ElideRight
-            }
-          }
-
-          // Bright Play/Pause pill button when media exists
-          Rectangle {
-            visible: mediaPill.hasMedia
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tk.px(26)
-            height: root.pillH - Tk.px(6)
-            radius: height / 2
-            color: root.brightBg
-            MIcon {
-              anchors.centerIn: parent
-              text: mediaPill.player && mediaPill.player.isPlaying ? "pause" : "play_arrow"
-              size: Math.max(12, Tk.iconSize.small - 1)
-              fill: 1
-              color: root.brightInk
-            }
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: if (mediaPill.player) mediaPill.player.togglePlaying()
+            // Right-edge fade gradient into notch background (signature iNiR look)
+            Rectangle {
+              anchors.top: parent.top
+              anchors.bottom: parent.bottom
+              anchors.right: parent.right
+              width: parent.width * 0.45
+              gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 1.0; color: root.notchBg }
+              }
             }
           }
+        }
 
-          // Skip next button when media exists
-          MIcon {
-            visible: mediaPill.hasMedia
-            anchors.verticalCenter: parent.verticalCenter
-            text: "skip_next"
-            size: Math.max(13, Tk.iconSize.small)
+        // Track title, artist, mini animated waveform
+        Column {
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: Tk.px(3)
+          width: mediaTop.width - Tk.px(120)
+
+          MText {
+            width: parent.width
+            text: root.player ? (root.player.trackTitle || "Nothing playing") : "No active media"
+            font.pointSize: Tk.title.small
+            weight: Font.Bold
             color: root.ink
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: if (mediaPill.player && mediaPill.player.canGoNext) mediaPill.player.next()
+            elide: Text.ElideRight
+          }
+          MText {
+            width: parent.width
+            text: root.player ? (root.player.trackArtist || "Unknown artist") : "Play audio to control here"
+            font.pointSize: Tk.label.large
+            color: root.subInk
+            elide: Text.ElideRight
+          }
+          // Subtle animated waveform bars
+          Row {
+            spacing: Tk.px(2)
+            height: Tk.px(12)
+            anchors.topMargin: Tk.px(2)
+            Repeater {
+              model: [0.35, 0.85, 0.55, 1.0, 0.65, 0.40]
+              delegate: Rectangle {
+                required property real modelData
+                width: Tk.px(2)
+                height: Tk.px(root.player && root.player.isPlaying ? Math.round(4 + modelData * 8) : 3)
+                radius: 1
+                anchors.verticalCenter: parent.verticalCenter
+                color: root.accentPink
+                Behavior on height { NumberAnimation { duration: 220 } }
+              }
             }
           }
         }
       }
 
-      // Bright circular overview / dot indicator
-      Rectangle {
-        width: root.pillH
-        height: root.pillH
-        radius: height / 2
-        color: dotMouse.containsMouse ? root.accent : root.brightBg
-        Behavior on color { CAnim {} }
-        Rectangle {
-          anchors.centerIn: parent
-          width: Tk.px(5)
-          height: width
-          radius: width / 2
-          color: dotMouse.containsMouse ? Colours.m3onPrimary : root.brightInk
+      // Progress scrub bar (elapsed — track/thumb — -remaining)
+      RowLayout {
+        id: progRow
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: mediaTop.bottom
+        anchors.topMargin: Tk.px(10)
+        spacing: Tk.px(8)
+
+        MText {
+          text: root.player ? root.fmtSec(root.player.position) : "0:00"
+          font.family: Tk.mono
+          font.pointSize: Math.max(8, Tk.label.small - 1)
+          color: root.subInk
         }
-        MouseArea {
-          id: dotMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.host.toggle("overview")
-        }
-      }
-    }
-  }
 
-  // ── CENTER CAPSULE: Clean Material workspace switcher pill
-  Rectangle {
-    id: centerCapsule
-    anchors.centerIn: parent
-    height: root.barH
-    width: wsRow.implicitWidth + Tk.px(10)
-    radius: height / 2
-    color: root.outerBg
-    border.width: 1
-    border.color: root.outerBorder
-
-    Row {
-      id: wsRow
-      anchors.centerIn: parent
-      spacing: Tk.px(4)
-
-      Repeater {
-        model: root.shownWs
-        delegate: Rectangle {
-          id: wsItem
-          required property int index
-          readonly property int wsId: root.groupOffset + index + 1
-          readonly property var obj: root.wsObject(wsId)
-          readonly property var tops: obj && obj.toplevels ? obj.toplevels.values : []
-          readonly property bool occupied: tops.length > 0
-          readonly property bool focused: wsId === root.activeWsId
-          readonly property string appId: occupied && tops[0] && tops[0].wayland ? String(tops[0].wayland.appId || "") : ""
-
-          height: root.pillH
-          width: focused ? Math.max(Tk.px(32), wsIcon.implicitWidth + Tk.px(16)) : Tk.px(22)
-          radius: height / 2
-          color: focused ? root.brightBg : (wsMouse.containsMouse ? root.innerBg : "transparent")
-          Behavior on width { Anim { type: "fastSpatial" } }
-          Behavior on color { CAnim {} }
-
-          MIcon {
-            id: wsIcon
-            anchors.centerIn: parent
-            visible: wsItem.focused || wsItem.occupied
-            text: Sys.appIcon(wsItem.appId, wsItem.focused ? "apps" : "terminal")
-            size: Math.max(11, Tk.iconSize.small - (wsItem.focused ? 1 : 2))
-            color: wsItem.focused ? root.brightInk : root.ink
-            opacity: wsItem.focused ? 1.0 : 0.72
-          }
+        Item {
+          Layout.fillWidth: true
+          height: Tk.px(14)
 
           Rectangle {
-            visible: !wsItem.focused && !wsItem.occupied
-            anchors.centerIn: parent
-            width: Tk.px(5)
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Tk.px(3)
+            radius: height / 2
+            color: Qt.rgba(1, 1, 1, 0.14)
+          }
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            width: parent.width * root.posFrac
+            height: Tk.px(3)
+            radius: height / 2
+            color: root.ink
+          }
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            x: Math.max(0, Math.min(parent.width - width, parent.width * root.posFrac - width / 2))
+            width: Tk.px(10)
             height: width
             radius: width / 2
-            color: root.subInk
-            opacity: 0.45
+            color: root.ink
           }
-
           MouseArea {
-            id: wsMouse
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: e => {
+              if (root.player && root.player.canSeek && root.player.length > 0) {
+                const frac = Math.max(0, Math.min(1, e.x / width))
+                root.player.position = frac * root.player.length
+                root.posFrac = frac
+              }
+            }
+          }
+        }
+
+        MText {
+          text: root.player && root.player.length > 0 ? "-" + root.fmtSec(root.player.length - root.player.position) : "-0:00"
+          font.family: Tk.mono
+          font.pointSize: Math.max(8, Tk.label.small - 1)
+          color: root.subInk
+        }
+      }
+
+      // Centered transport controls (prev / large circular play-pause / next)
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        spacing: Tk.px(14)
+
+        TransportBtn { icon: "skip_previous"; size: Tk.px(28); enabled: !!(root.player && root.player.canGoPrevious); onClicked: root.player.previous() }
+        Rectangle {
+          width: Tk.px(34)
+          height: width
+          radius: width / 2
+          color: playArea.containsMouse ? Qt.rgba(1, 1, 1, 0.24) : root.surfaceActive
+          MIcon {
+            anchors.centerIn: parent
+            text: root.player && root.player.isPlaying ? "pause" : "play_arrow"
+            size: Tk.px(18)
+            fill: 1
+            color: root.ink
+          }
+          MouseArea {
+            id: playArea
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Sys.workspace(wsItem.wsId)
+            onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
+          }
+        }
+        TransportBtn { icon: "skip_next"; size: Tk.px(28); enabled: !!(root.player && root.player.canGoNext); onClicked: root.player.next() }
+      }
+    }
+
+    // ── Expanded Workspaces Quick Switcher Card
+    Row {
+      visible: root.expandedTab === "workspaces"
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.barRowH + Tk.px(12)
+      spacing: Tk.px(8)
+
+      Repeater {
+        model: 8
+        delegate: Rectangle {
+          required property int index
+          readonly property int wsId: index + 1
+          readonly property var obj: root.wsObject(wsId)
+          readonly property bool occ: obj && obj.toplevels && obj.toplevels.values.length > 0
+          readonly property bool act: wsId === root.activeWsId
+          width: Tk.px(34)
+          height: Tk.px(34)
+          radius: Tk.px(10)
+          color: act ? root.surfaceActive : (occ ? root.surfaceSoft : "transparent")
+          border.width: 1
+          border.color: act ? root.accent : (occ ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06))
+          MText {
+            anchors.centerIn: parent
+            text: String(wsId)
+            font.pointSize: Tk.label.large
+            weight: act ? Font.Bold : Font.Medium
+            color: act ? root.ink : (occ ? root.subInk : Qt.rgba(1, 1, 1, 0.28))
+          }
+          MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { Sys.workspace(wsId); root.expandedTab = "" }
           }
         }
       }
     }
   }
 
-  // ── RIGHT CAPSULE: Quick icons + Weather pill + Clock badge + Audio/Net pill + Adjustment + Power
-  Rectangle {
-    id: rightCapsule
-    anchors.right: parent.right
-    anchors.rightMargin: root.sidePad
-    anchors.verticalCenter: parent.verticalCenter
-    height: root.barH
-    width: rightRow.implicitWidth + Tk.px(8)
-    radius: height / 2
-    color: root.outerBg
-    border.width: 1
-    border.color: root.outerBorder
+  component NotchIcon: Rectangle {
+    id: ni
+    property string icon: ""
+    property bool active: false
+    property string tip: ""
+    signal clicked()
 
-    Row {
-      id: rightRow
+    width: Tk.px(24)
+    height: width
+    radius: width / 2
+    color: ni.active ? root.surfaceActive : (niMouse.containsMouse ? root.surfaceSoft : "transparent")
+    Behavior on color { CAnim {} }
+
+    MIcon {
       anchors.centerIn: parent
-      spacing: Tk.px(5)
+      text: ni.icon
+      size: Tk.px(14)
+      fill: ni.active ? 1 : 0
+      color: ni.active ? root.ink : root.subInk
+    }
+    MouseArea {
+      id: niMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onEntered: if (ni.tip) root.host.showTooltip(ni, ni.tip)
+      onExited: root.host.hideTooltip(ni)
+      onClicked: ni.clicked()
+    }
+  }
 
-      // Quick notifications bell
-      Rectangle {
-        width: root.pillH - Tk.px(2)
-        height: width
-        radius: height / 2
-        color: bellMouse.containsMouse ? root.innerBg : "transparent"
-        anchors.verticalCenter: parent.verticalCenter
-        MIcon {
-          anchors.centerIn: parent
-          text: NotifService.dnd ? "notifications_off" : NotifService.count > 0 ? "notifications_unread" : "notifications"
-          size: Math.max(12, Tk.iconSize.small - 1)
-          fill: NotifService.count > 0 || NotifService.dnd ? 1 : 0
-          color: NotifService.dnd ? Colours.m3error : (NotifService.count > 0 ? root.accent : root.subInk)
-        }
-        MouseArea {
-          id: bellMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.host.toggle("sidebar")
-        }
-      }
+  component TransportBtn: Rectangle {
+    id: tb
+    property string icon: ""
+    property int size: Tk.px(28)
+    signal clicked()
 
-      // Battery readout (compact, laptop only)
-      Row {
-        id: battRow
-        readonly property var dev: UPower.displayDevice
-        readonly property bool laptop: dev && dev.isLaptopBattery
-        readonly property bool charging: dev && [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged, UPowerDeviceState.PendingCharge].indexOf(dev.state) >= 0
-        visible: laptop && root.cfg.status.battery
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: Tk.px(2)
-        MIcon {
-          anchors.verticalCenter: parent.verticalCenter
-          text: Sys.batteryIcon(parent.dev.percentage, parent.charging)
-          size: Math.max(12, Tk.iconSize.small - 1)
-          fill: 1
-          color: root.ink
-        }
-        MText {
-          anchors.verticalCenter: parent.verticalCenter
-          text: Math.round(parent.dev.percentage * 100) + "%"
-          font.pointSize: Math.max(8, Tk.label.small)
-          weight: Font.Medium
-          color: root.ink
-        }
-      }
+    width: size
+    height: size
+    radius: size / 2
+    color: tbMouse.containsMouse ? root.surfaceActive : root.surfaceSoft
+    opacity: enabled ? 1.0 : 0.45
 
-      // Weather pill
-      Rectangle {
-        visible: !!Sys.temp
-        anchors.verticalCenter: parent.verticalCenter
-        height: root.pillH
-        width: wRow.implicitWidth + Tk.px(12)
-        radius: height / 2
-        color: root.innerBg
-        Row {
-          id: wRow
-          anchors.centerIn: parent
-          spacing: Tk.px(4)
-          MText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Sys.temp
-            font.pointSize: Math.max(8, Tk.label.small)
-            weight: Font.Medium
-            color: root.ink
-          }
-          MIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Sys.weatherIcon
-            size: Math.max(12, Tk.iconSize.small - 1)
-            color: root.accent
-          }
-        }
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.host.toggle("dashboard", "weather")
-        }
-      }
-
-      // Clock pill with bright inner time badge (click opens Calendar anchored here)
-      Rectangle {
-        id: clockPill
-        anchors.verticalCenter: parent.verticalCenter
-        height: root.pillH
-        width: cRow.implicitWidth + Tk.px(6)
-        radius: height / 2
-        color: root.innerBg
-        Row {
-          id: cRow
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.right: parent.right
-          anchors.rightMargin: Tk.px(3)
-          spacing: Tk.px(6)
-          MText {
-            anchors.verticalCenter: parent.verticalCenter
-            leftPadding: Tk.px(6)
-            text: Qt.formatDate(clock.date, "ddd, dd/MM")
-            font.pointSize: Math.max(8, Tk.label.small)
-            color: root.ink
-          }
-          Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            height: root.pillH - Tk.px(6)
-            width: timeLbl.implicitWidth + Tk.px(12)
-            radius: height / 2
-            color: root.brightBg
-            MText {
-              id: timeLbl
-              anchors.centerIn: parent
-              text: Sys.hour(clock.date) + ":" + Qt.formatTime(clock.date, "mm")
-              font.pointSize: Math.max(8, Tk.label.small)
-              weight: Font.Bold
-              color: root.brightInk
-            }
-          }
-        }
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
-          onClicked: e => root.host.toggle(e.button === Qt.RightButton ? "sidebar" : "dashboard")
-        }
-      }
-
-      // Bright Audio + Network cluster capsule
-      Rectangle {
-        id: sysCluster
-        anchors.verticalCenter: parent.verticalCenter
-        height: root.pillH
-        width: sRow.implicitWidth + Tk.px(12)
-        radius: height / 2
-        color: root.brightBg
-        Row {
-          id: sRow
-          anchors.centerIn: parent
-          spacing: Tk.px(5)
-          MIcon {
-            readonly property var sink: Pipewire.defaultAudioSink
-            readonly property bool muted: !sink || !sink.audio || sink.audio.muted
-            anchors.verticalCenter: parent.verticalCenter
-            text: muted ? "no_sound" : "volume_up"
-            size: Math.max(12, Tk.iconSize.small - 1)
-            fill: 1
-            color: root.brightInk
-          }
-          MIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Sys.ethernet ? "cable" : Sys.wifi ? Sys.networkIcon(Sys.strength) : "wifi_off"
-            size: Math.max(12, Tk.iconSize.small - 1)
-            color: root.brightInk
-          }
-        }
-      }
-
-      // Adjustment button: swap between Glass 3D, Minimap, and iNiR anytime
-      Rectangle {
-        id: themeBtn
-        visible: !!root.ml4wCfg.showTools
-        anchors.verticalCenter: parent.verticalCenter
-        width: root.pillH
-        height: root.pillH
-        radius: height / 2
-        color: (themeMouse.containsMouse || root.scope.popout === "barThemes") ? root.brightBg : root.innerBg
-        MIcon {
-          anchors.centerIn: parent
-          text: "dashboard_customize"
-          size: Math.max(12, Tk.iconSize.small - 1)
-          fill: root.scope.popout === "barThemes" ? 1 : 0
-          color: (themeMouse.containsMouse || root.scope.popout === "barThemes") ? root.brightInk : root.ink
-        }
-        MouseArea {
-          id: themeMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-          onEntered: root.host.showTooltip(themeBtn, "Bar style & layout\nLeft: Switch · Middle: Settings")
-          onExited: root.host.hideTooltip(themeBtn)
-          onClicked: e => {
-            root.host.hideTooltip(themeBtn)
-            if (e.button === Qt.MiddleButton) root.host.toggle("settings", "taskbar")
-            else if (root.scope.popout === "barThemes") root.scope.popout = ""
-            else root.scope.openPopoutKeys("barThemes")
-          }
-        }
-      }
-
-      // Power button
-      Rectangle {
-        visible: root.cfg.power
-        anchors.verticalCenter: parent.verticalCenter
-        width: root.pillH - Tk.px(2)
-        height: width
-        radius: height / 2
-        color: pwrMouse.containsMouse ? Qt.alpha(Colours.m3error, 0.22) : "transparent"
-        MIcon {
-          anchors.centerIn: parent
-          text: "power_settings_new"
-          size: Math.max(12, Tk.iconSize.small - 1)
-          color: Colours.m3error
-          weight: 700
-        }
-        MouseArea {
-          id: pwrMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.host.toggle("session")
-        }
-      }
+    MIcon {
+      anchors.centerIn: parent
+      text: tb.icon
+      size: Tk.px(16)
+      color: root.ink
+    }
+    MouseArea {
+      id: tbMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      enabled: tb.enabled
+      cursorShape: Qt.PointingHandCursor
+      onClicked: tb.clicked()
     }
   }
 }

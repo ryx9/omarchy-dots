@@ -104,8 +104,8 @@ QtObject {
   readonly property bool ml4wActive: Config.o.bar.ml4w.enabled && !barVertical
   readonly property bool ml4wFrameless: ml4wActive && Config.o.bar.ml4w.frameless
   readonly property int ml4wBarInner: Math.max(30, px(40))
-  readonly property int ml4wMarginTop: ml4wActive && (Config.o.bar.ml4w.theme === "ml4w-minimal" || Config.o.bar.ml4w.theme === "masroof-minimap") ? 0 : Math.max(6, px(8))
-  readonly property int ml4wMarginBottom: ml4wActive && (Config.o.bar.ml4w.theme === "ml4w-minimal" || Config.o.bar.ml4w.theme === "masroof-minimap") ? 0 : Math.max(2, px(4))
+  readonly property int ml4wMarginTop: ml4wActive && (Config.o.bar.ml4w.theme === "ml4w-minimal" || Config.o.bar.ml4w.theme === "masroof-minimap" || Config.o.bar.ml4w.theme === "inir-material") ? 0 : Math.max(6, px(8))
+  readonly property int ml4wMarginBottom: ml4wActive && (Config.o.bar.ml4w.theme === "ml4w-minimal" || Config.o.bar.ml4w.theme === "masroof-minimap" || Config.o.bar.ml4w.theme === "inir-material") ? 0 : Math.max(2, px(4))
   readonly property int ml4wMarginSide: Math.max(8, px(12))
   readonly property int ml4wBarWidth: ml4wBarInner + ml4wMarginTop + ml4wMarginBottom
   readonly property int barInner: px(40)
