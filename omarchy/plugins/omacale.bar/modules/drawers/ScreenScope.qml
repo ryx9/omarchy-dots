@@ -28,6 +28,7 @@ Scope {
   readonly property bool barVert: barPos === "left" || barPos === "right"
   readonly property bool ml4w: Config.o.bar.ml4w.enabled && !barVert
   readonly property bool isMasroof: ml4w && Config.o.bar.ml4w.theme === "masroof-minimap"
+  readonly property bool useDefaultBar: Config.o.bar.ml4w.enabled && Config.o.bar.ml4w.theme === "omarchy-default"
   readonly property bool frameless: ml4w && Config.o.bar.ml4w.frameless
   readonly property bool mirror: barPos === "right"
   // A bottom bar puts utilities on top and the notification sidebar under it
@@ -312,6 +313,7 @@ Scope {
   }
   // What an edge reserves: the frame's border, or the bar's breadth on its own.
   function zoneFor(edge) {
+    if (scope.useDefaultBar) return 0
     if (edge === barPos && cfg.bar.persistent && !barOff) return Tk.barWidth
     return frameless ? 0 : Tk.border
   }
@@ -447,7 +449,7 @@ Scope {
 
     // The frame's breadth on the bar's edge (bw) and on the others (bt).
     readonly property real frameEdge: scope.frameless ? 0 : Tk.border
-    readonly property real bw: (frameEdge + (Tk.barWidth - frameEdge) * barProg) * (1 - fs)
+    readonly property real bw: scope.useDefaultBar ? 0 : (frameEdge + (Tk.barWidth - frameEdge) * barProg) * (1 - fs)
     readonly property real bt: frameEdge * (1 - fs)
     // Panel area (Caelestia's Panels item)
     readonly property real ax: scope.barPos === "left" ? bw : bt
@@ -991,7 +993,7 @@ Scope {
         width: scope.barVert ? Tk.barWidth : win.width
         height: scope.barVert ? win.height : Tk.barWidth
         opacity: Math.min(1 - win.fs, win.barProg)
-        visible: opacity > 0
+        visible: !scope.useDefaultBar && opacity > 0
 
         Loader {
           id: barLoader

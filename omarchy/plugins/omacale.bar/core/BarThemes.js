@@ -69,6 +69,21 @@ var themes = [
     moduleRadius: 4,
     moduleBorderWidth: 0,
     wsStyle: "minimap"
+  },
+  {
+    id: "omarchy-default",
+    name: "Default",
+    shortDesc: "Built-in Omarchy top bar (keeps all desktop widgets)",
+    family: "default",
+    layout: "center-ws",
+    topMargin: 0,
+    bottomMargin: 0,
+    sideMargin: 0,
+    islandRadius: 0,
+    islandBorderWidth: 0,
+    moduleRadius: 0,
+    moduleBorderWidth: 0,
+    wsStyle: "default"
   }
 ]
 

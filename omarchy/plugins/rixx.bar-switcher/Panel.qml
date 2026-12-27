@@ -24,16 +24,18 @@ Panel {
   function switchBar(opt) {
     root.close()
     if (!opt) return
-    if (opt.isDefault) {
-      Quickshell.execDetached(["omarchy", "bar", "reset"])
-      return
-    }
-    const theme = opt.id
+    const theme = opt.isDefault ? "omarchy-default" : opt.id
     const py = "import json, os; p=os.path.expanduser('~/.config/omacale/settings.json'); "
       + "d=json.load(open(p)) if os.path.exists(p) else {}; "
       + "b=d.setdefault('bar',{}); m=b.setdefault('ml4w',{}); m['enabled']=True; m['theme']=" + JSON.stringify(theme) + "; "
       + "os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(d, open(p,'w'), indent=4)"
-    Quickshell.execDetached(["sh", "-c", "python3 -c " + shellQuote(py) + " && omarchy bar use omacale.bar"])
+    // Switch instantaneously via IPC when omacale.bar is loaded (keeps all
+    // desktop widgets alive); fall back to activating omacale.bar if standalone.
+    Quickshell.execDetached([
+      "sh", "-c",
+      "omarchy-shell omacale ml4wTheme " + shellQuote(theme)
+        + " >/dev/null 2>&1 || (python3 -c " + shellQuote(py) + " && omarchy bar use omacale.bar)"
+    ])
   }
 
   function shellQuote(s) {

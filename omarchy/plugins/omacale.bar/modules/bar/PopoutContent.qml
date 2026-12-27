@@ -1058,7 +1058,8 @@ Item {
 
       readonly property var ml4w: Config.o.bar.ml4w
       readonly property bool isMasroof: ml4w.theme === "masroof-minimap"
-      readonly property bool isGlass: !isMasroof
+      readonly property bool isDefaultBar: ml4w.theme === "omarchy-default"
+      readonly property bool isGlass: !isMasroof && !isDefaultBar
 
       RowLayout {
         Layout.fillWidth: true
@@ -1091,7 +1092,7 @@ Item {
           delegate: Rectangle {
             required property var modelData
             readonly property bool isDefault: modelData.id === "omarchy-default"
-            readonly property bool on: isDefault ? false
+            readonly property bool on: isDefault ? btCol.isDefaultBar
               : (modelData.id === "masroof-minimap" ? btCol.isMasroof : btCol.isGlass)
             Layout.fillWidth: true
             implicitHeight: Tk.px(30)
@@ -1103,12 +1104,8 @@ Item {
               radius: parent.radius
               color: parent.on ? Colours.m3onPrimaryContainer : Colours.m3onSurface
               onClicked: {
-                if (parent.isDefault) {
-                  root.closeRequested()
-                  Quickshell.execDetached(["omarchy", "bar", "reset"])
-                } else {
-                  btCol.ml4w.theme = modelData.id
-                }
+                root.closeRequested()
+                btCol.ml4w.theme = modelData.id
               }
             }
             MText {

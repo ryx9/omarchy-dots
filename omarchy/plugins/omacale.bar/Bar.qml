@@ -36,9 +36,10 @@ Item {
   }
   readonly property bool vertical: position === "left" || position === "right"
   Binding { target: Tk; property: "barEdge"; value: root.position }
+  readonly property bool useOmarchyDefaultBar: Config.o.bar.ml4w.enabled && Config.o.bar.ml4w.theme === "omarchy-default"
   // The bar's breadth in px, for the host (Omarchy's notification service sizes
   // itself around a visible bar with it).
-  readonly property int barSize: barHidden ? 0 : Tk.barWidth
+  readonly property int barSize: (barHidden || useOmarchyDefaultBar) ? 0 : Tk.barWidth
   // Polled by Sys, which the lock screen shares.
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
@@ -420,6 +421,24 @@ Item {
   Variants {
     model: Quickshell.screens
     delegate: ScreenScope { host: root }
+  }
+
+  // Native built-in Omarchy top bar mounted inside omacale.bar when the user
+  // selects "Default" — replaces only the top bar while keeping all desktop
+  // widgets (Larper todo, clock, weather, blur, drawers) alive.
+  Loader {
+    id: defaultBarLoader
+    active: root.useOmarchyDefaultBar
+    source: "file:///usr/share/omarchy/shell/plugins/bar/Bar.qml"
+    onLoaded: {
+      if (!item) return
+      item.omarchyPath = Qt.binding(() => root.omarchyPath)
+      item.barWidgetRegistry = Qt.binding(() => root.barWidgetRegistry)
+      item.pluginRegistry = Qt.binding(() => root.pluginRegistry)
+      item.barConfig = Qt.binding(() => root.barConfig)
+      item.shell = Qt.binding(() => root.shell)
+      item.manifest = Qt.binding(() => root.manifest)
+    }
   }
 
   IpcHandler {

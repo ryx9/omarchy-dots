@@ -1,0 +1,13 @@
+[Unit]
+Description=Auto-route all audio to inserted headphones or handsfree
+After=pipewire.service wireplumber.service pipewire-pulse.service
+Wants=pipewire.service wireplumber.service pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/omarchy/scripts/headphone-autoswitch.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
