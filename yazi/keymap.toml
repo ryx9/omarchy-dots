@@ -189,3 +189,20 @@ desc = "Open fish shell"
 on   = [":"]
 run  = "plugin shell --args='fish --block'"
 desc = "Open fish shell (block)"
+
+# ── Google Drive (~/Media/sync — keep deleted files on Drive) ──────────────────
+
+[[mgr.prepend_keymap]]
+on   = ["g", "d"]
+run  = "plugin gdrive --args='browse'"
+desc = "Google Drive: browse / restore from Media-sync"
+
+[[mgr.prepend_keymap]]
+on   = ["g", "D"]
+run  = "plugin gdrive --args='offload'"
+desc = "Google Drive: upload & remove locally (keep on Drive)"
+
+[[mgr.prepend_keymap]]
+on   = ["g", "s"]
+run  = "plugin gdrive --args='sync'"
+desc = "Google Drive: sync Media/sync → Drive now"

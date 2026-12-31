@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Helper for Yazi gdrive.yazi plugin:
+#   - offload <path>... : Ensure item(s) inside ~/Media/sync are uploaded to Drive
+#                         (replacing older versions), then delete the local copy.
+#   - sync              : Run one-way rclone copy (never deletes on Drive).
+#   - browse            : Browse Drive Media-sync via fzf and restore selected file(s).
+#   - check-auth        : Verify Google Drive token is valid.
+set -euo pipefail
+
+SYNC_DIR="$(realpath -m "${HOME}/Media/sync")"
+REMOTE="rizzwan gdrive:Media-sync"
+LOG_FILE="${HOME}/.local/state/rclone-bisync/media-sync.log"
+COMMON_FLAGS=(
+  --update
+  --create-empty-src-dirs
+  --drive-use-trash=false
+  --drive-keep-revision-forever=false
+)
+
+mkdir -p "$(dirname "$LOG_FILE")"
+
+rel_path() {
+  local abs="$1"
+  if [[ "$abs" == "$SYNC_DIR" ]]; then
+    printf ''
+    return 0
+  fi
+  if [[ "$abs" == "$SYNC_DIR/"* ]]; then
+    printf '%s' "${abs#"$SYNC_DIR/"}"
+    return 0
+  fi
+  return 1
+}
+
+cmd_check_auth() {
+  if ! rclone lsd "$REMOTE" --max-depth 1 >/dev/null 2>&1; then
+    echo "Google Drive token expired or unreachable — run: rclone config reconnect \"rizzwan gdrive:\"" >&2
+    return 1
+  fi
+  echo "OK"
+}
+
+cmd_sync() {
+  rclone copy "$SYNC_DIR" "$REMOTE" \
+    "${COMMON_FLAGS[@]}" \
+    --log-file="$LOG_FILE" \
+    --log-level INFO
+  echo "Synced ~/Media/sync → Drive (deletions kept on Drive)"
+}
+
+cmd_offload() {
+  if (( $# == 0 )); then
+    echo "No paths provided" >&2
+    return 1
+  fi
+
+  local count=0
+  local p abs rel
+  for p in "$@"; do
+    abs="$(realpath -m "$p")"
+    if ! rel="$(rel_path "$abs")" || [[ -z "$rel" ]]; then
+      echo "Not inside ~/Media/sync: $p" >&2
+      return 1
+    fi
+    if [[ ! -e "$abs" && ! -L "$abs" ]]; then
+      echo "Missing local path: $p" >&2
+      return 1
+    fi
+
+    if [[ -d "$abs" ]]; then
+      rclone copy "$abs" "${REMOTE}/${rel}" \
+        "${COMMON_FLAGS[@]}" \
+        --log-file="$LOG_FILE" \
+        --log-level INFO
+    else
+      rclone copyto "$abs" "${REMOTE}/${rel}" \
+        "${COMMON_FLAGS[@]}" \
+        --log-file="$LOG_FILE" \
+        --log-level INFO
+    fi
+
+    # Only delete locally once rclone copy/copyto returned 0.
+    rm -rf -- "$abs"
+    count=$((count + 1))
+  done
+
+  echo "Offloaded ${count} item(s): kept on Drive, removed locally"
+}
+
+cmd_browse() {
+  if ! command -v fzf >/dev/null 2>&1; then
+    echo "fzf is required for interactive Drive browsing" >&2
+    return 1
+  fi
+
+  echo "Listing ${REMOTE}..."
+  local list
+  if ! list="$(rclone lsf -R --files-only "$REMOTE" 2>&1)"; then
+    echo "$list" >&2
+    if grep -q "invalid_grant" <<<"$list"; then
+      echo "" >&2
+      echo "Tip: reconnect with: rclone config reconnect \"rizzwan gdrive:\"" >&2
+    fi
+    read -r -p "Press Enter to close..." _ || true
+    return 1
+  fi
+
+  if [[ -z "$list" ]]; then
+    echo "Drive folder is empty."
+    read -r -p "Press Enter to close..." _ || true
+    return 0
+  fi
+
+  local selected
+  selected="$(printf '%s\n' "$list" | fzf \
+    --multi \
+    --prompt='Drive restore > ' \
+    --header='Tab: multi-select | Enter: restore to ~/Media/sync | Esc: cancel' \
+    --height=100% \
+    --border \
+    --reverse)" || return 0
+
+  [[ -n "$selected" ]] || return 0
+
+  local restored=0
+  local item dest
+  while IFS= read -r item; do
+    [[ -n "$item" ]] || continue
+    dest="${SYNC_DIR}/${item}"
+    mkdir -p "$(dirname "$dest")"
+    echo "Restoring: ${item}"
+    rclone copyto "${REMOTE}/${item}" "$dest" --update
+    restored=$((restored + 1))
+  done <<<"$selected"
+
+  echo "Restored ${restored} file(s) into ~/Media/sync"
+  read -r -p "Press Enter to close..." _ || true
+}
+
+case "${1:-}" in
+  offload)
+    shift
+    cmd_offload "$@"
+    ;;
+  sync)
+    cmd_sync
+    ;;
+  browse)
+    cmd_browse
+    ;;
+  check-auth)
+    cmd_check_auth
+    ;;
+  *)
+    echo "Usage: $(basename "$0") {offload <path>... | sync | browse | check-auth}" >&2
+    exit 2
+    ;;
+esac

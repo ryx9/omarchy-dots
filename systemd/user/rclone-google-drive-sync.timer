@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Google Drive mirror every two minutes
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=2min
+Persistent=true
+Unit=rclone-google-drive-sync.service
+
+[Install]
+WantedBy=timers.target

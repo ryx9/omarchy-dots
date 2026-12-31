@@ -1,0 +1,8 @@
+[Unit]
+Description=One-way Google Drive sync for Media/sync (keep deleted files on Drive, replace updated files)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rclone copy /home/rixx/Media/sync "rizzwan gdrive:Media-sync" --update --create-empty-src-dirs --drive-use-trash=false --drive-keep-revision-forever=false --log-file=%h/.local/state/rclone-bisync/media-sync.log --log-level INFO
