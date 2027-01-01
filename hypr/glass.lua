@@ -3,12 +3,6 @@
 -- vibrancy, and two-shade border colors written by:
 -- ~/.config/omarchy/hooks/theme-set.d/90-theme-opacity.sh.
 
-if not hl.plugin.hyprglass then
-	return
-end
-
-local hg = hl.plugin.hyprglass
-
 -- ── Theme colours ────────────────────────────────────────────────────────────
 local function read_theme()
 	local colors, mode = {}, nil
@@ -129,6 +123,12 @@ hl.window_rule({
 	match = { class = themed_apps },
 	opacity = op_str,
 })
+
+if not hl.plugin or not hl.plugin.hyprglass then
+	return
+end
+
+local hg = hl.plugin.hyprglass
 
 -- Refined liquid-glass rims (toned down from pale white wash to prevent dark milkiness)
 local edge = mix(c1, 0xffffff, mode == "light" and 0.68 or 0.36)
