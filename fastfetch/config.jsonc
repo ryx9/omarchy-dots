@@ -54,9 +54,9 @@
       "format": "{#90}╭─ {#32}  system {#90}──────────────────────────────────"
     },
     {
-      "type": "command",
+      "type": "os",
       "key": "{#90}│  {#32}󰣇  {#90}os     ",
-      "text": "v=$(omarchy-version 2>/dev/null); echo \"Omarchy ${v%%.r*}\""
+      "format": "{pretty-name}"
     },
     {
       "type": "kernel",
@@ -139,7 +139,7 @@
     {
       "type": "command",
       "key": "{#90}│  {#35}  {#90}update ",
-      "text": "raw=$(omarchy-version-pkgs 2>/dev/null); echo \"$raw\" | awk '{printf \"%s %s %s\\n\", $2, substr($3,1,3), $4}'"
+      "text": "awk '/starting full system upgrade/{d=$1} END{print d ? substr(d,2,10) : \"unknown\"}' /var/log/pacman.log 2>/dev/null"
     },
     {
       "type": "colors",

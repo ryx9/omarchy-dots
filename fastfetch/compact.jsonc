@@ -56,9 +56,9 @@
       "format": "{#90}╭─ {#32}  system {#90}────────────────────────────────────"
     },
     {
-      "type": "command",
+      "type": "os",
       "key": "{#90}│  {#32}󰣇  {#90}os    ",
-      "text": "v=$(omarchy-version 2>/dev/null); echo \"Omarchy ${v%%.r*}\""
+      "format": "{pretty-name}"
     },
     {
       "type": "kernel",
