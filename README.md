@@ -196,6 +196,8 @@ Six cohesive corner cards rendered on Hyprland's bottom layer with HyprGlass con
 - **Automatic HDMI & Bluetooth Audio Switching**: [`omarchy-hdmi-audio-watch`](omarchy/bin/omarchy-hdmi-audio-watch) ([`omarchy-hdmi-audio.service`](systemd/user/omarchy-hdmi-audio.service)) and [`omarchy-bluetooth-audio-watch`](omarchy/bin/omarchy-bluetooth-audio-watch) route default PipeWire sinks automatically.
 - **HDMI Silent Output Fix**: [`wireplumber/wireplumber.conf.d/hdmi-audio-format.conf`](wireplumber/wireplumber.conf.d/hdmi-audio-format.conf) forces `audio.format = "S16LE"` on `alsa_output.*.hdmi-*` sinks to prevent silent `S32_LE` playback on 16/20-bit HDMI monitors/TVs.
 - **Theme Override**: [`omarchy/themes/everforest/colors.toml`](omarchy/themes/everforest/colors.toml) provides custom Everforest colour tokens.
+- **Arch Linux Migration & Pure-TTY Setup**: See [`docs/arch-migration.md`](docs/arch-migration.md) for the full `[omarchy]` → upstream Arch Linux setup (`core/linux`, `snap-pac` + Limine 3-snapshot hooks, masked Plymouth/Omarchy splash, dual-mode [`hypr/bin/hypr`](hypr/bin/hypr) `uwsm` / `omarchy` TTY launcher, and `hyprglass` / `dynamic-cursors` rebuild instructions).
+- **One-Way Google Drive Sync & Yazi Offload**: [`rclone-google-drive-sync.service`](systemd/user/rclone-google-drive-sync.service) + [`yazi/plugins/gdrive.yazi`](yazi/plugins/gdrive.yazi/main.lua) (`g D` upload & free local space, `g d` browse/restore from Drive, `g s` sync now).
 
 ---
 
@@ -210,6 +212,7 @@ Link the modules you want (back up existing directories first):
 
 ```bash
 ln -s "$PWD/hypr"                               ~/.config/hypr
+ln -s "$PWD/hypr/bin/hypr"                      ~/.local/bin/hypr
 ln -s "$PWD/helix"                              ~/.config/helix
 ln -s "$PWD/kitty"                              ~/.config/kitty
 ln -s "$PWD/fish"                               ~/.config/fish

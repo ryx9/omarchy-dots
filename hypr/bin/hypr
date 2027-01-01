@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Launch Hyprland from a pure Linux TTY using either Arch uwsm (default) or
+# omarchy-system-session.
+#
+# Usage:
+#   hypr              Launch via uwsm (default)
+#   hypr uwsm         Launch via uwsm
+#   hypr omarchy      Launch via omarchy-system-session
+set -euo pipefail
+
+mode="${1:-uwsm}"
+case "$mode" in
+  uwsm | omarchy) ;;
+  -h | --help)
+    cat <<'EOF'
+Usage: hypr [uwsm|omarchy]
+
+  uwsm      Launch Hyprland via upstream Arch uwsm (default)
+  omarchy   Launch Hyprland via omarchy-system-session
+EOF
+    exit 0
+    ;;
+  *)
+    echo "Unknown mode: $mode (expected 'uwsm' or 'omarchy')" >&2
+    exit 2
+    ;;
+esac
+
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  echo "Already inside a Wayland session (${WAYLAND_DISPLAY})." >&2
+  exit 1
+fi
+
+# Strip Conda/Miniconda from the graphical session PATH so system services
+# (e.g. dbus-monitor in omarchy-sleep-lock) always use /usr/bin tools.
+if [[ -n "${PATH:-}" ]]; then
+  _clean_path=""
+  IFS=':' read -r -a _parts <<<"$PATH"
+  for _p in "${_parts[@]}"; do
+    case "$_p" in
+      *"/miniconda3"*|*"/anaconda3"*|*"/conda"*) continue ;;
+      "") continue ;;
+      *) _clean_path="${_clean_path:+${_clean_path}:}${_p}" ;;
+    esac
+  done
+  export PATH="${_clean_path}"
+fi
+unset CONDA_DEFAULT_ENV CONDA_EXE CONDA_PREFIX CONDA_PROMPT_MODIFIER CONDA_PYTHON_EXE CONDA_SHLVL
+
+if [[ "$mode" == "omarchy" ]]; then
+  export XDG_SESSION_CLASS=user
+  export XDG_SESSION_TYPE=wayland
+  export XDG_SESSION_DESKTOP=Hyprland
+  export XDG_CURRENT_DESKTOP=Hyprland
+  exec /usr/share/omarchy/bin/omarchy-system-session start
+fi
+
+exec uwsm start -- hyprland.desktop
