@@ -118,7 +118,7 @@ hl.window_rule({
 
 local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.84)
 local op_str = string.format("%.2f override %.2f override", app_op, app_op)
-local themed_apps = "^(com\\.t3tools\\.T3Code|org\\.gnome\\.Nautilus|folio|omawrite|com\\.github\\.th-ch\\.youtube-music|1[pP]assword|com\\.onepassword\\.OnePassword)$"
+local themed_apps = "^(com\\.t3tools\\.T3Code|org\\.gnome\\.Nautilus|omawrite|com\\.github\\.th-ch\\.youtube-music|1[pP]assword|com\\.onepassword\\.OnePassword)$"
 hl.window_rule({
 	match = { class = themed_apps },
 	opacity = op_str,

@@ -31,5 +31,5 @@ hl.config({
 	},
 })
 
--- Themed app opacity (T3Code, Nautilus, folio, etc.) is managed dynamically
+-- Themed app opacity (T3Code, Nautilus, omawrite, etc.) is managed dynamically
 -- by hypr/glass.lua so dark themes are translucent glass and light themes opaque.
