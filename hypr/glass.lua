@@ -45,13 +45,13 @@ local function read_glass_cache(colors, mode)
 		c2 = c2,
 		inactive = colors.muted or colors.selection or 0x414868,
 		tint_rgb = bg,
-		app_opacity = mode == "light" and 1.0 or 0.84,
-		widget_tint = 0x2c,
-		widget_brightness = 0.86,
-		widget_dim = 0.24,
-		win_tint = 0x2e,
-		win_brightness = 0.85,
-		win_dim = 0.26,
+		app_opacity = mode == "light" and 1.0 or 0.76,
+		widget_tint = 0x24,
+		widget_brightness = 0.88,
+		widget_dim = 0.20,
+		win_tint = 0x28,
+		win_brightness = 0.86,
+		win_dim = 0.23,
 		frost = 0.20,
 		frost_blur = 1.35,
 		contrast = 1.08,
@@ -116,7 +116,7 @@ hl.window_rule({
 	opacity = "1.0 override 1.0 override",
 })
 
-local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.84)
+local app_op = mode == "light" and 1.0 or (gc.app_opacity or 0.76)
 local op_str = string.format("%.2f override %.2f override", app_op, app_op)
 local themed_apps = "^(com\\.t3tools\\.T3Code|org\\.gnome\\.Nautilus|omawrite|com\\.github\\.th-ch\\.youtube-music|1[pP]assword|com\\.onepassword\\.OnePassword)$"
 hl.window_rule({

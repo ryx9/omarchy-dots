@@ -124,60 +124,40 @@ if os.path.exists(bg_path):
 # Keys: (d_term, d_widget, d_app, d_frost, d_bright, d_dim, d_tint_darken)
 # Positive d_term/d_widget/d_app makes glass firmer; negative makes it clearer.
 THEME_TUNING = {
-    # Pitch-black / OLED dark themes: hold crisp obsidian depth at lower alpha
-    "vantablack":                               (-0.04, -0.04, -0.02, +0.02, +0.02, -0.02, 0.00),
-    "void":                                     (-0.03, -0.03, -0.02, +0.01, +0.01, -0.02, 0.00),
-    "a-road-with-lightning-bolts-in-the-aether":(-0.02, -0.02, -0.01,  0.00, -0.01, +0.01, 0.02),
-    "liquid-glass":                             (-0.05, -0.05, -0.03, +0.03, +0.02, -0.03, 0.00),
-    "anduril-bluechip":                         (-0.02, -0.02, -0.01,  0.00,  0.00,  0.00, 0.00),
-    "last-horizon":                             (-0.02, -0.02, -0.01,  0.00,  0.00,  0.00, 0.00),
-    "ethereal":                                 (-0.02, -0.02,  0.00,  0.00, -0.01, +0.01, 0.04),
-    "hackerman":                                (-0.02, -0.02,  0.00,  0.00,  0.00,  0.00, 0.02),
-    "chinese-hills":                            (+0.04, +0.03, +0.03, -0.04, -0.04, +0.05, 0.08),
-    "nordwall":                                 (-0.01, -0.01,  0.00, -0.01, -0.01, +0.01, 0.04),
-    "solaris":                                  (-0.01, -0.01,  0.00, -0.01, -0.01, +0.01, 0.04),
-    "sun-setting-horizon":                      (-0.01, -0.01,  0.00, -0.01, -0.02, +0.02, 0.05),
-    "periphery":                                (+0.01, +0.00, +0.01, -0.02, -0.02, +0.02, 0.06),
-    "nature":                                   (-0.01, -0.01,  0.00, -0.01, -0.01, +0.01, 0.05),
-    "diablo-dreams":                            (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.06),
-    "commit":                                   (-0.02, -0.02, -0.01, +0.01, +0.01, -0.01, 0.02),
-    "cthulhu-deep-one":                         (-0.01, -0.01,  0.00,  0.00,  0.00,  0.00, 0.04),
-    # Deep charcoal, purple & saturated midnight dark themes
-    "lavender":                                 (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.12),
-    "coppernight":                              (+0.01, +0.00, +0.01, -0.02, -0.02, +0.02, 0.09),
-    "matte-black":                              (-0.02, -0.02,  0.00, -0.01,  0.00,  0.00, 0.05),
-    "vhs80":                                    (+0.01, +0.00, +0.01, -0.02, -0.02, +0.02, 0.08),
-    "sf":                                       (+0.01, +0.00, +0.01, -0.02, -0.02, +0.02, 0.08),
-    "solitude":                                 (-0.01, -0.01,  0.00, -0.01,  0.00,  0.00, 0.05),
-    "blade-rainner":                            (+0.01, +0.00, +0.01, -0.02, -0.02, +0.02, 0.08),
-    "aether":                                   (+0.01, +0.00, +0.01, -0.02, -0.02, +0.02, 0.08),
-    "futurism":                                 (+0.00, +0.00, +0.01, -0.01, -0.01, +0.01, 0.08),
-    "delete":                                   (+0.00, +0.00, +0.01, -0.01, -0.01, +0.01, 0.07),
-    "dos-moos":                                 (-0.01, -0.01,  0.00,  0.00,  0.00,  0.00, 0.06),
-    "screenshot-2026-07-09-09-21-30":           (+0.01, +0.01, +0.01, -0.02, -0.02, +0.02, 0.10),
-    "5-zen-boat":                               (+0.01, +0.01, +0.01, -0.02, -0.02, +0.02, 0.10),
-    "retro-82":                                 (+0.01,  0.00, +0.01, -0.02, -0.02, +0.02, 0.10),
-    "van-gogh":                                 (+0.01,  0.00, +0.01, -0.02, -0.02, +0.02, 0.10),
-    "rose-pine-dark":                           (+0.01,  0.00, +0.01, -0.02, -0.01, +0.01, 0.08),
-    "atlas-deco":                               (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.12),
-    # Classic daily dark themes (prevent sunset/bright-bg milkiness)
-    "mechanoonna":                              (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.13),
-    "tokyo-night":                              (+0.01,  0.00, +0.01, -0.02, -0.02, +0.02, 0.10),
-    "starship":                                 (+0.01, +0.01, +0.01, -0.02, -0.02, +0.02, 0.10),
-    "event-horizon":                            (+0.01, +0.01, +0.01, -0.02, -0.02, +0.02, 0.12),
-    "wallhaven-4dmwo4":                         (+0.02, +0.01, +0.01, -0.03, -0.02, +0.02, 0.13),
-    "catppuccin":                               (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.14),
-    "omarchy-oxycarbon-theme":                  (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.14),
-    "kanagawa":                                 (+0.02, +0.01, +0.01, -0.03, -0.02, +0.02, 0.12),
-    "lumon":                                    (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.14),
-    "jade-horse":                               (+0.02, +0.01, +0.01, -0.03, -0.02, +0.02, 0.14),
-    "miasma":                                   (+0.02, +0.01, +0.02, -0.03, -0.03, +0.03, 0.16),
-    # Elevated slate / earthy mid-dark themes: strongest anti-milkiness & tint deepening
-    "giants":                                   (+0.03, +0.02, +0.02, -0.04, -0.04, +0.04, 0.18),
-    "ristretto":                                (+0.02, +0.01, +0.02, -0.04, -0.04, +0.04, 0.18),
-    "gruvbox":                                  (+0.02, +0.01, +0.02, -0.04, -0.04, +0.04, 0.18),
-    "nord":                                     (+0.03, +0.02, +0.02, -0.05, -0.05, +0.05, 0.22),
-    "everforest":                               (+0.03, +0.02, +0.02, -0.05, -0.05, +0.05, 0.22),
+    # Pitch-black / OLED dark themes: ultra-clear obsidian glass
+    "vantablack":                               (-0.05, -0.05, -0.03, +0.02, +0.03, -0.03, 0.00),
+    "void":                                     (-0.04, -0.04, -0.03, +0.01, +0.02, -0.02, 0.00),
+    "liquid-glass":                             (-0.05, -0.05, -0.03, +0.03, +0.03, -0.03, 0.00),
+    "ethereal":                                 (-0.03, -0.03, -0.02,  0.00, +0.01, -0.01, 0.03),
+    "anduril-bluechip":                         (-0.03, -0.03, -0.02,  0.00, +0.01, -0.01, 0.00),
+    "last-horizon":                             (-0.03, -0.03, -0.02,  0.00, +0.01, -0.01, 0.00),
+    "hackerman":                                (-0.02, -0.02, -0.01,  0.00,  0.00,  0.00, 0.02),
+    "periphery":                                (-0.01, -0.01, -0.01, -0.01, -0.01, +0.01, 0.05),
+    # Deep charcoal, midnight navy & saturated dark themes
+    "matte-black":                              (-0.03, -0.03, -0.01,  0.00, +0.01, -0.01, 0.04),
+    "solitude":                                 (-0.02, -0.02, -0.01, -0.01,  0.00,  0.00, 0.04),
+    "dos-moos":                                 (-0.02, -0.02, -0.01,  0.00, +0.01, -0.01, 0.05),
+    "blade-rainner":                            (-0.01, -0.01,  0.00, -0.01, -0.01, +0.01, 0.07),
+    "lavender":                                 (-0.01, -0.01,  0.00, -0.02, -0.02, +0.02, 0.10),
+    "aether":                                   (-0.01, -0.01,  0.00, -0.01, -0.01, +0.01, 0.07),
+    "drac":                                     (-0.01, -0.01,  0.00, -0.01, -0.01, +0.01, 0.07),
+    "retro-82":                                 (-0.01, -0.01,  0.00, -0.02, -0.01, +0.01, 0.09),
+    "van-gogh":                                 (-0.01, -0.01,  0.00, -0.02, -0.01, +0.01, 0.09),
+    "rose-pine-dark":                           (-0.01, -0.01,  0.00, -0.02, -0.01, +0.01, 0.08),
+    # Classic daily dark themes: airy glass without sunset/bright-bg milkiness
+    "tokyo-night":                              ( 0.00, -0.01,  0.00, -0.02, -0.01, +0.01, 0.10),
+    "starship":                                 ( 0.00,  0.00,  0.00, -0.02, -0.01, +0.01, 0.10),
+    "wallhaven-4dmwo4":                         ( 0.00,  0.00,  0.00, -0.02, -0.01, +0.01, 0.12),
+    "catppuccin":                               ( 0.00,  0.00,  0.00, -0.02, -0.02, +0.02, 0.13),
+    "kanagawa":                                 (+0.01,  0.00,  0.00, -0.03, -0.02, +0.02, 0.12),
+    "lumon":                                    ( 0.00,  0.00,  0.00, -0.02, -0.02, +0.02, 0.13),
+    "jade-horse":                               (+0.01,  0.00,  0.00, -0.03, -0.02, +0.02, 0.14),
+    "miasma":                                   ( 0.00,  0.00,  0.00, -0.02, -0.02, +0.02, 0.15),
+    # Elevated slate / earthy mid-dark themes: clear glass with deepened tint RGB
+    "ristretto":                                (+0.01,  0.00, +0.01, -0.03, -0.03, +0.03, 0.18),
+    "gruvbox":                                  (+0.01,  0.00, +0.01, -0.03, -0.03, +0.03, 0.18),
+    "nord":                                     (+0.01, +0.01, +0.01, -0.04, -0.04, +0.04, 0.22),
+    "everforest":                               (+0.01, +0.01, +0.01, -0.04, -0.04, +0.04, 0.22),
 }
 
 # ── Per-theme glass calibration (light themes stay 100% solid opaque) ────────
@@ -216,19 +196,19 @@ else:
     wall_vivid = clamp((wall_sat - 0.42) / 0.35, 0.0, 1.0)
     dark_wall_bonus = clamp((0.14 - wall_mean_lum) / 0.12, 0.0, 1.0)
 
-    # Baseline smooth curves across dark theme luminance
-    term_opacity = lerp(0.67, 0.78, t_lum)
-    widget_alpha = lerp(0.64, 0.75, t_lum)
-    app_opacity  = lerp(0.80, 0.87, t_lum)
+    # Baseline smooth curves across dark theme luminance (clear, airy smoked glass)
+    term_opacity = lerp(0.58, 0.69, t_lum)
+    widget_alpha = lerp(0.54, 0.65, t_lum)
+    app_opacity  = lerp(0.72, 0.79, t_lum)
 
     # Crystal-smoked glass frost (far below old milky 0.90!)
     frost      = lerp(0.24, 0.14, t_lum)
     frost_blur = lerp(1.45, 1.15, t_lum)
 
-    # Keep blurred backdrop rich and deep across every dark theme shade
-    widget_brightness = lerp(0.90, 0.79, t_lum) - 0.03 * chroma_lift
-    widget_dim        = lerp(0.18, 0.28, t_lum) + 0.03 * chroma_lift
-    widget_tint       = int(round(lerp(0x26, 0x36, t_lum)))
+    # Keep blurred backdrop rich and deep while letting wallpaper color breathe through
+    widget_brightness = lerp(0.92, 0.81, t_lum) - 0.03 * chroma_lift
+    widget_dim        = lerp(0.14, 0.24, t_lum) + 0.03 * chroma_lift
+    widget_tint       = int(round(lerp(0x1e, 0x2c, t_lum)))
     contrast          = lerp(1.06, 1.10, t_lum)
     sat               = lerp(1.24, 1.14, t_lum) - 0.08 * chroma_lift
     vib               = lerp(0.36, 0.24, t_lum) - 0.06 * chroma_lift
@@ -250,26 +230,26 @@ else:
         tint_darken       += d_td
 
     # Wallpaper glare & vividness protection (kills milky blowout on bright skies/parchment)
-    term_opacity      += 0.06 * wall_glare + 0.05 * extreme_glare + 0.02 * wall_vivid - 0.04 * dark_wall_bonus
-    widget_alpha      += 0.05 * wall_glare + 0.05 * extreme_glare + 0.02 * wall_vivid - 0.04 * dark_wall_bonus
+    term_opacity      += 0.05 * wall_glare + 0.04 * extreme_glare + 0.02 * wall_vivid - 0.03 * dark_wall_bonus
+    widget_alpha      += 0.04 * wall_glare + 0.04 * extreme_glare + 0.02 * wall_vivid - 0.03 * dark_wall_bonus
     app_opacity       += 0.04 * wall_glare + 0.03 * extreme_glare + 0.01 * wall_vivid - 0.02 * dark_wall_bonus
-    widget_dim        += 0.12 * wall_glare + 0.06 * extreme_glare + 0.04 * wall_vivid - 0.04 * dark_wall_bonus
-    widget_brightness -= 0.07 * wall_glare + 0.04 * extreme_glare + 0.02 * wall_vivid - 0.03 * dark_wall_bonus
-    widget_tint       += int(round(0x10 * wall_glare + 0x0a * extreme_glare + 0x05 * wall_vivid - 0x06 * dark_wall_bonus))
+    widget_dim        += 0.10 * wall_glare + 0.05 * extreme_glare + 0.04 * wall_vivid - 0.03 * dark_wall_bonus
+    widget_brightness -= 0.06 * wall_glare + 0.04 * extreme_glare + 0.02 * wall_vivid - 0.03 * dark_wall_bonus
+    widget_tint       += int(round(0x0d * wall_glare + 0x08 * extreme_glare + 0x04 * wall_vivid - 0x05 * dark_wall_bonus))
     frost             -= 0.05 * wall_glare + 0.03 * extreme_glare
     sat               -= 0.10 * wall_vivid + 0.04 * wall_glare
     vib               -= 0.08 * wall_glare + 0.06 * wall_vivid
     vib_dark          += 0.06 * wall_glare + 0.04 * extreme_glare
 
     # Final safety clamps
-    term_opacity      = clamp(term_opacity, 0.60, 0.88)
-    widget_alpha      = clamp(widget_alpha, 0.58, 0.85)
-    app_opacity       = clamp(app_opacity,  0.76, 0.92)
+    term_opacity      = clamp(term_opacity, 0.52, 0.76)
+    widget_alpha      = clamp(widget_alpha, 0.48, 0.72)
+    app_opacity       = clamp(app_opacity,  0.68, 0.84)
     frost             = clamp(frost,        0.10, 0.28)
     frost_blur        = clamp(frost_blur,   1.05, 1.55)
-    widget_brightness = clamp(widget_brightness, 0.70, 0.94)
-    widget_dim        = clamp(widget_dim,   0.14, 0.45)
-    widget_tint       = int(clamp(widget_tint, 0x1e, 0x52))
+    widget_brightness = clamp(widget_brightness, 0.72, 0.95)
+    widget_dim        = clamp(widget_dim,   0.10, 0.40)
+    widget_tint       = int(clamp(widget_tint, 0x16, 0x44))
     sat               = clamp(sat,          1.04, 1.30)
     vib               = clamp(vib,          0.15, 0.40)
     vib_dark          = clamp(vib_dark,     0.20, 0.46)
@@ -278,9 +258,9 @@ else:
     tint_rgb = scale_hex(bg_hex, 1.0 - tint_darken)
 
     # Windows get slightly stronger dimming/tint than bar widgets for crisp code readability
-    win_tint       = int(clamp(widget_tint + 0x04, 0x20, 0x56))
-    win_brightness = clamp(widget_brightness - 0.02, 0.68, 0.92)
-    win_dim        = clamp(widget_dim + 0.03, 0.16, 0.48)
+    win_tint       = int(clamp(widget_tint + 0x04, 0x1a, 0x48))
+    win_brightness = clamp(widget_brightness - 0.02, 0.70, 0.93)
+    win_dim        = clamp(widget_dim + 0.03, 0.13, 0.43)
 
 # ── Pick two unmistakably distinct, harmonious shades for active borders ─────
 cand_keys = [
